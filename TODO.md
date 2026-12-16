@@ -84,7 +84,7 @@ Where the code has to name the language, it says "the printer language" (rule 6)
   *Done when:* all workflows that run on a pull request are green. `auto_downport` and
   `ABAP_702` run only after a push to `main` (or to `702`) and cannot be checked on a pull
   request.
-- [ ] **0.3 The context class.** Take over `zabaputil_cl_util_label_ctx` and
+- [x] **0.3 The context class.** Take over `zabaputil_cl_util_label_ctx` and
   `zabaputil_cx_util_label_error` as copies from abap-util/technical-api, trimmed to the methods
   the classes here name - with `.github/scripts/vendor-context.mjs`, `.github/abap-util.json`
   and the workflow `sync` as in abap-pdf. The copies are never edited here.
