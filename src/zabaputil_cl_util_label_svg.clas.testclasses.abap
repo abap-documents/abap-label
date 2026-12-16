@@ -10,6 +10,13 @@ CLASS ltcl_svg DEFINITION FINAL
     METHODS line_vertical FOR TESTING.
     METHODS line_right_leaning FOR TESTING.
     METHODS line_left_leaning FOR TESTING.
+    METHODS text_plain FOR TESTING.
+    METHODS text_rotated FOR TESTING.
+    METHODS text_reserved FOR TESTING.
+    METHODS text_umlauts FOR TESTING.
+
+    CONSTANTS c_font TYPE string
+      VALUE `font-family="Arial Narrow, Liberation Sans Narrow, DejaVu Sans Condensed, sans-serif" font-weight="bold"`.
 
     "! The elements of the SVG: what lies between the background and the end
     CLASS-METHODS elements
@@ -26,6 +33,85 @@ ENDCLASS.
 
 
 CLASS ltcl_svg IMPLEMENTATION.
+
+  METHOD text_plain.
+
+    " the baseline at 0.8 of the height
+    DATA(lo_label) = label_8( ).
+    lo_label->text( x      = 5
+                    y      = 5
+                    height = 5
+                    text   = `ACME GmbH` ).
+
+    cl_abap_unit_assert=>assert_equals(
+        exp = |<text transform="translate(40,40)" y="32" { c_font } font-size="40" xml:space="preserve">ACME GmbH</text>\n|
+        act = elements( lo_label ) ).
+
+  ENDMETHOD.
+
+  METHOD text_rotated.
+
+    " turned about the top left corner of the field; inverted and bottom up
+    " the text ends there; characters of 16 dots on 20 scaled to 0.8
+    DATA(lo_label) = label_8( ).
+    lo_label->text( x           = 10
+                    y           = 2
+                    height      = '2.5'
+                    width       = 2
+                    text        = `Bin 04`
+                    orientation = `r` ).
+    lo_label->text( x           = 90
+                    y           = 45
+                    height      = 3
+                    text        = `Example AG`
+                    orientation = zabaputil_cl_util_label=>cs_orientation-inverted ).
+    lo_label->text( x           = 1
+                    y           = 40
+                    height      = 2
+                    text        = `up`
+                    orientation = zabaputil_cl_util_label=>cs_orientation-bottom_up ).
+
+    cl_abap_unit_assert=>assert_equals(
+        exp = |<text transform="translate(100,16) rotate(90) scale(0.8,1)" y="16" { c_font } font-size="20" | &&
+              |xml:space="preserve">Bin 04</text>\n| &&
+              |<text transform="translate(720,384) rotate(180)" y="19.2" text-anchor="end" { c_font } font-size="24" | &&
+              |xml:space="preserve">Example AG</text>\n| &&
+              |<text transform="translate(8,320) rotate(270)" y="12.8" text-anchor="end" { c_font } font-size="16" | &&
+              |xml:space="preserve">up</text>\n|
+        act = elements( lo_label ) ).
+
+  ENDMETHOD.
+
+  METHOD text_reserved.
+
+    " escaped for XML; the characters of the printer language as they are
+    DATA(lo_label) = label_8( ).
+    lo_label->text( x      = 0
+                    y      = 0
+                    height = 3
+                    text   = `<A & "B"> 5^2 ~ C:\temp` ).
+
+    cl_abap_unit_assert=>assert_equals(
+        exp = |<text transform="translate(0,0)" y="19.2" { c_font } font-size="24" xml:space="preserve">| &&
+              |&lt;A &amp; &quot;B&quot;&gt; 5^2 ~ C:\\temp</text>\n|
+        act = elements( lo_label ) ).
+
+  ENDMETHOD.
+
+  METHOD text_umlauts.
+
+    DATA(lo_label) = label_8( ).
+    lo_label->text( x      = 5
+                    y      = 12
+                    height = 3
+                    text   = `Müllerstraße · Øresund` ).
+
+    cl_abap_unit_assert=>assert_equals(
+        exp = |<text transform="translate(40,96)" y="19.2" { c_font } font-size="24" xml:space="preserve">| &&
+              |Müllerstraße · Øresund</text>\n|
+        act = elements( lo_label ) ).
+
+  ENDMETHOD.
 
   METHOD elements.
 

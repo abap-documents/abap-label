@@ -528,6 +528,23 @@ CLASS zabaputil_cl_util_label_ctx DEFINITION
       RETURNING
         VALUE(result) TYPE string.
 
+    "! Escape a text for an XML attribute value: `&`, `<`, `>`, `"` as
+    "! entities, LF, CR and TAB as character references (attribute-value
+    "! normalization would turn them into blanks), and the control
+    "! characters XML 1.0 forbids outright dropped. Degrades when the
+    "! codepage API is missing - see the method.
+    "! The two non-characters U+FFFE and U+FFFF are dropped as well.
+    "! Never raises: on a system without a codepage API the forbidden
+    "! characters are not dropped, everything else is escaped all the
+    "! same.
+    "! @parameter val    | the text
+    "! @parameter result | the escaped value, without quotes around it; the apostrophe stays as it is
+    CLASS-METHODS c_escape_xml
+      IMPORTING
+        val           TYPE clike
+      RETURNING
+        VALUE(result) TYPE string.
+
   PROTECTED SECTION.
 
     " Whether an elementary type can carry more significant digits than the
@@ -807,6 +824,12 @@ CLASS zabaputil_cl_util_label_ctx DEFINITION
         ref_date      TYPE d
       RETURNING
         VALUE(result) TYPE d.
+
+    " the character set c_escape_xml guards against, concatenated once per
+    " roll area instead of once per attribute value. Lazily filled on first
+    " use - a public class_constructor is the alternative and a known trap
+    CLASS-DATA gv_xml_escape_specials TYPE string.
+    CLASS-DATA gv_xml_escape_controls TYPE string.
 
     TYPES:
       BEGIN OF ty_s_attri_cache,
@@ -2547,6 +2570,98 @@ CLASS zabaputil_cl_util_label_ctx IMPLEMENTATION.
     result = replace( val = result sub = `>` with = `&gt;` occ = 0 ).
     result = replace( val = result sub = `"` with = `&quot;` occ = 0 ).
     result = replace( val = result sub = `'` with = `&#39;` occ = 0 ).
+
+  ENDMETHOD.
+
+  METHOD c_escape_xml.
+
+    " one CA scan up front: replace( occ = 0 ) copies the whole string on
+    " every call even when nothing matches, and a value without any special
+    " character is the COMMON case - that made every attribute value pay for
+    " seven full copies. A value that does carry one still runs all seven
+    " replaces below, unchanged
+    IF gv_xml_escape_specials IS INITIAL.
+      " the XML-illegal control characters as one string, so the CA scan
+      " stays a single statement; built from their UTF-8 bytes. Behind them
+      " the two non-characters U+FFFE and U+FFFF (EF BF BE, EF BF BF): a
+      " legacy long text through a broken codepage conversion carries them,
+      " and the XMLView parser refuses the whole document for one of them
+      TRY.
+          gv_xml_escape_controls = conv_get_string_by_xstring(
+              CONV xstring( `000102030405060708` && `0B0C` && `0E0F101112131415161718191A1B1C1D1E1F`
+                            && `EFBFBE` && `EFBFBF` ) ).
+        CATCH zabaputil_cx_util_label_error.
+          " No codepage API here (UNSUPPORTED_CODEPAGE_API). Degrade instead of
+          " failing: the set stays empty, the CA scan below then matches no
+          " control character and the drop loop never runs, while `&`, `<`, `>`,
+          " `"`, newline, CR and tab are escaped exactly as before. Dropping
+          " those 30 exotic bytes is a repair for legacy long texts, not a
+          " correctness requirement of the view - so losing it must not cost
+          " the render. Before this, a missing class raised out of the utility
+          " and took down every view on the first escape of the process.
+          CLEAR gv_xml_escape_controls.
+      ENDTRY.
+      gv_xml_escape_specials = |&<>"{ cv_char_util_newline }{ cv_char_util_cr_lf(1) }{ cv_char_util_horizontal_tab }| &&
+          gv_xml_escape_controls.
+    ENDIF.
+    result = val.
+    IF result NA gv_xml_escape_specials.
+      RETURN.
+    ENDIF.
+
+    result = replace( val  = result
+                      sub  = `&`
+                      with = `&amp;`
+                      occ  = 0 ).
+    result = replace( val  = result
+                      sub  = `<`
+                      with = `&lt;`
+                      occ  = 0 ).
+    result = replace( val  = result
+                      sub  = `>`
+                      with = `&gt;`
+                      occ  = 0 ).
+    result = replace( val  = result
+                      sub  = `"`
+                      with = `&quot;`
+                      occ  = 0 ).
+    " whitespace as character references - a literal LF/CR/TAB in an attribute
+    " value is turned into a plain space by XML attribute-value normalization,
+    " so line breaks (e.g. a two-line noDataText) would silently disappear
+    result = replace( val  = result
+                      sub  = cv_char_util_newline
+                      with = `&#xA;`
+                      occ  = 0 ).
+    result = replace( val  = result
+                      sub  = cv_char_util_cr_lf(1)
+                      with = `&#xD;`
+                      occ  = 0 ).
+    result = replace( val  = result
+                      sub  = cv_char_util_horizontal_tab
+                      with = `&#x9;`
+                      occ  = 0 ).
+
+    " what is left of the control range is illegal in XML 1.0 outright -
+    " U+0000-U+0008, U+000B, U+000C, U+000E-U+001F cannot even be written
+    " as character references, and UI5's XMLView parser rejects the whole
+    " document over one such byte (a form feed or record separator out of a
+    " legacy long text blanks the view). They carry no meaning in an
+    " attribute value, so they are dropped. Only reached for a value that
+    " passed the CA scan above - see gv_xml_escape_specials
+    IF result CA gv_xml_escape_controls.
+      " one replace per character, no regex: [[:cntrl:]] is not a class every
+      " runtime this code runs on knows (the transpiled one left every byte
+      " in place), and this branch is the rare one
+      DATA(lv_off) = 0.
+      DATA(lv_len) = strlen( gv_xml_escape_controls ).
+      WHILE lv_off < lv_len.
+        result = replace( val  = result
+                          sub  = gv_xml_escape_controls+lv_off(1)
+                          with = ``
+                          occ  = 0 ).
+        lv_off = lv_off + 1.
+      ENDWHILE.
+    ENDIF.
 
   ENDMETHOD.
 

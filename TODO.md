@@ -154,7 +154,7 @@ Where the code has to name the language, it says "the printer language" (rule 6)
   dots of the printer, white background; boxes, rounded boxes and lines as the printer draws
   them.
   *Done when:* tests compare the SVG of the elements of 1.3.
-- [ ] **2.2 Text.** The text in a similar font of the browser: a condensed sans-serif, bold, at
+- [x] **2.2 Text.** The text in a similar font of the browser: a condensed sans-serif, bold, at
   the height of the field, its width scaled as the field asks; rotated as the field is. Text is
   escaped for XML.
   *Done when:* tests compare the SVG of the texts of 1.2; README says that widths are an

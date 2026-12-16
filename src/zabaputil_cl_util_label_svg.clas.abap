@@ -23,6 +23,21 @@ CLASS zabaputil_cl_util_label_svg DEFINITION
 
     TYPES ty_number TYPE p LENGTH 16 DECIMALS 4.
 
+    "! The fonts of the browser for the scalable font of the printer: a
+    "! condensed sans-serif, bold
+    CONSTANTS c_font TYPE string VALUE `Arial Narrow, Liberation Sans Narrow, DejaVu Sans Condensed, sans-serif`.
+
+    "! Where the baseline of a text lies, from the top of its field, in
+    "! parts of the height of the characters
+    CONSTANTS c_baseline TYPE ty_number VALUE '0.8'.
+
+    CLASS-METHODS text
+      IMPORTING
+        element       TYPE zabaputil_cl_util_label=>ty_s_element
+        resolution    TYPE i
+      RETURNING
+        VALUE(result) TYPE string.
+
     "! A number as SVG writes it: no trailing zeros, no dot without decimals
     CLASS-METHODS num
       IMPORTING
@@ -74,6 +89,9 @@ CLASS zabaputil_cl_util_label_svg IMPLEMENTATION.
 
     LOOP AT label-t_element INTO DATA(ls_element).
       CASE ls_element-kind.
+        WHEN zabaputil_cl_util_label=>cs_kind-text.
+          result = result && text( element    = ls_element
+                                   resolution = label-resolution ).
         WHEN zabaputil_cl_util_label=>cs_kind-box.
           result = result && box( element    = ls_element
                                   resolution = label-resolution ).
@@ -84,6 +102,48 @@ CLASS zabaputil_cl_util_label_svg IMPLEMENTATION.
     ENDLOOP.
 
     result = |{ result }</svg>\n|.
+
+  ENDMETHOD.
+
+  METHOD text.
+
+    DATA lv_transform TYPE string.
+    DATA lv_anchor    TYPE string.
+    DATA lv_scale     TYPE ty_number.
+
+    DATA(lv_x) = zabaputil_cl_util_label=>dots( mm         = element-x
+                                                resolution = resolution ).
+    DATA(lv_y) = zabaputil_cl_util_label=>dots( mm         = element-y
+                                                resolution = resolution ).
+    DATA(lv_height) = zabaputil_cl_util_label=>dots( mm         = element-height
+                                                     resolution = resolution ).
+    DATA(lv_width) = zabaputil_cl_util_label=>dots( mm         = element-width
+                                                    resolution = resolution ).
+
+    " the field turned about its top left corner: the text reads from that
+    " corner on (normal, rotated) or ends at it (inverted, bottom up), so
+    " that its approximated width is not needed to place it
+    CASE element-orientation.
+      WHEN zabaputil_cl_util_label=>cs_orientation-rotated.
+        lv_transform = |translate({ lv_x + lv_height },{ lv_y }) rotate(90)|.
+      WHEN zabaputil_cl_util_label=>cs_orientation-inverted.
+        lv_transform = |translate({ lv_x },{ lv_y + lv_height }) rotate(180)|.
+        lv_anchor = ` text-anchor="end"`.
+      WHEN zabaputil_cl_util_label=>cs_orientation-bottom_up.
+        lv_transform = |translate({ lv_x },{ lv_y }) rotate(270)|.
+        lv_anchor = ` text-anchor="end"`.
+      WHEN OTHERS.
+        lv_transform = |translate({ lv_x },{ lv_y })|.
+    ENDCASE.
+    " characters narrower or wider than high
+    IF lv_width <> lv_height.
+      lv_scale = lv_width / lv_height.
+      lv_transform = |{ lv_transform } scale({ num( lv_scale ) },1)|.
+    ENDIF.
+
+    result = |<text transform="{ lv_transform }" y="{ num( lv_height * c_baseline ) }"{ lv_anchor } | &&
+             |font-family="{ c_font }" font-weight="bold" font-size="{ lv_height }" xml:space="preserve">| &&
+             |{ zabaputil_cl_util_label_ctx=>c_escape_xml( element-text ) }</text>\n|.
 
   ENDMETHOD.
 

@@ -215,6 +215,15 @@ Choices TODO.md left open, and what was taken.
   its radius is rounding / 8 times half the shorter side, the stroke's half a thickness less.
   Horizontal and vertical lines are filled `rect`s, diagonals a `path` of a band as wide as the
   thickness from corner to corner. Numbers without trailing zeros.
+- **Text in the preview (2.2)**: a `text` in a condensed sans-serif of the browser, bold
+  (`Arial Narrow, Liberation Sans Narrow, DejaVu Sans Condensed, sans-serif`), at the height of
+  the field in dots, its baseline at 0.8 of the height below the top of the field. Characters
+  whose width differs from their height are scaled by width / height. The field is turned
+  about its top left corner (`translate` and `rotate`); inverted and bottom up, the text is
+  anchored at its end, so that it lies in the field without knowing its width - no width of
+  the printer's font is approximated. The text is escaped with `c_escape_xml( )` of the
+  context, `xml:space="preserve"` keeps its blanks. README says that the widths are an
+  approximation.
 - **Placeholder of task 0.1**: the facade itself, with a constant `product` (a constant called
   `name` does not transpile - it clashes with the `name` of a JavaScript class).
 

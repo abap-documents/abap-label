@@ -104,8 +104,8 @@ and can be drawn - not that a printer prints the label as the preview shows it.
 ## What the preview is, and what it is not
 
 - **The fonts are an approximation.** The printer's fonts are its own; the preview writes the
-  text in a similar font of the browser (a condensed sans-serif for the scalable font `0`).
-  Widths of text differ - leave room.
+  text in a similar font of the browser (a condensed sans-serif, bold, for the scalable font
+  `0`). Widths of text differ, and so may the baseline - leave room.
 - **Barcodes**: the symbol has the size the printer prints; the pattern of a QR code may
   differ where the printer chooses another mask.
 - The preview is for the layout, not for a proof of print.
