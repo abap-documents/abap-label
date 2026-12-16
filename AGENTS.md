@@ -307,6 +307,11 @@ Choices TODO.md left open, and what was taken.
   with `mix-blend-mode:difference` - the difference of white and what lies below is the
   reverse of it, as the printer does; the background is white, so the reversed field is black
   where nothing lies below.
+- **Ellipse and circle (3.7)**: one method `ellipse( )`; a width equal to the height (in dots)
+  is written as the graphic circle, any other as the graphic ellipse. The thickness is two
+  dots at least (the least the guide accepts), the size 3 to 4095 dots (else it raises). The
+  preview draws the ring inside the box like the frame of a box - a stroke along the middle
+  of the thickness -, or a filled ellipse when the thickness reaches half the shorter side.
 - **Placeholder of task 0.1**: the facade itself, with a constant `product` (a constant called
   `name` does not transpile - it clashes with the `name` of a JavaScript class).
 
@@ -359,3 +364,6 @@ Each command the classes write, and where in the programming guide it was checke
   hanging indent); in the field data of a block `\&` is a line break and `\\` a backslash.
 - **White on black** (3.6): `^FR` (field reverse print: the field in the reverse of its
   background, for one field only) and the colour W (white) of `^GB` and `^GD`.
+- **Ellipse and circle** (3.7): `^GEw,h,t,c` (graphic ellipse: width and height 3 to 4095
+  dots, thickness 2 to 4095, colour) and `^GCd,t,c` (graphic circle: diameter 3 to 4095,
+  thickness extending inward from the outline, colour).

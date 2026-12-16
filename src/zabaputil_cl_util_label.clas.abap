@@ -24,6 +24,7 @@ CLASS zabaputil_cl_util_label DEFINITION
         line    TYPE string VALUE `LINE`,
         barcode TYPE string VALUE `BARCODE`,
         image   TYPE string VALUE `IMAGE`,
+        ellipse TYPE string VALUE `ELLIPSE`,
       END OF cs_kind.
 
     "! The orientations of a field: normal, rotated by 90 degrees
@@ -295,6 +296,27 @@ CLASS zabaputil_cl_util_label DEFINITION
       RETURNING
         VALUE(result) TYPE REF TO zabaputil_cl_util_label.
 
+    "! An ellipse in the box of a width and a height - a circle when both
+    "! are the same: a ring of a thickness inside the box, filled when the
+    "! thickness reaches half of the shorter side. Raises for a size of
+    "! less than 3 or more than 4095 dots
+    "! @parameter x         | the left edge of its box, in millimetres
+    "! @parameter y         | the top edge of its box, in millimetres
+    "! @parameter width     | the width, in millimetres
+    "! @parameter height    | the height, in millimetres
+    "! @parameter thickness | the thickness of the ring; two dots at least
+    "! @parameter color     | one of cs_color, black by default
+    METHODS ellipse
+      IMPORTING
+        x             TYPE ty_mm
+        y             TYPE ty_mm
+        width         TYPE ty_mm
+        height        TYPE ty_mm
+        thickness     TYPE ty_mm OPTIONAL
+        color         TYPE clike DEFAULT cs_color-black
+      RETURNING
+        VALUE(result) TYPE REF TO zabaputil_cl_util_label.
+
     "! A barcode, printed by the barcode commands of the printer. Code 128
     "! takes printable ASCII; GS1-128 GS1 data in parentheses,
     "! (00)34012345000000001 - a key one digit short gets its check digit;
@@ -536,6 +558,40 @@ CLASS zabaputil_cl_util_label IMPLEMENTATION.
                     y         = y1
                     x2        = x2
                     y2        = y2
+                    thickness = thickness
+                    color     = check_color( color ) ) INTO TABLE ms_label-t_element.
+    result = me.
+
+  ENDMETHOD.
+
+  METHOD ellipse.
+
+    check_position( x = x
+                    y = y ).
+    check_dots( mm   = width
+                min  = 3
+                what = `the width of an ellipse` ).
+    check_dots( mm   = height
+                min  = 3
+                what = `the height of an ellipse` ).
+    IF dots( mm         = width
+             resolution = ms_label-resolution ) > 4095 OR dots( mm         = height
+                                                                resolution = ms_label-resolution ) > 4095.
+      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+        EXPORTING
+          val = `Label: an ellipse of more than 4095 dots`.
+    ENDIF.
+    IF thickness < 0.
+      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+        EXPORTING
+          val = |Label: the thickness { thickness } mm is negative|.
+    ENDIF.
+
+    INSERT VALUE #( kind      = cs_kind-ellipse
+                    x         = x
+                    y         = y
+                    width     = width
+                    height    = height
                     thickness = thickness
                     color     = check_color( color ) ) INTO TABLE ms_label-t_element.
     result = me.

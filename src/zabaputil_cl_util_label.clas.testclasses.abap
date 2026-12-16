@@ -25,6 +25,8 @@ CLASS ltcl_label DEFINITION FINAL
     METHODS text_block_refused FOR TESTING.
     METHODS white_on_black FOR TESTING.
     METHODS color_unknown FOR TESTING.
+    METHODS ellipse FOR TESTING.
+    METHODS ellipse_refused FOR TESTING.
     METHODS box_frame FOR TESTING.
     METHODS box_filled FOR TESTING.
     METHODS box_rounded FOR TESTING.
@@ -463,6 +465,35 @@ CLASS ltcl_label IMPLEMENTATION.
     TRY.
         label_8( )->box( x = 0 y = 0 width = 5 height = 5 color = `R` ).
         cl_abap_unit_assert=>fail( `the colour R` ).
+      CATCH zabaputil_cx_util_label_error ##NO_HANDLER.
+    ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD ellipse.
+
+    " an ellipse, a circle (the same width and height), a thin ring of two
+    " dots, a white disc
+    DATA(lo_label) = label_8( ).
+    lo_label->ellipse( x = 5 y = 5 width = 30 height = 15 thickness = '0.5' ).
+    lo_label->ellipse( x = 40 y = 5 width = 15 height = 15 thickness = 1 ).
+    lo_label->ellipse( x = 60 y = 5 width = 10 height = 5 ).
+    lo_label->ellipse( x = 75 y = 5 width = 10 height = 10 thickness = 5 color = `W` ).
+
+    cl_abap_unit_assert=>assert_equals( exp = |^FO40,40^GE240,120,4,B^FS\n| &&
+                                              |^FO320,40^GC120,8,B^FS\n| &&
+                                              |^FO480,40^GE80,40,2,B^FS\n| &&
+                                              |^FO600,40^GC80,40,W^FS\n|
+                                        act = fields( lo_label ) ).
+
+  ENDMETHOD.
+
+  METHOD ellipse_refused.
+
+    " less than 3 dots
+    TRY.
+        label_8( )->ellipse( x = 0 y = 0 width = '0.25' height = 5 ).
+        cl_abap_unit_assert=>fail( `an ellipse of 2 dots` ).
       CATCH zabaputil_cx_util_label_error ##NO_HANDLER.
     ENDTRY.
 
@@ -1255,6 +1286,8 @@ CLASS ltcl_samples IMPLEMENTATION.
     result->line( x1 = 50 y1 = 26 x2 = 50 y2 = 44 thickness = '0.5' ).
     result->line( x1 = 6 y1 = 44 x2 = 40 y2 = 28 thickness = 1 ).
     result->line( x1 = 60 y1 = 28 x2 = 94 y2 = 44 thickness = 1 ).
+    result->ellipse( x = 56 y = 30 width = 18 height = 12 thickness = '0.5' ).
+    result->ellipse( x = 78 y = 30 width = 12 height = 12 thickness = 6 ).
     " white on black: a text and a barcode printed in reverse, a white line
     result->box( x = 6 y = 30 width = 40 height = 12 thickness = 6 ).
     result->text( x = 8 y = 31 height = 4 text = `SALE -20%` reverse = abap_true ).

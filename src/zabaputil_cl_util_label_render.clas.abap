@@ -101,6 +101,13 @@ CLASS zabaputil_cl_util_label_render DEFINITION
       RETURNING
         VALUE(result) TYPE string.
 
+    CLASS-METHODS ellipse
+      IMPORTING
+        element       TYPE zabaputil_cl_util_label=>ty_s_element
+        resolution    TYPE i
+      RETURNING
+        VALUE(result) TYPE string.
+
     "! The colour of an element: B or W
     CLASS-METHODS color
       IMPORTING
@@ -155,6 +162,9 @@ CLASS zabaputil_cl_util_label_render IMPLEMENTATION.
         WHEN zabaputil_cl_util_label=>cs_kind-image.
           lv_field = image( element    = ls_element
                             resolution = label-resolution ).
+        WHEN zabaputil_cl_util_label=>cs_kind-ellipse.
+          lv_field = ellipse( element    = ls_element
+                              resolution = label-resolution ).
       ENDCASE.
       " printed in reverse: the field reverse command behind the origin
       IF ls_element-reverse = abap_true.
@@ -485,6 +495,29 @@ CLASS zabaputil_cl_util_label_render IMPLEMENTATION.
                      resolution = resolution ) &&
              |^GFA,{ lv_total },{ lv_total },{ lv_bytes },| &&
              zabaputil_cl_util_label_image=>compress( element-t_row ) && |^FS\n|.
+
+  ENDMETHOD.
+
+  METHOD ellipse.
+
+    " the graphic circle when width and height are the same, else the
+    " graphic ellipse; the thickness two dots at least
+    DATA(lv_width) = zabaputil_cl_util_label=>dots( mm         = element-width
+                                                    resolution = resolution ).
+    DATA(lv_height) = zabaputil_cl_util_label=>dots( mm         = element-height
+                                                     resolution = resolution ).
+    DATA(lv_thickness) = nmax( val1 = 2
+                               val2 = zabaputil_cl_util_label=>dots( mm         = element-thickness
+                                                                     resolution = resolution ) ).
+
+    result = origin( x          = element-x
+                     y          = element-y
+                     resolution = resolution ).
+    IF lv_width = lv_height.
+      result = result && |^GC{ lv_width },{ lv_thickness },{ color( element ) }^FS\n|.
+    ELSE.
+      result = result && |^GE{ lv_width },{ lv_height },{ lv_thickness },{ color( element ) }^FS\n|.
+    ENDIF.
 
   ENDMETHOD.
 

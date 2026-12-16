@@ -70,6 +70,13 @@ CLASS zabaputil_cl_util_label_svg DEFINITION
       RETURNING
         VALUE(result) TYPE string.
 
+    CLASS-METHODS ellipse
+      IMPORTING
+        element       TYPE zabaputil_cl_util_label=>ty_s_element
+        resolution    TYPE i
+      RETURNING
+        VALUE(result) TYPE string.
+
     "! The dark modules of a row as a path: a rectangle per run of them
     "! @parameter row    | the modules, 1 dark
     "! @parameter y      | the top of the row, in dots
@@ -165,6 +172,9 @@ CLASS zabaputil_cl_util_label_svg IMPLEMENTATION.
         WHEN zabaputil_cl_util_label=>cs_kind-image.
           lv_element = image( element    = ls_element
                               resolution = label-resolution ).
+        WHEN zabaputil_cl_util_label=>cs_kind-ellipse.
+          lv_element = ellipse( element    = ls_element
+                                resolution = label-resolution ).
       ENDCASE.
       IF ls_element-color = zabaputil_cl_util_label=>cs_color-white.
         " white: its fill and its stroke
@@ -446,6 +456,45 @@ CLASS zabaputil_cl_util_label_svg IMPLEMENTATION.
                                                                           resolution = resolution ) },| &&
              |{ zabaputil_cl_util_label=>dots( mm         = element-y
                                                resolution = resolution ) })" d="{ lv_path }" fill="#000"/>\n|.
+
+  ENDMETHOD.
+
+  METHOD ellipse.
+
+    DATA lv_cx TYPE ty_number.
+    DATA lv_cy TYPE ty_number.
+    DATA lv_rx TYPE ty_number.
+    DATA lv_ry TYPE ty_number.
+
+    DATA(lv_x) = zabaputil_cl_util_label=>dots( mm         = element-x
+                                                resolution = resolution ).
+    DATA(lv_y) = zabaputil_cl_util_label=>dots( mm         = element-y
+                                                resolution = resolution ).
+    DATA(lv_width) = zabaputil_cl_util_label=>dots( mm         = element-width
+                                                    resolution = resolution ).
+    DATA(lv_height) = zabaputil_cl_util_label=>dots( mm         = element-height
+                                                     resolution = resolution ).
+    DATA(lv_thickness) = nmax( val1 = 2
+                               val2 = zabaputil_cl_util_label=>dots( mm         = element-thickness
+                                                                     resolution = resolution ) ).
+    lv_cx = lv_x + lv_width / 2.
+    lv_cy = lv_y + lv_height / 2.
+
+    IF 2 * lv_thickness >= nmin( val1 = lv_width
+                                 val2 = lv_height ).
+      " filled
+      lv_rx = lv_width / 2.
+      lv_ry = lv_height / 2.
+      result = |<ellipse cx="{ num( lv_cx ) }" cy="{ num( lv_cy ) }" rx="{ num( lv_rx ) }" ry="{ num( lv_ry ) }" | &&
+               |fill="#000"/>\n|.
+      RETURN.
+    ENDIF.
+
+    " a ring inside the box: the stroke along the middle of the thickness
+    lv_rx = ( lv_width - lv_thickness ) / 2.
+    lv_ry = ( lv_height - lv_thickness ) / 2.
+    result = |<ellipse cx="{ num( lv_cx ) }" cy="{ num( lv_cy ) }" rx="{ num( lv_rx ) }" ry="{ num( lv_ry ) }" | &&
+             |fill="none" stroke="#000" stroke-width="{ lv_thickness }"/>\n|.
 
   ENDMETHOD.
 

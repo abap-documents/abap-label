@@ -19,6 +19,7 @@ CLASS ltcl_svg DEFINITION FINAL
     METHODS text_block FOR TESTING.
     METHODS text_block_overflow FOR TESTING.
     METHODS white_on_black FOR TESTING.
+    METHODS ellipse FOR TESTING.
     METHODS barcode_code128 FOR TESTING.
     METHODS barcode_gs1_128 FOR TESTING.
     METHODS barcode_ean13 FOR TESTING.
@@ -301,6 +302,21 @@ CLASS ltcl_svg IMPLEMENTATION.
     cl_abap_unit_assert=>assert_char_cp(
         exp = `<path transform="translate(40,240)" d="M0 0h2v80h-2z*" fill="##fff" style="mix-blend-mode:difference"/>`
         act = lt_line[ 5 ] ).
+
+  ENDMETHOD.
+
+  METHOD ellipse.
+
+    " a ring inside its box, the stroke along the middle of the thickness;
+    " filled when the thickness reaches half the shorter side
+    DATA(lo_label) = label_8( ).
+    lo_label->ellipse( x = 5 y = 5 width = 30 height = 15 thickness = '0.5' ).
+    lo_label->ellipse( x = 75 y = 5 width = 10 height = 10 thickness = 5 color = `W` ).
+
+    cl_abap_unit_assert=>assert_equals(
+        exp = |<ellipse cx="160" cy="100" rx="118" ry="58" fill="none" stroke="#000" stroke-width="4"/>\n| &&
+              |<ellipse cx="640" cy="80" rx="40" ry="40" fill="#fff"/>\n|
+        act = elements( lo_label ) ).
 
   ENDMETHOD.
 
