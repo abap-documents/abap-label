@@ -1,0 +1,150 @@
+# AGENTS.md
+
+Single source of truth for whoever changes this repository: labels for label printers in plain
+ABAP - built in millimetres from text, barcodes, boxes, lines and images, rendered in the
+language of the printer and previewed as SVG, without an add-on, a cloud service or
+middleware. [README.md](README.md) says what the result is, [TODO.md](TODO.md) lists the tasks
+it is built by, in their order. Everything is in English: code, comments, commit messages,
+documentation.
+
+## The classes
+
+| Object | Name | Contents |
+| --- | --- | --- |
+| Facade | `zabaputil_cl_util_label` | `create( )`, the elements, `render( )`, `preview( )`, the types of the model |
+| Render | `zabaputil_cl_util_label_render` | The model in the printer language |
+| Barcodes | `zabaputil_cl_util_label_bcode` | Copy of the barcode class of abap-pdf: the modules of the symbols |
+| Preview | `zabaputil_cl_util_label_svg` | The model as SVG |
+| Context | `zabaputil_cl_util_label_ctx` | Copy of the context class of abap-util/technical-api |
+| Exception | `zabaputil_cx_util_label_error` | Copy of the exception of abap-util/technical-api |
+
+The classes of the later phases (image, template, reader, further languages, sample) are named
+in TODO.md. The names are fixed there; do not invent others. A class name has at most 30
+characters, a table name at most 16. The prefix can be swapped as a whole (`npm run rename`
+checks that every class still lints after the swap `zabaputil_<type>_util_` ->
+`znamespace_<type>_`).
+
+## The printer language
+
+The first printer language is the one README names. **No name in code - repository, package,
+class, method, constant, variable - names the language or its maker**: the code says "the
+printer language". README names both once, as a fact, with the note that they are trademarks
+of their owner and that this project is not affiliated with it.
+
+The commands and their parameters are facts and are taken from the public programming guide
+of the language (the manufacturer's programming guide, volume one, and its online edition at
+docs.zebra.com). **No text of the guide is copied** into code or documentation; comments
+describe a command in this repository's own words. Every command the classes write is listed
+under "Where the commands come from" with the part of the guide it was checked against.
+
+## What it needs: the context class
+
+The classes reach the system only through a context class and raise one exception - both are
+technical-api's, and this repository carries copies:
+
+| Here | Master in technical-api |
+| --- | --- |
+| `zabaputil_cl_util_label_ctx` - trimmed to what the classes here name | `zabaputil_cl_util_util_context` |
+| `zabaputil_cx_util_label_error` | `zabaputil_cx_util_util_error` |
+
+- **The copies are never edited here.** A fix or a method the classes need is made in
+  technical-api (with its test there) and taken over with
+  `node .github/scripts/vendor-context.mjs <technical-api checkout>`: it keeps the members the
+  classes here and their tests name (`zabaputil_cl_util_label_ctx=>name`), the
+  `class_constructor` and everything those name in turn, under the names of this repository.
+  Then move `commit` in `.github/abap-util.json` to the technical-api commit they were taken
+  from.
+- Before writing a system call, look it up in technical-api's `API.md` (UTF-8, XML escaping,
+  numbers, GS1 are there). Run the script again whenever a class here names a new member of
+  the context class - the copy holds only what is named.
+- The workflow `sync` checks the copies against that commit with technical-api's
+  `sync-check` (a change made only here fails) and reports what its `main` has more.
+- Nothing else is a dependency: abapGit installs this repository alone.
+
+### Needed in technical-api
+
+What the classes here need and the context class lacks. Until it is added there (with its
+test) and taken over, it lives in ONE class of this repository, `zabaputil_cl_util_label_sys`,
+one small method per missing call - no system call anywhere else. Each entry names the
+signature it should get in technical-api.
+
+- (none yet)
+
+## The work of others
+
+`LICENSES-THIRD-PARTY.txt` lists what of the work of others is **in** this repository, with
+its notice and its licence. **Whoever takes something over adds it there in the same change.**
+What the output is only checked with in a workflow (the SVG renderer, the XML parser) is no
+part of the repository and is not listed there.
+
+- **Copies from siblings** (technical-api, abap-pdf) are renamed copies, never install
+  dependencies.
+- **The programming guide** of the printer language: facts only, no text (see above).
+- **No external rendering service** is called - not from a workflow, not from a test.
+
+## Build & Validation
+
+```bash
+npm ci
+npm run lint                  # Standard ABAP (v750)
+npm run lint:cloud            # ABAP Cloud
+npm run rename                # the prefix swap: zabaputil_<type>_util_ -> znamespace_<type>_, 0 issues
+npm run auto_transpile        # ABAP -> JS
+npm run unit                  # the unit tests in Node.js
+npm test                      # all of the above
+npm run downport              # rewrites src/ to 7.02 syntax - never commit the result
+```
+
+`npm run downport` rewrites `src/` in place: run it on a copy, or restore `src/` with git
+afterwards.
+
+CI on every pull request and push to `main`: the lints for Standard ABAP and ABAP Cloud
+(`ABAP_STANDARD`, `ABAP_CLOUD`), the rename check (`test_rename`), the transpiled unit tests
+twice (`test_unit`: as `main` ships and after the downport, linted at v702) and `sync`.
+`auto_downport` pushes the downport to the branch `702` on every push to `main`, `ABAP_702`
+lints it. Every action is pinned to a commit sha with the tag as a comment.
+
+What runs without an SAP system proves that the code parses, lints and runs under the
+transpiler - not that a system activates it, and not that a printer prints the label as the
+preview shows it. Say which checks ran; never claim a system test or a printed label.
+
+## Rules
+
+1. **Releases**: `main` is Standard ABAP from 7.50 on and ABAP Cloud; the branch `702` is
+   generated - never commit to it, never commit downported source to `main`.
+2. **No statement that only one of the two language versions knows. Never `RETURNING`
+   together with `EXPORTING` or `CHANGING`** in one method (`mix_returning`): it does not
+   compile before 7.40.
+3. **No SAP API in the classes** - everything system-specific goes through
+   `zabaputil_cl_util_label_ctx`; a method it lacks goes into `zabaputil_cl_util_label_sys`
+   and under "Needed in technical-api".
+4. **No install dependency** - abapGit installs this repository alone; what is taken over is a
+   renamed copy with its notice in `LICENSES-THIRD-PARTY.txt` in the same change.
+5. **The printer language comes from its public guide** - facts, no text; see "The printer
+   language".
+6. **Trademarks** - no name in code names the language or its maker.
+7. **No external rendering service.**
+8. String literals use backticks; `xsdbool( )`; `NEW #( )`.
+9. Every public method has ABAP Doc and a unit test; the tests compare the exact output.
+10. **One task, one change**, in the order of TODO.md, the task ticked in the same change.
+    Where a task leaves a choice open, take the simplest that meets its "Done when" and write
+    the decision under "Decisions".
+11. Do not widen the scope: what README lists under "Not in scope" stays out.
+12. No file, comment or commit names who wrote it or how; sample data is made up
+    (`ACME GmbH`, `Example AG`).
+
+## Decisions
+
+Choices TODO.md left open, and what was taken.
+
+- **The name of the context copy (0.3)**: `zabaputil_cl_util_label_ctx`. The name the plan
+  first had, `zabaputil_cl_util_label_context`, has 31 characters - one more than a class name
+  may have.
+- **Placeholder of task 0.1**: the facade itself, with a constant `product` (a constant called
+  `name` does not transpile - it clashes with the `name` of a JavaScript class).
+
+## Where the commands come from
+
+Each command the classes write, and where in the programming guide it was checked.
+
+- (none yet)

@@ -91,7 +91,7 @@ Where the code has to name the language, it says "the printer language" (rule 6)
   *Done when:* the script reproduces the copies, and the sync check fails for a change made
   only here.
 - [x] **0.4 `LICENSES-THIRD-PARTY.txt`.** The notice and licence of technical-api for the copies.
-- [ ] **0.5 `AGENTS.md` and `CLAUDE.md`.** `AGENTS.md` is the single source of truth: what the
+- [x] **0.5 `AGENTS.md` and `CLAUDE.md`.** `AGENTS.md` is the single source of truth: what the
   repository is, the classes, the rules above, build and validation, the decisions taken.
   `CLAUDE.md` only points to it.
 
