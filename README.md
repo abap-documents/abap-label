@@ -148,7 +148,9 @@ and can be drawn - not that a printer prints the label as the preview shows it.
 - **QR code**: the printer gets the data in byte mode with its length in bytes of UTF-8 - does
   every printer count the bytes of a UTF-8 text so? To be checked on a printer.
 - **Data Matrix**: the symbol size is given to the printer so that it matches the preview.
-  Older firmware accepts sizes up to 49 by 49 modules only; is that limit still relevant?
+  Older firmware accepts sizes up to 49 by 49 modules only; is that limit still relevant? And
+  does the printer encode a character above U+007F, received in UTF-8, as the preview does
+  (Latin-1 with an upper shift)?
 - **Other printer languages**: which ones, and how far does the model of step 1 hold for them?
 - **Templates**: fields as placeholders in the model only, or also as formats stored in the
   printer?

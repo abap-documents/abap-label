@@ -250,6 +250,24 @@ CLASS zabaputil_cl_util_label_render IMPLEMENTATION.
                  |^BE{ element-orientation },{ lv_height },N,N| &&
                  |^FD{ substring( val = element-text
                                   len = 12 ) }^FS\n|.
+      WHEN zabaputil_cl_util_label=>cs_barcode-qr.
+        " QR: upright, model 2, the module as magnification; the data
+        " with its error correction, input by hand, in byte mode with its
+        " length in bytes of UTF-8 - the mode and the version the copy takes
+        DATA lv_bytes TYPE n LENGTH 4.
+        lv_bytes = xstrlen( zabaputil_cl_util_label_ctx=>conv_get_xstring_by_string( element-text ) ).
+        result = result && |^BQN,2,{ lv_module }| &&
+                 field_data( |{ element-ecc }M,B{ lv_bytes }{ element-text }| ) && |\n|.
+      WHEN zabaputil_cl_util_label=>cs_barcode-datamatrix.
+        " Data Matrix: orientation, the module, ECC 200, as many rows and
+        " columns as the copy's symbol has, no format, the underscore as
+        " escape character - an underscore of the data is written twice
+        DATA(lv_size) = lines( zabaputil_cl_util_label_bcode=>datamatrix( element-text ) ).
+        result = result && |^BX{ element-orientation },{ lv_module },200,{ lv_size },{ lv_size },,_| &&
+                 field_data( replace( val  = element-text
+                                      sub  = `_`
+                                      with = `__`
+                                      occ  = 0 ) ) && |\n|.
     ENDCASE.
 
   ENDMETHOD.

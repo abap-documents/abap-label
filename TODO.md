@@ -139,7 +139,7 @@ Where the code has to name the language, it says "the printer language" (rule 6)
 - [x] **1.6 EAN-13.** 12 digits, or 13 with a correct check digit (else it raises); the printer
   gets the 12.
   *Done when:* tests compare both inputs and the error.
-- [ ] **1.7 QR and Data Matrix.** QR: error correction L, M, Q, H (default M), the data in byte
+- [x] **1.7 QR and Data Matrix.** QR: error correction L, M, Q, H (default M), the data in byte
   mode with its length, the module size in dots 1 to 10. Data Matrix: ECC 200, the module size
   in dots, and the number of rows and columns of the symbol the copy computes, so that printer
   and preview agree on the size.

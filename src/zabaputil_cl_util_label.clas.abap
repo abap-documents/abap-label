@@ -186,7 +186,9 @@ CLASS zabaputil_cl_util_label DEFINITION
     "! A barcode, printed by the barcode commands of the printer. Code 128
     "! takes printable ASCII; GS1-128 GS1 data in parentheses,
     "! (00)34012345000000001 - a key one digit short gets its check digit;
-    "! EAN-13 12 digits, or 13 with the right check digit.
+    "! EAN-13 12 digits, or 13 with the right check digit; QR any text,
+    "! written as UTF-8 bytes, upright only; Data Matrix characters up to
+    "! U+00FF.
     "! No text is printed with the bars: gs1_text( ) is the text to put
     "! below them as an element of its own. Raises for data the symbol
     "! cannot hold, a module of less than 1 or more than 10 dots and an
@@ -407,21 +409,39 @@ CLASS zabaputil_cl_util_label IMPLEMENTATION.
         " 12 digits, or 13 with the right check digit
         ls_element-text = condense( ls_element-text ).
         zabaputil_cl_util_label_bcode=>ean13( ls_element-text ).
+      WHEN cs_barcode-qr.
+        " the printer draws a QR code always upright
+        ls_element-ecc = to_upper( ecc ).
+        IF ls_element-orientation <> cs_orientation-normal.
+          RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+            EXPORTING
+              val = `Label: a QR code is printed upright only - orientation N`.
+        ENDIF.
+        zabaputil_cl_util_label_bcode=>qr( val = ls_element-text
+                                           ecc = ls_element-ecc ).
+      WHEN cs_barcode-datamatrix.
+        zabaputil_cl_util_label_bcode=>datamatrix( ls_element-text ).
       WHEN OTHERS.
         RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
           EXPORTING
-            val = |Label: the barcode type "{ type }" is none of CODE128, GS1_128, EAN13|.
+            val = |Label: the barcode type "{ type }" is none of CODE128, GS1_128, EAN13, QR, DATAMATRIX|.
     ENDCASE.
 
-    " the module: 0.25 mm for the bars of a linear code
+    " the module: 0.25 mm for the bars of a linear code, 0.5 mm for the
+    " squares of a matrix code; 1 to 10 dots but for a Data Matrix, whose
+    " modules the printer takes as large as the label
     IF ls_element-module IS INITIAL.
-      ls_element-module = '0.25'.
+      IF ls_element-barcode = cs_barcode-qr OR ls_element-barcode = cs_barcode-datamatrix.
+        ls_element-module = '0.5'.
+      ELSE.
+        ls_element-module = '0.25'.
+      ENDIF.
     ENDIF.
     check_dots( mm   = ls_element-module
                 min  = 1
                 what = `the module of a barcode` ).
-    IF dots( mm         = ls_element-module
-             resolution = ms_label-resolution ) > 10.
+    IF ls_element-barcode <> cs_barcode-datamatrix AND dots( mm         = ls_element-module
+                                                             resolution = ms_label-resolution ) > 10.
       RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
         EXPORTING
           val = |Label: the module of a barcode is more than 10 dots|.

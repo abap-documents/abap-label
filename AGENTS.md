@@ -194,6 +194,17 @@ Choices TODO.md left open, and what was taken.
 - **EAN-13 (1.6)**: the data is condensed and checked by the copy's `ean13( )` (12 digits,
   or 13 with the right check digit); the model keeps what was given, the printer gets the
   first 12 and computes the check digit. No interpretation line, as for Code 128.
+- **QR and Data Matrix (1.7)**: the printer is told what the copy computes, so that the
+  printed symbol has the size of the preview. QR: byte mode with manual input, as the copy
+  encodes (byte mode, UTF-8) - automatic input could choose a numeric or alphanumeric mode and
+  a smaller version; the length is the number of bytes of UTF-8 (open question in README: to
+  be checked on a printer). Upright only - the guide fixes the field position of `^BQ`; another
+  orientation raises. Data Matrix: ECC 200, rows and columns forced to the copy's square size;
+  the escape character is given as `_` and an underscore of the data is doubled. Characters
+  above U+007F: the copy encodes them as Latin-1 with an upper shift, the printer gets them
+  in UTF-8 (`^CI28`) - whether it encodes the same is open (to be checked on a printer). The
+  module of a matrix code defaults to 0.5 mm; 1 to 10 dots for QR (the magnification of the
+  guide), 1 dot at least for Data Matrix.
 - **Placeholder of task 0.1**: the facade itself, with a constant `product` (a constant called
   `name` does not transpile - it clashes with the `name` of a JavaScript class).
 
@@ -221,3 +232,9 @@ Each command the classes write, and where in the programming guide it was checke
 - **EAN-13** (1.6): `^BEo,h,f,g` (orientation, height in dots, interpretation line, line
   above); the field data is the 12 digits - the guide says the printer pads or truncates to
   12 and computes the check digit itself.
+- **QR and Data Matrix** (1.7): `^BQa,b,c` (QR: field position fixed normal, model 2,
+  magnification 1 to 10 - the module in dots) with the field data `<ecc>M,B<nnnn><data>`
+  (error correction H Q M L, manual input, byte mode with the number of data characters in
+  four digits); `^BXo,h,s,c,r,f,g` (Data Matrix: orientation, the module in dots, quality
+  200, columns and rows - even for ECC 200 -, format not used with 200, the escape character;
+  in quality 200 the escape character written twice is the character itself).

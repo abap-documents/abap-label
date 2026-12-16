@@ -35,6 +35,12 @@ CLASS ltcl_label DEFINITION FINAL
     METHODS barcode_module_refused FOR TESTING.
     METHODS ean13 FOR TESTING.
     METHODS ean13_refused FOR TESTING.
+    METHODS qr FOR TESTING.
+    METHODS qr_umlauts_reserved FOR TESTING.
+    METHODS qr_refused FOR TESTING.
+    METHODS datamatrix FOR TESTING.
+    METHODS datamatrix_reserved FOR TESTING.
+    METHODS datamatrix_refused FOR TESTING.
     METHODS barcode_type_unknown FOR TESTING.
 
     "! The fields of the output: what lies between the frame and its end
@@ -622,6 +628,124 @@ CLASS ltcl_label IMPLEMENTATION.
                              y    = 0
                              data = `12345` ).
         cl_abap_unit_assert=>fail( `five digits` ).
+      CATCH zabaputil_cx_util_label_error ##NO_HANDLER.
+    ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD qr.
+
+    " a module of 0.5 mm by default: 4 dots; error correction M
+    DATA(lo_label) = label_8( ).
+    lo_label->barcode( type = zabaputil_cl_util_label=>cs_barcode-qr
+                       x    = 75
+                       y    = 22
+                       data = `https://example.com/p/4711` ).
+    lo_label->barcode( type   = zabaputil_cl_util_label=>cs_barcode-qr
+                       x      = 5
+                       y      = 5
+                       module = 1
+                       ecc    = `h`
+                       data   = `4711` ).
+
+    cl_abap_unit_assert=>assert_equals( exp = |^FO600,176^BQN,2,4^FDMM,B0026https://example.com/p/4711^FS\n| &&
+                                              |^FO40,40^BQN,2,8^FDHM,B00044711^FS\n|
+                                        act = fields( lo_label ) ).
+
+  ENDMETHOD.
+
+  METHOD qr_umlauts_reserved.
+
+    " the length counts the bytes of UTF-8: ü and ß two each
+    DATA(lo_label) = label_8( ).
+    lo_label->barcode( type = zabaputil_cl_util_label=>cs_barcode-qr
+                       x    = 0
+                       y    = 0
+                       ecc  = `Q`
+                       data = `Grüße` ).
+    lo_label->barcode( type = zabaputil_cl_util_label=>cs_barcode-qr
+                       x    = 0
+                       y    = 0
+                       ecc  = `L`
+                       data = `a^b~c` ).
+
+    cl_abap_unit_assert=>assert_equals( exp = |^FO0,0^BQN,2,4^FDQM,B0007Grüße^FS\n| &&
+                                              |^FO0,0^BQN,2,4^FH\\^FDLM,B0005a\\5Eb\\7Ec^FS\n|
+                                        act = fields( lo_label ) ).
+
+  ENDMETHOD.
+
+  METHOD qr_refused.
+
+    " an error correction X; a QR code turned
+    TRY.
+        label_8( )->barcode( type = zabaputil_cl_util_label=>cs_barcode-qr
+                             x    = 0
+                             y    = 0
+                             ecc  = `X`
+                             data = `4711` ).
+        cl_abap_unit_assert=>fail( `the error correction X` ).
+      CATCH zabaputil_cx_util_label_error ##NO_HANDLER.
+    ENDTRY.
+    TRY.
+        label_8( )->barcode( type        = zabaputil_cl_util_label=>cs_barcode-qr
+                             x           = 0
+                             y           = 0
+                             orientation = zabaputil_cl_util_label=>cs_orientation-rotated
+                             data        = `4711` ).
+        cl_abap_unit_assert=>fail( `a QR code rotated` ).
+      CATCH zabaputil_cx_util_label_error ##NO_HANDLER.
+    ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD datamatrix.
+
+    " ABC123 are five codewords in ASCII encodation (12 a pair of digits):
+    " the square of 12 x 12 modules holds them
+    DATA(lo_label) = zabaputil_cl_util_label=>create( width      = 50
+                                                      height     = 30
+                                                      resolution = 12 ).
+    lo_label->barcode( type = zabaputil_cl_util_label=>cs_barcode-datamatrix
+                       x    = 5
+                       y    = 5
+                       data = `ABC123` ).
+    lo_label->barcode( type        = zabaputil_cl_util_label=>cs_barcode-datamatrix
+                       x           = 30
+                       y           = 5
+                       module      = 1
+                       orientation = zabaputil_cl_util_label=>cs_orientation-bottom_up
+                       data        = `Müller` ).
+
+    cl_abap_unit_assert=>assert_equals( exp = |^FO60,60^BXN,6,200,12,12,,_^FDABC123^FS\n| &&
+                                              |^FO360,60^BXB,12,200,14,14,,_^FDMüller^FS\n|
+                                        act = fields( lo_label ) ).
+
+  ENDMETHOD.
+
+  METHOD datamatrix_reserved.
+
+    " the underscore is the escape character of the symbol: written twice
+    DATA(lo_label) = label_8( ).
+    lo_label->barcode( type = zabaputil_cl_util_label=>cs_barcode-datamatrix
+                       x    = 0
+                       y    = 0
+                       data = `LOT_42^7` ).
+
+    cl_abap_unit_assert=>assert_equals( exp = |^FO0,0^BXN,4,200,14,14,,_^FH\\^FDLOT__42\\5E7^FS\n|
+                                        act = fields( lo_label ) ).
+
+  ENDMETHOD.
+
+  METHOD datamatrix_refused.
+
+    " a character above U+00FF
+    TRY.
+        label_8( )->barcode( type = zabaputil_cl_util_label=>cs_barcode-datamatrix
+                             x    = 0
+                             y    = 0
+                             data = `Łódź` ).
+        cl_abap_unit_assert=>fail( `Ł in a Data Matrix` ).
       CATCH zabaputil_cx_util_label_error ##NO_HANDLER.
     ENDTRY.
 
