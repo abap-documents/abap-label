@@ -70,6 +70,13 @@ CLASS zabaputil_cl_util_label DEFINITION
         justified TYPE string VALUE `J`,
       END OF cs_align.
 
+    "! The colours of a box, a line, an ellipse
+    CONSTANTS:
+      BEGIN OF cs_color,
+        black TYPE string VALUE `B`,
+        white TYPE string VALUE `W`,
+      END OF cs_color.
+
     "! The resolutions of the printers, in dots per millimetre
     CONSTANTS:
       BEGIN OF cs_resolution,
@@ -122,6 +129,10 @@ CLASS zabaputil_cl_util_label DEFINITION
         align       TYPE string,
         "! a text block: space added between its lines, in millimetres
         spacing     TYPE ty_mm,
+        "! a text or a barcode printed in reverse: white where it is on black
+        reverse     TYPE abap_bool,
+        "! the colour of a box, a line, an ellipse: one of cs_color; initial black
+        color       TYPE string,
       END OF ty_s_element.
     TYPES ty_t_element TYPE STANDARD TABLE OF ty_s_element WITH EMPTY KEY.
     TYPES:
@@ -180,6 +191,7 @@ CLASS zabaputil_cl_util_label DEFINITION
     "! @parameter width       | the width of the characters; initial: the height for the scalable font, the multiple of the height for a bitmap font
     "! @parameter orientation | one of cs_orientation, normal by default
     "! @parameter font        | one of cs_font, the scalable font by default
+    "! @parameter reverse     | printed in reverse: white on black, black on white
     METHODS text
       IMPORTING
         x             TYPE ty_mm
@@ -189,6 +201,7 @@ CLASS zabaputil_cl_util_label DEFINITION
         width         TYPE ty_mm OPTIONAL
         orientation   TYPE clike DEFAULT cs_orientation-normal
         font          TYPE clike DEFAULT cs_font-scalable
+        reverse       TYPE abap_bool DEFAULT abap_false
       RETURNING
         VALUE(result) TYPE REF TO zabaputil_cl_util_label.
 
@@ -207,6 +220,7 @@ CLASS zabaputil_cl_util_label DEFINITION
     "! @parameter spacing     | space added between the lines, in millimetres; negative takes it away
     "! @parameter orientation | one of cs_orientation, normal by default
     "! @parameter font        | one of cs_font, the scalable font by default
+    "! @parameter reverse     | printed in reverse: white on black, black on white
     METHODS text_block
       IMPORTING
         x             TYPE ty_mm
@@ -220,6 +234,7 @@ CLASS zabaputil_cl_util_label DEFINITION
         spacing       TYPE ty_mm OPTIONAL
         orientation   TYPE clike DEFAULT cs_orientation-normal
         font          TYPE clike DEFAULT cs_font-scalable
+        reverse       TYPE abap_bool DEFAULT abap_false
       RETURNING
         VALUE(result) TYPE REF TO zabaputil_cl_util_label.
 
@@ -247,6 +262,7 @@ CLASS zabaputil_cl_util_label DEFINITION
     "! @parameter height    | the height, in millimetres
     "! @parameter thickness | the thickness of the frame; one dot at least
     "! @parameter rounding  | 0 to 8
+    "! @parameter color     | one of cs_color, black by default
     METHODS box
       IMPORTING
         x             TYPE ty_mm
@@ -255,6 +271,7 @@ CLASS zabaputil_cl_util_label DEFINITION
         height        TYPE ty_mm
         thickness     TYPE ty_mm OPTIONAL
         rounding      TYPE i DEFAULT 0
+        color         TYPE clike DEFAULT cs_color-black
       RETURNING
         VALUE(result) TYPE REF TO zabaputil_cl_util_label.
 
@@ -266,6 +283,7 @@ CLASS zabaputil_cl_util_label DEFINITION
     "! @parameter x2        | the second point, in millimetres
     "! @parameter y2        | the second point, in millimetres
     "! @parameter thickness | the thickness; one dot at least
+    "! @parameter color     | one of cs_color, black by default
     METHODS line
       IMPORTING
         x1            TYPE ty_mm
@@ -273,6 +291,7 @@ CLASS zabaputil_cl_util_label DEFINITION
         x2            TYPE ty_mm
         y2            TYPE ty_mm
         thickness     TYPE ty_mm OPTIONAL
+        color         TYPE clike DEFAULT cs_color-black
       RETURNING
         VALUE(result) TYPE REF TO zabaputil_cl_util_label.
 
@@ -294,6 +313,7 @@ CLASS zabaputil_cl_util_label DEFINITION
     "! @parameter module      | the width of a module, in millimetres; initial: 0.25 for a linear code, 0.5 for a matrix code (a QR code 10 dots at most)
     "! @parameter orientation | one of cs_orientation, normal by default
     "! @parameter ecc         | the error correction of a QR code: L, M, Q, H
+    "! @parameter reverse     | printed in reverse: white on black, black on white
     METHODS barcode
       IMPORTING
         !type         TYPE clike
@@ -304,6 +324,7 @@ CLASS zabaputil_cl_util_label DEFINITION
         module        TYPE ty_mm OPTIONAL
         orientation   TYPE clike DEFAULT cs_orientation-normal
         ecc           TYPE clike DEFAULT `M`
+        reverse       TYPE abap_bool DEFAULT abap_false
       RETURNING
         VALUE(result) TYPE REF TO zabaputil_cl_util_label.
 
@@ -381,6 +402,13 @@ CLASS zabaputil_cl_util_label DEFINITION
       RETURNING
         VALUE(result) TYPE i.
 
+    "! The colour in upper case; raises for one not in cs_color
+    CLASS-METHODS check_color
+      IMPORTING
+        val           TYPE clike
+      RETURNING
+        VALUE(result) TYPE string.
+
     "! Raises when a length is less than a number of dots
     METHODS check_dots
       IMPORTING
@@ -436,6 +464,7 @@ CLASS zabaputil_cl_util_label IMPLEMENTATION.
     ls_element-text        = text.
     ls_element-orientation = check_orientation( orientation ).
     ls_element-font        = to_upper( font ).
+    ls_element-reverse     = reverse.
     IF ls_element-font = cs_font-scalable.
       IF ls_element-width IS INITIAL.
         ls_element-width = height.
@@ -484,7 +513,8 @@ CLASS zabaputil_cl_util_label IMPLEMENTATION.
                     width     = width
                     height    = height
                     thickness = thickness
-                    rounding  = rounding ) INTO TABLE ms_label-t_element.
+                    rounding  = rounding
+                    color     = check_color( color ) ) INTO TABLE ms_label-t_element.
     result = me.
 
   ENDMETHOD.
@@ -506,7 +536,8 @@ CLASS zabaputil_cl_util_label IMPLEMENTATION.
                     y         = y1
                     x2        = x2
                     y2        = y2
-                    thickness = thickness ) INTO TABLE ms_label-t_element.
+                    thickness = thickness
+                    color     = check_color( color ) ) INTO TABLE ms_label-t_element.
     result = me.
 
   ENDMETHOD.
@@ -525,6 +556,7 @@ CLASS zabaputil_cl_util_label IMPLEMENTATION.
     ls_element-height      = height.
     ls_element-module      = module.
     ls_element-orientation = check_orientation( orientation ).
+    ls_element-reverse     = reverse.
 
     CASE ls_element-barcode.
       WHEN cs_barcode-code128.
@@ -641,7 +673,8 @@ CLASS zabaputil_cl_util_label IMPLEMENTATION.
           text        = text
           width       = width
           orientation = orientation
-          font        = font ).
+          font        = font
+          reverse     = reverse ).
     " the text just added becomes a block
     DATA(lv_index) = lines( ms_label-t_element ).
     ASSIGN ms_label-t_element[ lv_index ] TO FIELD-SYMBOL(<ls_element>).
@@ -748,6 +781,17 @@ CLASS zabaputil_cl_util_label IMPLEMENTATION.
       RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
         EXPORTING
           val = |Label: the orientation "{ val }" is none of N, R, I, B|.
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD check_color.
+
+    result = to_upper( val ).
+    IF result <> cs_color-black AND result <> cs_color-white.
+      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+        EXPORTING
+          val = |Label: the colour "{ val }" is none of B, W|.
     ENDIF.
 
   ENDMETHOD.

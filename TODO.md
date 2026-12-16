@@ -183,7 +183,7 @@ Where the code has to name the language, it says "the printer language" (rule 6)
   preview maps each to a font of the browser.
 - [x] **3.5 Text blocks.** A text in a block of a width and a number of lines, aligned left,
   right, centred or justified; the preview wraps it with its approximated widths.
-- [ ] **3.6 White on black.** Reverse printing of a field, and white boxes and lines.
+- [x] **3.6 White on black.** Reverse printing of a field, and white boxes and lines.
 - [ ] **3.7 Ellipse and circle.**
 - [ ] **3.8 Copies.** The number of copies of a label.
 - [ ] **3.9 Interpretation line.** The text of a barcode printed by the printer below or above

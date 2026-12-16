@@ -300,6 +300,13 @@ Choices TODO.md left open, and what was taken.
   lines beyond the last over the last one, centres or right-aligns with `text-anchor`, and
   stretches the lines of a justified block (all but the last of a paragraph) with
   `textLength`. One `text` element with a `tspan` per line.
+- **White on black (3.6)**: `reverse` on `text( )`, `text_block( )` and `barcode( )` writes
+  `^FR` behind the field origin of the field - in one place, the loop of `render( )`. `color`
+  on `box( )` and `line( )` (`cs_color`, black by default) is the colour parameter of the
+  graphic commands. The preview draws a white element in white and a reversed field white
+  with `mix-blend-mode:difference` - the difference of white and what lies below is the
+  reverse of it, as the printer does; the background is white, so the reversed field is black
+  where nothing lies below.
 - **Placeholder of task 0.1**: the facade itself, with a constant `product` (a constant called
   `name` does not transpile - it clashes with the `name` of a JavaScript class).
 
@@ -350,3 +357,5 @@ Each command the classes write, and where in the programming guide it was checke
   number of lines at most - text beyond it is printed over the last line -, dots added or
   taken away between the lines, the justification L C R J - with J the last line left -, the
   hanging indent); in the field data of a block `\&` is a line break and `\\` a backslash.
+- **White on black** (3.6): `^FR` (field reverse print: the field in the reverse of its
+  background, for one field only) and the colour W (white) of `^GB` and `^GD`.

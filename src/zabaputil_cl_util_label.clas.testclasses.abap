@@ -23,6 +23,8 @@ CLASS ltcl_label DEFINITION FINAL
     METHODS text_block FOR TESTING.
     METHODS text_block_escapes FOR TESTING.
     METHODS text_block_refused FOR TESTING.
+    METHODS white_on_black FOR TESTING.
+    METHODS color_unknown FOR TESTING.
     METHODS box_frame FOR TESTING.
     METHODS box_filled FOR TESTING.
     METHODS box_rounded FOR TESTING.
@@ -426,6 +428,41 @@ CLASS ltcl_label IMPLEMENTATION.
                                 align       = `X`
                                 text        = `x` ).
         cl_abap_unit_assert=>fail( `the alignment X` ).
+      CATCH zabaputil_cx_util_label_error ##NO_HANDLER.
+    ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD white_on_black.
+
+    " a black box, a text printed in reverse on it, a white line through it;
+    " a white box, a barcode printed in reverse
+    DATA(lo_label) = label_8( ).
+    lo_label->box( x = 5 y = 5 width = 40 height = 10 thickness = 5 ).
+    lo_label->text( x = 6 y = 6 height = 4 text = `SALE` reverse = abap_true ).
+    lo_label->line( x1 = 5 y1 = 12 x2 = 45 y2 = 12 thickness = '0.5' color = `w` ).
+    lo_label->box( x = 30 y = 30 width = 10 height = 10 thickness = 1
+                   color = zabaputil_cl_util_label=>cs_color-white ).
+    lo_label->barcode( type    = zabaputil_cl_util_label=>cs_barcode-code128
+                       x       = 5
+                       y       = 30
+                       data    = `4711`
+                       reverse = abap_true ).
+
+    cl_abap_unit_assert=>assert_equals( exp = |^FO40,40^GB320,80,40,B,0^FS\n| &&
+                                              |^FO48,48^FR^A0N,32,32^FDSALE^FS\n| &&
+                                              |^FO40,96^GB320,4,4,W,0^FS\n| &&
+                                              |^FO240,240^GB80,80,8,W,0^FS\n| &&
+                                              |^FO40,240^FR^BY2^BCN,80,N,N,N,N^FD>;4711^FS\n|
+                                        act = fields( lo_label ) ).
+
+  ENDMETHOD.
+
+  METHOD color_unknown.
+
+    TRY.
+        label_8( )->box( x = 0 y = 0 width = 5 height = 5 color = `R` ).
+        cl_abap_unit_assert=>fail( `the colour R` ).
       CATCH zabaputil_cx_util_label_error ##NO_HANDLER.
     ENDTRY.
 
@@ -1218,6 +1255,12 @@ CLASS ltcl_samples IMPLEMENTATION.
     result->line( x1 = 50 y1 = 26 x2 = 50 y2 = 44 thickness = '0.5' ).
     result->line( x1 = 6 y1 = 44 x2 = 40 y2 = 28 thickness = 1 ).
     result->line( x1 = 60 y1 = 28 x2 = 94 y2 = 44 thickness = 1 ).
+    " white on black: a text and a barcode printed in reverse, a white line
+    result->box( x = 6 y = 30 width = 40 height = 12 thickness = 6 ).
+    result->text( x = 8 y = 31 height = 4 text = `SALE -20%` reverse = abap_true ).
+    result->line( x1 = 6 y1 = 36 x2 = 46 y2 = 36 thickness = '0.3' color = `W` ).
+    result->barcode( type = zabaputil_cl_util_label=>cs_barcode-code128 x = 8 y = 37 height = 4 data = `4711`
+                     reverse = abap_true ).
 
   ENDMETHOD.
 

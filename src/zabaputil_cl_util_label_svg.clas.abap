@@ -35,6 +35,9 @@ CLASS zabaputil_cl_util_label_svg DEFINITION
     "! block is wrapped, in parts of the width of the characters
     CONSTANTS c_advance TYPE ty_number VALUE '0.55'.
 
+    "! The paint of a field printed in reverse
+    CONSTANTS c_reverse TYPE string VALUE ` fill="#fff" style="mix-blend-mode:difference"`.
+
     "! Where the baseline of a text lies, from the top of its field, in
     "! parts of the height of the characters
     CONSTANTS c_baseline TYPE ty_number VALUE '0.8'.
@@ -145,23 +148,46 @@ CLASS zabaputil_cl_util_label_svg IMPLEMENTATION.
              |<rect width="{ lv_width }" height="{ lv_height }" fill="#fff"/>\n|.
 
     LOOP AT label-t_element INTO DATA(ls_element).
+      DATA(lv_element) = ``.
       CASE ls_element-kind.
         WHEN zabaputil_cl_util_label=>cs_kind-text.
-          result = result && text( element    = ls_element
-                                   resolution = label-resolution ).
+          lv_element = text( element    = ls_element
+                             resolution = label-resolution ).
         WHEN zabaputil_cl_util_label=>cs_kind-box.
-          result = result && box( element    = ls_element
-                                  resolution = label-resolution ).
+          lv_element = box( element    = ls_element
+                            resolution = label-resolution ).
         WHEN zabaputil_cl_util_label=>cs_kind-line.
-          result = result && line( element    = ls_element
-                                   resolution = label-resolution ).
+          lv_element = line( element    = ls_element
+                             resolution = label-resolution ).
         WHEN zabaputil_cl_util_label=>cs_kind-barcode.
-          result = result && barcode( element    = ls_element
-                                      resolution = label-resolution ).
+          lv_element = barcode( element    = ls_element
+                                resolution = label-resolution ).
         WHEN zabaputil_cl_util_label=>cs_kind-image.
-          result = result && image( element    = ls_element
-                                    resolution = label-resolution ).
+          lv_element = image( element    = ls_element
+                              resolution = label-resolution ).
       ENDCASE.
+      IF ls_element-color = zabaputil_cl_util_label=>cs_color-white.
+        " white: its fill and its stroke
+        lv_element = replace( val  = lv_element
+                              sub  = `"#000"`
+                              with = `"#fff"`
+                              occ  = 0 ).
+      ENDIF.
+      IF ls_element-reverse = abap_true.
+        " printed in reverse: white where the label is black and black where
+        " it is white - the difference of white and what lies below
+        IF lv_element CS ` fill="#000"`.
+          lv_element = replace( val  = lv_element
+                                sub  = ` fill="#000"`
+                                with = c_reverse
+                                occ  = 0 ).
+        ELSE.
+          " a text: the paint behind its tag name
+          lv_element = `<text` && c_reverse && substring( val = lv_element
+                                                         off = 5 ).
+        ENDIF.
+      ENDIF.
+      result = result && lv_element.
     ENDLOOP.
 
     result = |{ result }</svg>\n|.

@@ -101,6 +101,13 @@ CLASS zabaputil_cl_util_label_render DEFINITION
       RETURNING
         VALUE(result) TYPE string.
 
+    "! The colour of an element: B or W
+    CLASS-METHODS color
+      IMPORTING
+        element       TYPE zabaputil_cl_util_label=>ty_s_element
+      RETURNING
+        VALUE(result) TYPE string.
+
     "! The field origin: the top left corner of a field, in dots
     CLASS-METHODS origin
       IMPORTING
@@ -131,23 +138,34 @@ CLASS zabaputil_cl_util_label_render IMPLEMENTATION.
              |^LH0,0\n|.
 
     LOOP AT label-t_element INTO DATA(ls_element).
+      DATA(lv_field) = ``.
       CASE ls_element-kind.
         WHEN zabaputil_cl_util_label=>cs_kind-text.
-          result = result && text( element    = ls_element
-                                   resolution = label-resolution ).
+          lv_field = text( element    = ls_element
+                           resolution = label-resolution ).
         WHEN zabaputil_cl_util_label=>cs_kind-box.
-          result = result && box( element    = ls_element
-                                  resolution = label-resolution ).
+          lv_field = box( element    = ls_element
+                          resolution = label-resolution ).
         WHEN zabaputil_cl_util_label=>cs_kind-line.
-          result = result && line( element    = ls_element
-                                   resolution = label-resolution ).
+          lv_field = line( element    = ls_element
+                           resolution = label-resolution ).
         WHEN zabaputil_cl_util_label=>cs_kind-barcode.
-          result = result && barcode( element    = ls_element
-                                      resolution = label-resolution ).
+          lv_field = barcode( element    = ls_element
+                              resolution = label-resolution ).
         WHEN zabaputil_cl_util_label=>cs_kind-image.
-          result = result && image( element    = ls_element
-                                    resolution = label-resolution ).
+          lv_field = image( element    = ls_element
+                            resolution = label-resolution ).
       ENDCASE.
+      " printed in reverse: the field reverse command behind the origin
+      IF ls_element-reverse = abap_true.
+        DATA(lv_origin) = find( val = lv_field
+                                sub = `^`
+                                occ = 2 ).
+        lv_field = substring( val = lv_field
+                              len = lv_origin ) && `^FR` && substring( val = lv_field
+                                                                     off = lv_origin ).
+      ENDIF.
+      result = result && lv_field.
     ENDLOOP.
 
     result = |{ result }^XZ\n|.
@@ -201,7 +219,7 @@ CLASS zabaputil_cl_util_label_render IMPLEMENTATION.
     result = origin( x          = element-x
                      y          = element-y
                      resolution = resolution ) &&
-             |^GB{ lv_width },{ lv_height },{ lv_thickness },B,{ element-rounding }^FS\n|.
+             |^GB{ lv_width },{ lv_height },{ lv_thickness },{ color( element ) },{ element-rounding }^FS\n|.
 
   ENDMETHOD.
 
@@ -231,11 +249,11 @@ CLASS zabaputil_cl_util_label_render IMPLEMENTATION.
     IF lv_height = 0.
       " horizontal: a box as high as the line is thick
       result = result && |^GB{ nmax( val1 = lv_width
-                                     val2 = lv_thickness ) },{ lv_thickness },{ lv_thickness },B,0^FS\n|.
+                                     val2 = lv_thickness ) },{ lv_thickness },{ lv_thickness },{ color( element ) },0^FS\n|.
     ELSEIF lv_width = 0.
       " vertical: a box as wide as the line is thick
       result = result && |^GB{ lv_thickness },{ nmax( val1 = lv_height
-                                                      val2 = lv_thickness ) },{ lv_thickness },B,0^FS\n|.
+                                                      val2 = lv_thickness ) },{ lv_thickness },{ color( element ) },0^FS\n|.
     ELSE.
       " a diagonal: right-leaning (/) when one point is right of and above
       " the other, else left-leaning; its box 3 dots at least
@@ -246,7 +264,7 @@ CLASS zabaputil_cl_util_label_render IMPLEMENTATION.
       ENDIF.
       result = result && |^GD{ nmax( val1 = lv_width
                                      val2 = 3 ) },{ nmax( val1 = lv_height
-                                                          val2 = 3 ) },{ lv_thickness },B,{ lv_orientation }^FS\n|.
+                                                          val2 = 3 ) },{ lv_thickness },{ color( element ) },{ lv_orientation }^FS\n|.
     ENDIF.
 
   ENDMETHOD.
@@ -467,6 +485,15 @@ CLASS zabaputil_cl_util_label_render IMPLEMENTATION.
                      resolution = resolution ) &&
              |^GFA,{ lv_total },{ lv_total },{ lv_bytes },| &&
              zabaputil_cl_util_label_image=>compress( element-t_row ) && |^FS\n|.
+
+  ENDMETHOD.
+
+  METHOD color.
+
+    result = element-color.
+    IF result IS INITIAL.
+      result = zabaputil_cl_util_label=>cs_color-black.
+    ENDIF.
 
   ENDMETHOD.
 

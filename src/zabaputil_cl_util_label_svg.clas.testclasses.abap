@@ -18,6 +18,7 @@ CLASS ltcl_svg DEFINITION FINAL
     METHODS text_bitmap_font FOR TESTING.
     METHODS text_block FOR TESTING.
     METHODS text_block_overflow FOR TESTING.
+    METHODS white_on_black FOR TESTING.
     METHODS barcode_code128 FOR TESTING.
     METHODS barcode_gs1_128 FOR TESTING.
     METHODS barcode_ean13 FOR TESTING.
@@ -265,6 +266,41 @@ CLASS ltcl_svg IMPLEMENTATION.
               |<tspan x="0" y="43.2">Ijklmn</tspan>| &&
               |<tspan x="0" y="43.2">opq</tspan></text>\n|
         act = elements( lo_label ) ).
+
+  ENDMETHOD.
+
+  METHOD white_on_black.
+
+    " in reverse: white, the difference to what lies below; white elements
+    " in white
+    DATA(lo_label) = label_8( ).
+    lo_label->box( x = 5 y = 5 width = 40 height = 10 thickness = 5 ).
+    lo_label->text( x = 6 y = 6 height = 4 text = `SALE` reverse = abap_true ).
+    lo_label->line( x1 = 5 y1 = 12 x2 = 45 y2 = 12 thickness = '0.5' color = `w` ).
+    lo_label->box( x = 30 y = 30 width = 10 height = 10 thickness = 1
+                   color = zabaputil_cl_util_label=>cs_color-white ).
+    lo_label->barcode( type    = zabaputil_cl_util_label=>cs_barcode-ean13
+                       x       = 5
+                       y       = 30
+                       data    = `400638133393`
+                       reverse = abap_true ).
+
+    DATA(lv_svg) = elements( lo_label ).
+    SPLIT lv_svg AT |\n| INTO TABLE DATA(lt_line).
+    cl_abap_unit_assert=>assert_equals( exp = `<rect x="40" y="40" width="320" height="80" fill="#000"/>`
+                                        act = lt_line[ 1 ] ).
+    cl_abap_unit_assert=>assert_equals(
+        exp = |<text fill="#fff" style="mix-blend-mode:difference" transform="translate(48,48)" y="25.6" | &&
+              |{ c_font } font-size="32" xml:space="preserve">SALE</text>|
+        act = lt_line[ 2 ] ).
+    cl_abap_unit_assert=>assert_equals( exp = `<rect x="40" y="96" width="320" height="4" fill="#fff"/>`
+                                        act = lt_line[ 3 ] ).
+    cl_abap_unit_assert=>assert_equals(
+        exp = `<rect x="244" y="244" width="72" height="72" fill="none" stroke="#fff" stroke-width="8"/>`
+        act = lt_line[ 4 ] ).
+    cl_abap_unit_assert=>assert_char_cp(
+        exp = `<path transform="translate(40,240)" d="M0 0h2v80h-2z*" fill="##fff" style="mix-blend-mode:difference"/>`
+        act = lt_line[ 5 ] ).
 
   ENDMETHOD.
 
