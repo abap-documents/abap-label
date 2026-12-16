@@ -64,9 +64,12 @@ CLASS zabaputil_cl_util_label_render DEFINITION
     "! The field data of a text: the characters the printer language
     "! reserves (^ ~ and the hexadecimal indicator \) as hexadecimal values,
     "! and the command that announces them when there is one
+    "! In a text block the backslash is an escape of its own: a backslash
+    "! of the text is written twice, a line feed as backslash and ampersand
     CLASS-METHODS field_data
       IMPORTING
         val           TYPE string
+        block         TYPE abap_bool DEFAULT abap_false
       RETURNING
         VALUE(result) TYPE string.
 
@@ -164,8 +167,20 @@ CLASS zabaputil_cl_util_label_render IMPLEMENTATION.
     result = origin( x          = element-x
                      y          = element-y
                      resolution = resolution ) &&
-             |^A{ lv_font }{ element-orientation },{ ls_size-height },{ ls_size-width }| &&
-             field_data( element-text ) && |\n|.
+             |^A{ lv_font }{ element-orientation },{ ls_size-height },{ ls_size-width }|.
+    IF element-max_lines > 0.
+      " the field block: width of the lines, lines at most, space between
+      " them, alignment, no hanging indent
+      result = result && |^FB{ zabaputil_cl_util_label=>dots( mm         = element-block_width
+                                                             resolution = resolution ) },| &&
+               |{ element-max_lines },{ zabaputil_cl_util_label=>dots( mm         = element-spacing
+                                                                  resolution = resolution ) },| &&
+               |{ element-align },0| &&
+               field_data( val   = element-text
+                           block = abap_true ) && |\n|.
+    ELSE.
+      result = result && field_data( element-text ) && |\n|.
+    ENDIF.
 
   ENDMETHOD.
 
@@ -472,6 +487,17 @@ CLASS zabaputil_cl_util_label_render IMPLEMENTATION.
                       sub  = `\`
                       with = `\5C`
                       occ  = 0 ).
+    IF block = abap_true.
+      " for the block, as hexadecimal values too: \\ a backslash, \& a line feed
+      result = replace( val  = result
+                        sub  = `\5C`
+                        with = `\5C\5C`
+                        occ  = 0 ).
+      result = replace( val  = result
+                        sub  = |\n|
+                        with = `\5C&`
+                        occ  = 0 ).
+    ENDIF.
     result = replace( val  = result
                       sub  = `^`
                       with = `\5E`

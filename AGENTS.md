@@ -288,6 +288,18 @@ Choices TODO.md left open, and what was taken.
   characters). The 10-dot minimum holds for the scalable font only. The preview draws a
   bitmap font in a monospaced font of the browser, normal weight, its characters taken as 0.6
   of their height wide and scaled to the width of the matrix.
+- **Text blocks (3.5)**: `text_block( )` is a text with four more fields in the model
+  (`block_width`, `max_lines`, `align`, `spacing`; `max_lines` 0 means no block - the name
+  `lines` would hide the built-in function in the method). In the field data of a block the
+  backslash has a meaning of its own, so a backslash of the text is written as `\\` and a line
+  feed as `\&` - both as the hexadecimal value `\5C` of the indicator, because `^FH` is
+  applied before the block reads its escapes (as the guide says of `^BX`; for `^FB` an open
+  question). No hanging indent. The preview wraps the words greedily into lines of as many
+  characters as the block width holds - a character of the scalable font taken as 0.55 of
+  its width, of a bitmap font as wide as its matrix -, cuts a word longer than a line, draws
+  lines beyond the last over the last one, centres or right-aligns with `text-anchor`, and
+  stretches the lines of a justified block (all but the last of a paragraph) with
+  `textLength`. One `text` element with a `tspan` per line.
 - **Placeholder of task 0.1**: the facade itself, with a constant `product` (a constant called
   `name` does not transpile - it clashes with the `name` of a JavaScript class).
 
@@ -334,3 +346,7 @@ Each command the classes write, and where in the programming guide it was checke
   B 11 x 7, C and D 18 x 10, E 28 x 15, F 26 x 13, G 60 x 40, H 21 x 13; 12 and 24: E 42 x
   20, H 34 x 22, the rest the same); a bitmap font is magnified by whole multiples (the
   guide: 2 to 10 times the standard size, and 1 the size itself).
+- **Text blocks** (3.5): `^FBa,b,c,d,e` (field block: the width of the lines in dots, the
+  number of lines at most - text beyond it is printed over the last line -, dots added or
+  taken away between the lines, the justification L C R J - with J the last line left -, the
+  hanging indent); in the field data of a block `\&` is a line break and `\\` a backslash.

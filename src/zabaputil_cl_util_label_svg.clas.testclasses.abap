@@ -16,6 +16,8 @@ CLASS ltcl_svg DEFINITION FINAL
     METHODS text_reserved FOR TESTING.
     METHODS text_umlauts FOR TESTING.
     METHODS text_bitmap_font FOR TESTING.
+    METHODS text_block FOR TESTING.
+    METHODS text_block_overflow FOR TESTING.
     METHODS barcode_code128 FOR TESTING.
     METHODS barcode_gs1_128 FOR TESTING.
     METHODS barcode_ean13 FOR TESTING.
@@ -206,6 +208,62 @@ CLASS ltcl_svg IMPLEMENTATION.
         exp = |<text transform="translate(40,40) scale(0.9259,1)" y="14.4" | &&
               |font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-weight="normal" font-size="18" | &&
               |xml:space="preserve">Bin 04</text>\n|
+        act = elements( lo_label ) ).
+
+  ENDMETHOD.
+
+  METHOD text_block.
+
+    " 240 dots at 13.2 a character: 18 characters to a line, centred;
+    " justified, all lines but the last of a paragraph stretched
+    DATA(lo_label) = label_8( ).
+    lo_label->text_block( x           = 5
+                          y           = 5
+                          block_width = 30
+                          max_lines   = 3
+                          height      = 3
+                          align       = zabaputil_cl_util_label=>cs_align-center
+                          text        = `ACME GmbH, Müllerstraße 1, 12345 Example City` ).
+    lo_label->text_block( x           = 5
+                          y           = 25
+                          block_width = 30
+                          max_lines   = 3
+                          height      = 3
+                          spacing     = 1
+                          align       = zabaputil_cl_util_label=>cs_align-justified
+                          text        = |Keep dry and away from heat.\nTop| ).
+
+    cl_abap_unit_assert=>assert_equals(
+        exp = |<text transform="translate(40,40)" text-anchor="middle" { c_font } font-size="24" xml:space="preserve">| &&
+              |<tspan x="120" y="19.2">ACME GmbH,</tspan>| &&
+              |<tspan x="120" y="43.2">Müllerstraße 1,</tspan>| &&
+              |<tspan x="120" y="67.2">12345 Example City</tspan></text>\n| &&
+              |<text transform="translate(40,200)" { c_font } font-size="24" xml:space="preserve">| &&
+              |<tspan x="0" y="19.2" textLength="240" lengthAdjust="spacing">Keep dry and away</tspan>| &&
+              |<tspan x="0" y="51.2">from heat.</tspan>| &&
+              |<tspan x="0" y="83.2">Top</tspan></text>\n|
+        act = elements( lo_label ) ).
+
+  ENDMETHOD.
+
+  METHOD text_block_overflow.
+
+    " two lines at most: the third is printed over the second; a word
+    " longer than a line is cut
+    DATA(lo_label) = label_8( ).
+    lo_label->text_block( x           = 0
+                          y           = 0
+                          block_width = 10
+                          max_lines   = 2
+                          height      = 3
+                          text        = `Ab Cd Ef Gh Ijklmnopq` ).
+
+    cl_abap_unit_assert=>assert_equals(
+        exp = |<text transform="translate(0,0)" { c_font } font-size="24" xml:space="preserve">| &&
+              |<tspan x="0" y="19.2">Ab Cd</tspan>| &&
+              |<tspan x="0" y="43.2">Ef Gh</tspan>| &&
+              |<tspan x="0" y="43.2">Ijklmn</tspan>| &&
+              |<tspan x="0" y="43.2">opq</tspan></text>\n|
         act = elements( lo_label ) ).
 
   ENDMETHOD.

@@ -61,6 +61,15 @@ CLASS zabaputil_cl_util_label DEFINITION
         h        TYPE string VALUE `H`,
       END OF cs_font.
 
+    "! The alignments of the lines of a text block
+    CONSTANTS:
+      BEGIN OF cs_align,
+        left      TYPE string VALUE `L`,
+        center    TYPE string VALUE `C`,
+        right     TYPE string VALUE `R`,
+        justified TYPE string VALUE `J`,
+      END OF cs_align.
+
     "! The resolutions of the printers, in dots per millimetre
     CONSTANTS:
       BEGIN OF cs_resolution,
@@ -105,6 +114,14 @@ CLASS zabaputil_cl_util_label DEFINITION
         t_row       TYPE string_table,
         "! the font of a text, one of cs_font; initial: the scalable font
         font        TYPE string,
+        "! a text block: the width of its lines, in millimetres
+        block_width TYPE ty_mm,
+        "! a text block: the number of its lines at most; 0: no block
+        max_lines   TYPE i,
+        "! a text block: one of cs_align
+        align       TYPE string,
+        "! a text block: space added between its lines, in millimetres
+        spacing     TYPE ty_mm,
       END OF ty_s_element.
     TYPES ty_t_element TYPE STANDARD TABLE OF ty_s_element WITH EMPTY KEY.
     TYPES:
@@ -170,6 +187,37 @@ CLASS zabaputil_cl_util_label DEFINITION
         height        TYPE ty_mm
         !text         TYPE clike
         width         TYPE ty_mm OPTIONAL
+        orientation   TYPE clike DEFAULT cs_orientation-normal
+        font          TYPE clike DEFAULT cs_font-scalable
+      RETURNING
+        VALUE(result) TYPE REF TO zabaputil_cl_util_label.
+
+    "! A text in a block: its words wrapped into lines of a width, at most
+    "! a number of lines - the printer prints what does not fit over the
+    "! last line -, aligned left, centred, right or justified. A line feed
+    "! in the text starts a new line. Otherwise as text( )
+    "! @parameter x           | the left edge of the block, in millimetres
+    "! @parameter y           | the top edge of the block, in millimetres
+    "! @parameter block_width | the width of the lines, in millimetres
+    "! @parameter max_lines   | the number of lines at most, 1 to 9999
+    "! @parameter height      | the height of the characters, in millimetres
+    "! @parameter text        | the text
+    "! @parameter width       | the width of the characters, as for text( )
+    "! @parameter align       | one of cs_align, left by default
+    "! @parameter spacing     | space added between the lines, in millimetres; negative takes it away
+    "! @parameter orientation | one of cs_orientation, normal by default
+    "! @parameter font        | one of cs_font, the scalable font by default
+    METHODS text_block
+      IMPORTING
+        x             TYPE ty_mm
+        y             TYPE ty_mm
+        block_width   TYPE ty_mm
+        max_lines     TYPE i
+        height        TYPE ty_mm
+        !text         TYPE clike
+        width         TYPE ty_mm OPTIONAL
+        align         TYPE clike DEFAULT cs_align-left
+        spacing       TYPE ty_mm OPTIONAL
         orientation   TYPE clike DEFAULT cs_orientation-normal
         font          TYPE clike DEFAULT cs_font-scalable
       RETURNING
@@ -566,6 +614,42 @@ CLASS zabaputil_cl_util_label IMPLEMENTATION.
   METHOD gs1_text.
 
     result = zabaputil_cl_util_label_bcode=>gs1_text( data ).
+
+  ENDMETHOD.
+
+  METHOD text_block.
+
+    IF max_lines < 1 OR max_lines > 9999.
+      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+        EXPORTING
+          val = |Label: { max_lines } lines - a text block has 1 to 9999|.
+    ENDIF.
+    DATA(lv_align) = to_upper( align ).
+    IF lv_align <> cs_align-left AND lv_align <> cs_align-center
+        AND lv_align <> cs_align-right AND lv_align <> cs_align-justified.
+      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+        EXPORTING
+          val = |Label: the alignment "{ align }" is none of L, C, R, J|.
+    ENDIF.
+    check_dots( mm   = block_width
+                min  = 1
+                what = `the width of a text block` ).
+
+    text( x           = x
+          y           = y
+          height      = height
+          text        = text
+          width       = width
+          orientation = orientation
+          font        = font ).
+    " the text just added becomes a block
+    DATA(lv_index) = lines( ms_label-t_element ).
+    ASSIGN ms_label-t_element[ lv_index ] TO FIELD-SYMBOL(<ls_element>).
+    <ls_element>-block_width = block_width.
+    <ls_element>-max_lines   = max_lines.
+    <ls_element>-align       = lv_align.
+    <ls_element>-spacing     = spacing.
+    result = me.
 
   ENDMETHOD.
 

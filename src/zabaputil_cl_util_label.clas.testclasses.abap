@@ -20,6 +20,9 @@ CLASS ltcl_label DEFINITION FINAL
     METHODS font_bitmap FOR TESTING.
     METHODS font_resolution FOR TESTING.
     METHODS font_unknown FOR TESTING.
+    METHODS text_block FOR TESTING.
+    METHODS text_block_escapes FOR TESTING.
+    METHODS text_block_refused FOR TESTING.
     METHODS box_frame FOR TESTING.
     METHODS box_filled FOR TESTING.
     METHODS box_rounded FOR TESTING.
@@ -351,6 +354,78 @@ CLASS ltcl_label IMPLEMENTATION.
                           text   = `x`
                           font   = `Z` ).
         cl_abap_unit_assert=>fail( `the font Z` ).
+      CATCH zabaputil_cx_util_label_error ##NO_HANDLER.
+    ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD text_block.
+
+    " 30 mm wide, three lines, centred; 1 mm between the lines, justified
+    DATA(lo_label) = label_8( ).
+    lo_label->text_block( x           = 5
+                          y           = 5
+                          block_width = 30
+                          max_lines   = 3
+                          height      = 3
+                          align       = zabaputil_cl_util_label=>cs_align-center
+                          text        = `ACME GmbH, Müllerstraße 1, 12345 Example City` ).
+    lo_label->text_block( x           = 50
+                          y           = 5
+                          block_width = 40
+                          max_lines   = 4
+                          height      = 3
+                          spacing     = 1
+                          align       = `j`
+                          font        = zabaputil_cl_util_label=>cs_font-d
+                          text        = `Keep dry.` ).
+
+    cl_abap_unit_assert=>assert_equals( exp = |^FO40,40^A0N,24,24^FB240,3,0,C,0| &&
+                                              |^FDACME GmbH, Müllerstraße 1, 12345 Example City^FS\n| &&
+                                              |^FO400,40^ADN,18,10^FB320,4,8,J,0^FDKeep dry.^FS\n|
+                                        act = fields( lo_label ) ).
+
+  ENDMETHOD.
+
+  METHOD text_block_escapes.
+
+    " in a block a backslash is written twice and a line feed as \& - both
+    " as hexadecimal values of the backslash
+    DATA(lo_label) = label_8( ).
+    lo_label->text_block( x           = 0
+                          y           = 0
+                          block_width = 50
+                          max_lines   = 2
+                          height      = 3
+                          text        = |C:\\temp\n^ok| ).
+
+    cl_abap_unit_assert=>assert_equals( exp = |^FO0,0^A0N,24,24^FB400,2,0,L,0^FH\\^FDC:\\5C\\5Ctemp\\5C&\\5Eok^FS\n|
+                                        act = fields( lo_label ) ).
+
+  ENDMETHOD.
+
+  METHOD text_block_refused.
+
+    " no lines; an alignment X
+    TRY.
+        label_8( )->text_block( x           = 0
+                                y           = 0
+                                block_width = 50
+                                max_lines   = 0
+                                height      = 3
+                                text        = `x` ).
+        cl_abap_unit_assert=>fail( `a block of no lines` ).
+      CATCH zabaputil_cx_util_label_error ##NO_HANDLER.
+    ENDTRY.
+    TRY.
+        label_8( )->text_block( x           = 0
+                                y           = 0
+                                block_width = 50
+                                max_lines   = 2
+                                height      = 3
+                                align       = `X`
+                                text        = `x` ).
+        cl_abap_unit_assert=>fail( `the alignment X` ).
       CATCH zabaputil_cx_util_label_error ##NO_HANDLER.
     ENDTRY.
 
@@ -984,6 +1059,10 @@ CLASS ltcl_samples DEFINITION FINAL
       RETURNING
         VALUE(result) TYPE REF TO zabaputil_cl_util_label.
 
+    CLASS-METHODS blocks
+      RETURNING
+        VALUE(result) TYPE REF TO zabaputil_cl_util_label.
+
 ENDCLASS.
 
 
@@ -997,7 +1076,8 @@ CLASS ltcl_samples IMPLEMENTATION.
                       ( name = `barcodes` label = barcodes( ) )
                       ( name = `rotated`  label = rotated( ) )
                       ( name = `small-24` label = small_24( ) )
-                      ( name = `image`    label = image( ) ) ).
+                      ( name = `image`    label = image( ) )
+                      ( name = `blocks`   label = blocks( ) ) ).
 
   ENDMETHOD.
 
@@ -1234,6 +1314,28 @@ CLASS ltcl_samples IMPLEMENTATION.
                                               resolution = 8 ).
     result->image( x = 2 y = 2 rows = lt_row ).
     result->text( x = 10 y = 3 height = 4 text = `ACME GmbH` ).
+
+  ENDMETHOD.
+
+  METHOD blocks.
+
+    " the four alignments in boxes of the width of their blocks
+    DATA(lv_text) = `Keep dry and away from heat. Store at 5 to 25 °C. Example AG, Müllerstraße 1`.
+
+    result = zabaputil_cl_util_label=>create( width      = 100
+                                              height     = 60
+                                              resolution = 12 ).
+    result->box( x = 4 y = 4 width = 44 height = 24 ).
+    result->text_block( x = 5 y = 5 block_width = 42 max_lines = 5 height = 3 text = lv_text ).
+    result->box( x = 52 y = 4 width = 44 height = 24 ).
+    result->text_block( x = 53 y = 5 block_width = 42 max_lines = 5 height = 3 text = lv_text
+                        align = zabaputil_cl_util_label=>cs_align-center ).
+    result->box( x = 4 y = 32 width = 44 height = 24 ).
+    result->text_block( x = 5 y = 33 block_width = 42 max_lines = 5 height = 3 text = lv_text
+                        align = zabaputil_cl_util_label=>cs_align-right ).
+    result->box( x = 52 y = 32 width = 44 height = 24 ).
+    result->text_block( x = 53 y = 33 block_width = 42 max_lines = 5 height = 3 text = lv_text
+                        align = zabaputil_cl_util_label=>cs_align-justified ).
 
   ENDMETHOD.
 

@@ -31,6 +31,10 @@ CLASS zabaputil_cl_util_label_svg DEFINITION
     "! monospaced font, whose characters are about 0.6 of their height wide
     CONSTANTS c_font_bitmap TYPE string VALUE `DejaVu Sans Mono, Liberation Mono, monospace`.
 
+    "! How wide a character of the scalable font is taken to be when a
+    "! block is wrapped, in parts of the width of the characters
+    CONSTANTS c_advance TYPE ty_number VALUE '0.55'.
+
     "! Where the baseline of a text lies, from the top of its field, in
     "! parts of the height of the characters
     CONSTANTS c_baseline TYPE ty_number VALUE '0.8'.
@@ -74,6 +78,15 @@ CLASS zabaputil_cl_util_label_svg DEFINITION
         y             TYPE i
         module        TYPE i
         height        TYPE i
+      RETURNING
+        VALUE(result) TYPE string.
+
+    "! A text block: its lines wrapped as the printer would wrap them,
+    "! with widths of characters that are an approximation
+    CLASS-METHODS block
+      IMPORTING
+        element       TYPE zabaputil_cl_util_label=>ty_s_element
+        resolution    TYPE i
       RETURNING
         VALUE(result) TYPE string.
 
@@ -158,6 +171,13 @@ CLASS zabaputil_cl_util_label_svg IMPLEMENTATION.
   METHOD text.
 
     DATA lv_transform TYPE string.
+
+    IF element-max_lines > 0.
+      result = block( element    = element
+                      resolution = resolution ).
+      RETURN.
+    ENDIF.
+
     DATA lv_anchor    TYPE string.
     DATA lv_scale     TYPE ty_number.
 
@@ -208,6 +228,118 @@ CLASS zabaputil_cl_util_label_svg IMPLEMENTATION.
     result = |<text transform="{ lv_transform }" y="{ num( lv_height * c_baseline ) }"{ lv_anchor } | &&
              |font-family="{ lv_family }" font-weight="{ lv_weight }" font-size="{ lv_height }" xml:space="preserve">| &&
              |{ zabaputil_cl_util_label_ctx=>c_escape_xml( element-text ) }</text>\n|.
+
+  ENDMETHOD.
+
+  METHOD block.
+
+    TYPES:
+      BEGIN OF ty_s_line,
+        text TYPE string,
+        last TYPE abap_bool,
+      END OF ty_s_line.
+    DATA lt_line    TYPE STANDARD TABLE OF ty_s_line WITH EMPTY KEY.
+    DATA lv_family  TYPE string.
+    DATA lv_weight  TYPE string.
+    DATA lv_wide    TYPE ty_number.
+    DATA lv_advance TYPE ty_number.
+    DATA lv_scale   TYPE ty_number.
+    DATA lv_current TYPE string.
+    DATA lv_anchor  TYPE string.
+    DATA lv_x       TYPE ty_number.
+    DATA lv_spans   TYPE string.
+
+    DATA(ls_size) = zabaputil_cl_util_label=>font_dots( element    = element
+                                                        resolution = resolution ).
+    IF element-font IS INITIAL OR element-font = zabaputil_cl_util_label=>cs_font-scalable.
+      lv_family = c_font.
+      lv_weight = `bold`.
+      lv_wide = ls_size-height.
+      lv_advance = ls_size-width * c_advance.
+    ELSE.
+      lv_family = c_font_bitmap.
+      lv_weight = `normal`.
+      lv_wide = ls_size-height * '0.6'.
+      lv_advance = ls_size-width.
+    ENDIF.
+    lv_scale = 1.
+    IF ls_size-width <> lv_wide.
+      lv_scale = ls_size-width / lv_wide.
+    ENDIF.
+
+    DATA(lv_block) = zabaputil_cl_util_label=>dots( mm         = element-block_width
+                                                    resolution = resolution ).
+    DATA(lv_pitch) = ls_size-height + zabaputil_cl_util_label=>dots( mm         = element-spacing
+                                                                     resolution = resolution ).
+    DATA(lv_chars) = nmax( val1 = 1
+                           val2 = CONV i( floor( lv_block / lv_advance ) ) ).
+
+    " the words wrapped into lines of so many characters; a word longer
+    " than a line is cut, as the printer cuts it; a line feed ends a line
+    SPLIT element-text AT |\n| INTO TABLE DATA(lt_paragraph).
+    LOOP AT lt_paragraph INTO DATA(lv_paragraph).
+      CLEAR lv_current.
+      SPLIT lv_paragraph AT ` ` INTO TABLE DATA(lt_word).
+      LOOP AT lt_word INTO DATA(lv_word) WHERE table_line IS NOT INITIAL.
+        WHILE strlen( lv_word ) > lv_chars.
+          IF lv_current IS NOT INITIAL.
+            INSERT VALUE #( text = lv_current ) INTO TABLE lt_line.
+            CLEAR lv_current.
+          ENDIF.
+          INSERT VALUE #( text = substring( val = lv_word
+                                            len = lv_chars ) ) INTO TABLE lt_line.
+          lv_word = substring( val = lv_word
+                               off = lv_chars ).
+        ENDWHILE.
+        IF lv_current IS INITIAL.
+          lv_current = lv_word.
+        ELSEIF strlen( lv_current ) + 1 + strlen( lv_word ) <= lv_chars.
+          lv_current = |{ lv_current } { lv_word }|.
+        ELSE.
+          INSERT VALUE #( text = lv_current ) INTO TABLE lt_line.
+          lv_current = lv_word.
+        ENDIF.
+      ENDLOOP.
+      INSERT VALUE #( text = lv_current
+                      last = abap_true ) INTO TABLE lt_line.
+    ENDLOOP.
+
+    " the alignment; x in the scaled coordinates of the text
+    CASE element-align.
+      WHEN zabaputil_cl_util_label=>cs_align-center.
+        lv_anchor = ` text-anchor="middle"`.
+        lv_x = lv_block / 2 / lv_scale.
+      WHEN zabaputil_cl_util_label=>cs_align-right.
+        lv_anchor = ` text-anchor="end"`.
+        lv_x = lv_block / lv_scale.
+    ENDCASE.
+
+    " the lines beyond the last are printed over it
+    LOOP AT lt_line INTO DATA(ls_line).
+      DATA(lv_row) = nmin( val1 = sy-tabix
+                           val2 = element-max_lines ) - 1.
+      DATA(lv_length) = ``.
+      IF element-align = zabaputil_cl_util_label=>cs_align-justified AND ls_line-last = abap_false
+          AND ls_line-text CA ` `.
+        lv_length = | textLength="{ num( lv_block / lv_scale ) }" lengthAdjust="spacing"|.
+      ENDIF.
+      lv_spans = lv_spans && |<tspan x="{ num( lv_x ) }" y="{ num( lv_row * lv_pitch + ls_size-height * c_baseline ) }"| &&
+                 |{ lv_length }>{ zabaputil_cl_util_label_ctx=>c_escape_xml( ls_line-text ) }</tspan>|.
+    ENDLOOP.
+
+    DATA(lv_transform) = turn( x           = zabaputil_cl_util_label=>dots( mm         = element-x
+                                                                            resolution = resolution )
+                               y           = zabaputil_cl_util_label=>dots( mm         = element-y
+                                                                            resolution = resolution )
+                               width       = lv_block
+                               height      = element-max_lines * lv_pitch
+                               orientation = element-orientation ).
+    IF lv_scale <> 1.
+      lv_transform = |{ lv_transform } scale({ num( lv_scale ) },1)|.
+    ENDIF.
+
+    result = |<text transform="{ lv_transform }"{ lv_anchor } font-family="{ lv_family }" font-weight="{ lv_weight }" | &&
+             |font-size="{ ls_size-height }" xml:space="preserve">{ lv_spans }</text>\n|.
 
   ENDMETHOD.
 
