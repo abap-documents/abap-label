@@ -10,6 +10,7 @@ CLASS ltcl_svg DEFINITION FINAL
     METHODS line_vertical FOR TESTING.
     METHODS line_right_leaning FOR TESTING.
     METHODS line_left_leaning FOR TESTING.
+    METHODS image FOR TESTING.
     METHODS text_plain FOR TESTING.
     METHODS text_rotated FOR TESTING.
     METHODS text_reserved FOR TESTING.
@@ -169,6 +170,22 @@ CLASS ltcl_svg IMPLEMENTATION.
               |M0 48h12v6h-12zM30 48h6v6h-6zM42 48h24v6h-24zM0 54h6v6h-6zM12 54h12v6h-12zM30 54h30v6h-30z| &&
               |M66 54h6v6h-6zM0 60h6v6h-6zM24 60h6v6h-6zM42 60h12v6h-12zM60 60h6v6h-6zM0 66h72v6h-72z| &&
               |" fill="#000"/>\n|
+        act = elements( lo_label ) ).
+
+  ENDMETHOD.
+
+  METHOD image.
+
+    " one dot per character, a rectangle per run of black in a row
+    DATA(lo_label) = label_8( ).
+    lo_label->image( x    = 5
+                     y    = 5
+                     rows = VALUE #( ( `1111111111` )
+                                     ( `1000000001` )
+                                     ( `0110000000` ) ) ).
+
+    cl_abap_unit_assert=>assert_equals(
+        exp = |<path transform="translate(40,40)" d="M0 0h10v1h-10zM0 1h1v1h-1zM9 1h1v1h-1zM1 2h2v1h-2z" fill="#000"/>\n|
         act = elements( lo_label ) ).
 
   ENDMETHOD.

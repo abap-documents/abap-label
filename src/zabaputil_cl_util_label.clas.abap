@@ -23,6 +23,7 @@ CLASS zabaputil_cl_util_label DEFINITION
         box     TYPE string VALUE `BOX`,
         line    TYPE string VALUE `LINE`,
         barcode TYPE string VALUE `BARCODE`,
+        image   TYPE string VALUE `IMAGE`,
       END OF cs_kind.
 
     "! The orientations of a field: normal, rotated by 90 degrees
@@ -85,6 +86,8 @@ CLASS zabaputil_cl_util_label DEFINITION
         module      TYPE ty_mm,
         "! the error correction of a QR code: L, M, Q, H
         ecc         TYPE string,
+        "! the rows of an image from the top, `1` a black dot
+        t_row       TYPE string_table,
       END OF ty_s_element.
     TYPES ty_t_element TYPE STANDARD TABLE OF ty_s_element WITH EMPTY KEY.
     TYPES:
@@ -211,6 +214,20 @@ CLASS zabaputil_cl_util_label DEFINITION
         module        TYPE ty_mm OPTIONAL
         orientation   TYPE clike DEFAULT cs_orientation-normal
         ecc           TYPE clike DEFAULT `M`
+      RETURNING
+        VALUE(result) TYPE REF TO zabaputil_cl_util_label.
+
+    "! A monochrome bitmap, one character per dot of the printer: its rows
+    "! from the top, `1` black, `0` white. Raises unless all rows are of the
+    "! same length and hold 0 and 1 only
+    "! @parameter x    | the left edge, in millimetres
+    "! @parameter y    | the top edge, in millimetres
+    "! @parameter rows | the rows from the top
+    METHODS image
+      IMPORTING
+        x             TYPE ty_mm
+        y             TYPE ty_mm
+        !rows         TYPE string_table
       RETURNING
         VALUE(result) TYPE REF TO zabaputil_cl_util_label.
 
@@ -462,6 +479,20 @@ CLASS zabaputil_cl_util_label IMPLEMENTATION.
                 what = `the height of a barcode` ).
 
     INSERT ls_element INTO TABLE ms_label-t_element.
+    result = me.
+
+  ENDMETHOD.
+
+  METHOD image.
+
+    check_position( x = x
+                    y = y ).
+    zabaputil_cl_util_label_image=>check( rows ).
+
+    INSERT VALUE #( kind  = cs_kind-image
+                    x     = x
+                    y     = y
+                    t_row = rows ) INTO TABLE ms_label-t_element.
     result = me.
 
   ENDMETHOD.

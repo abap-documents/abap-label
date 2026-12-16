@@ -91,6 +91,13 @@ CLASS zabaputil_cl_util_label_render DEFINITION
       RETURNING
         VALUE(result) TYPE string.
 
+    CLASS-METHODS image
+      IMPORTING
+        element       TYPE zabaputil_cl_util_label=>ty_s_element
+        resolution    TYPE i
+      RETURNING
+        VALUE(result) TYPE string.
+
     "! The field origin: the top left corner of a field, in dots
     CLASS-METHODS origin
       IMPORTING
@@ -134,6 +141,9 @@ CLASS zabaputil_cl_util_label_render IMPLEMENTATION.
         WHEN zabaputil_cl_util_label=>cs_kind-barcode.
           result = result && barcode( element    = ls_element
                                       resolution = label-resolution ).
+        WHEN zabaputil_cl_util_label=>cs_kind-image.
+          result = result && image( element    = ls_element
+                                    resolution = label-resolution ).
       ENDCASE.
     ENDLOOP.
 
@@ -423,6 +433,21 @@ CLASS zabaputil_cl_util_label_render IMPLEMENTATION.
       result = result + 1.
       lv_index = lv_index + 1.
     ENDWHILE.
+
+  ENDMETHOD.
+
+  METHOD image.
+
+    " the graphic field in ASCII hexadecimal: the number of bytes twice
+    " (sent and of the image - the same for this form), the bytes of a row
+    DATA(lv_bytes) = zabaputil_cl_util_label_image=>bytes_per_row( element-t_row ).
+    DATA(lv_total) = lv_bytes * lines( element-t_row ).
+
+    result = origin( x          = element-x
+                     y          = element-y
+                     resolution = resolution ) &&
+             |^GFA,{ lv_total },{ lv_total },{ lv_bytes },| &&
+             zabaputil_cl_util_label_image=>hex( element-t_row ) && |^FS\n|.
 
   ENDMETHOD.
 

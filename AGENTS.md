@@ -15,6 +15,7 @@ documentation.
 | Render | `zabaputil_cl_util_label_render` | The model in the printer language |
 | Barcodes | `zabaputil_cl_util_label_bcode` | Copy of the barcode class of abap-pdf: the modules of the symbols |
 | Preview | `zabaputil_cl_util_label_svg` | The model as SVG |
+| Image | `zabaputil_cl_util_label_image` | A monochrome bitmap: checked, packed into a graphic field |
 | Context | `zabaputil_cl_util_label_ctx` | Copy of the context class of abap-util/technical-api |
 | Exception | `zabaputil_cx_util_label_error` | Copy of the exception of abap-util/technical-api |
 
@@ -258,6 +259,12 @@ Choices TODO.md left open, and what was taken.
   sample at 24 dots per millimetre showed it. Out of band, once: every barcode of the drawn
   samples (`readme`, `barcodes`, `rotated`, `small-24`) was read back with zxing-cpp and gave
   its data.
+- **Images (3.1)**: `image( x y rows )` takes the bitmap as rows of `0` and `1`, one character
+  per dot of the printer - no scaling, so that what the caller gives is what the printer
+  prints. `zabaputil_cl_util_label_image` checks the rows (at least one, of one length, 0 and
+  1 only) and packs them: eight dots to a byte, the first dot in the highest bit, a row filled
+  with white to whole bytes. The model keeps the rows (`t_row` of the element). The preview
+  draws a rectangle per run of black dots in a row.
 - **Placeholder of task 0.1**: the facade itself, with a constant `product` (a constant called
   `name` does not transpile - it clashes with the `name` of a JavaScript class).
 
@@ -291,3 +298,6 @@ Each command the classes write, and where in the programming guide it was checke
   four digits); `^BXo,h,s,c,r,f,g` (Data Matrix: orientation, the module in dots, quality
   200, columns and rows - even for ECC 200 -, format not used with 200, the escape character;
   in quality 200 the escape character written twice is the character itself).
+- **Images** (3.1): `^GFa,b,c,d,data` (graphic field: `A` for ASCII hexadecimal, the byte
+  count - for the ASCII form the same as the next -, the graphic field count, the bytes per
+  row, then two hexadecimal digits per byte).

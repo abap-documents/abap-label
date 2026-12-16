@@ -43,6 +43,8 @@ CLASS ltcl_label DEFINITION FINAL
     METHODS datamatrix_reserved FOR TESTING.
     METHODS datamatrix_refused FOR TESTING.
     METHODS readme_example FOR TESTING.
+    METHODS image FOR TESTING.
+    METHODS image_refused FOR TESTING.
     METHODS barcode_type_unknown FOR TESTING.
 
     "! The fields of the output: what lies between the frame and its end
@@ -769,6 +771,33 @@ CLASS ltcl_label IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD image.
+
+    " ten dots wide: two bytes a row, six bytes in all
+    DATA(lo_label) = label_8( ).
+    lo_label->image( x    = 5
+                     y    = 5
+                     rows = VALUE #( ( `1111111111` )
+                                     ( `1000000001` )
+                                     ( `1111111111` ) ) ).
+
+    cl_abap_unit_assert=>assert_equals( exp = |^FO40,40^GFA,6,6,2,FFC08040FFC0^FS\n|
+                                        act = fields( lo_label ) ).
+
+  ENDMETHOD.
+
+  METHOD image_refused.
+
+    TRY.
+        label_8( )->image( x    = 0
+                           y    = 0
+                           rows = VALUE #( ( `11` ) ( `1` ) ) ).
+        cl_abap_unit_assert=>fail( `rows of different lengths` ).
+      CATCH zabaputil_cx_util_label_error ##NO_HANDLER.
+    ENDTRY.
+
+  ENDMETHOD.
+
   METHOD readme_example.
 
     " the example of README.md, as it stands there
@@ -878,6 +907,10 @@ CLASS ltcl_samples DEFINITION FINAL
       RETURNING
         VALUE(result) TYPE REF TO zabaputil_cl_util_label.
 
+    CLASS-METHODS image
+      RETURNING
+        VALUE(result) TYPE REF TO zabaputil_cl_util_label.
+
 ENDCLASS.
 
 
@@ -890,7 +923,8 @@ CLASS ltcl_samples IMPLEMENTATION.
                       ( name = `graphics` label = graphics( ) )
                       ( name = `barcodes` label = barcodes( ) )
                       ( name = `rotated`  label = rotated( ) )
-                      ( name = `small-24` label = small_24( ) ) ).
+                      ( name = `small-24` label = small_24( ) )
+                      ( name = `image`    label = image( ) ) ).
 
   ENDMETHOD.
 
@@ -1096,6 +1130,35 @@ CLASS ltcl_samples IMPLEMENTATION.
                      data = `041203` ).
     result->barcode( type = zabaputil_cl_util_label=>cs_barcode-qr x = 27 y = 4 ecc = `L`
                      data = `041203` ).
+
+  ENDMETHOD.
+
+  METHOD image.
+
+    " a bitmap of 40 x 40 dots: a frame, a diagonal and a filled square
+    DATA lt_row TYPE string_table.
+    DATA lv_row TYPE string.
+
+    DO 40 TIMES.
+      DATA(lv_y) = sy-index - 1.
+      CLEAR lv_row.
+      DO 40 TIMES.
+        DATA(lv_x) = sy-index - 1.
+        IF lv_x < 2 OR lv_x > 37 OR lv_y < 2 OR lv_y > 37 OR lv_x = lv_y
+            OR ( lv_x BETWEEN 24 AND 33 AND lv_y BETWEEN 6 AND 15 ).
+          lv_row = lv_row && `1`.
+        ELSE.
+          lv_row = lv_row && `0`.
+        ENDIF.
+      ENDDO.
+      INSERT lv_row INTO TABLE lt_row.
+    ENDDO.
+
+    result = zabaputil_cl_util_label=>create( width      = 50
+                                              height     = 25
+                                              resolution = 8 ).
+    result->image( x = 2 y = 2 rows = lt_row ).
+    result->text( x = 10 y = 3 height = 4 text = `ACME GmbH` ).
 
   ENDMETHOD.
 

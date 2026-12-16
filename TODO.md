@@ -172,7 +172,7 @@ Where the code has to name the language, it says "the printer language" (rule 6)
 
 ## 3 - More of a label
 
-- [ ] **3.1 Images.** `image( x y rows )`: a monochrome bitmap, its rows from the top, `1` a
+- [x] **3.1 Images.** `image( x y rows )`: a monochrome bitmap, its rows from the top, `1` a
   black dot, one character per dot of the printer - sent as a graphic field in ASCII
   hexadecimal; the preview draws its dots. `zabaputil_cl_util_label_image` packs the rows.
 - [ ] **3.2 A bitmap file.** `zabaputil_cl_util_label_image=>from_bmp( )` reads a BMP of 1 bit

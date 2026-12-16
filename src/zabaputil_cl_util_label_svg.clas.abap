@@ -52,6 +52,13 @@ CLASS zabaputil_cl_util_label_svg DEFINITION
       RETURNING
         VALUE(result) TYPE string.
 
+    CLASS-METHODS image
+      IMPORTING
+        element       TYPE zabaputil_cl_util_label=>ty_s_element
+        resolution    TYPE i
+      RETURNING
+        VALUE(result) TYPE string.
+
     "! The dark modules of a row as a path: a rectangle per run of them
     "! @parameter row    | the modules, 1 dark
     "! @parameter y      | the top of the row, in dots
@@ -134,6 +141,9 @@ CLASS zabaputil_cl_util_label_svg IMPLEMENTATION.
         WHEN zabaputil_cl_util_label=>cs_kind-barcode.
           result = result && barcode( element    = ls_element
                                       resolution = label-resolution ).
+        WHEN zabaputil_cl_util_label=>cs_kind-image.
+          result = result && image( element    = ls_element
+                                    resolution = label-resolution ).
       ENDCASE.
     ENDLOOP.
 
@@ -237,6 +247,29 @@ CLASS zabaputil_cl_util_label_svg IMPLEMENTATION.
                                        width       = lv_width
                                        height      = lv_height
                                        orientation = element-orientation ) }" d="{ lv_path }" fill="#000"/>\n|.
+
+  ENDMETHOD.
+
+  METHOD image.
+
+    DATA lv_path TYPE string.
+
+    " one dot of the printer per character, a rectangle per run of black
+    LOOP AT element-t_row INTO DATA(lv_row).
+      lv_path = lv_path && runs( row    = lv_row
+                                 y      = sy-tabix - 1
+                                 module = 1
+                                 height = 1 ).
+    ENDLOOP.
+    IF lv_path IS INITIAL.
+      " all white: nothing to draw, but still one element per line
+      lv_path = `M0 0`.
+    ENDIF.
+
+    result = |<path transform="translate({ zabaputil_cl_util_label=>dots( mm         = element-x
+                                                                          resolution = resolution ) },| &&
+             |{ zabaputil_cl_util_label=>dots( mm         = element-y
+                                               resolution = resolution ) })" d="{ lv_path }" fill="#000"/>\n|.
 
   ENDMETHOD.
 
