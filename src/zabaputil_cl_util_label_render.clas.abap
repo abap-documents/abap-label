@@ -21,6 +21,31 @@ CLASS zabaputil_cl_util_label_render DEFINITION
   PROTECTED SECTION.
   PRIVATE SECTION.
 
+    "! The field data of a text: the characters the printer language
+    "! reserves (^ ~ and the hexadecimal indicator \) as hexadecimal values,
+    "! and the command that announces them when there is one
+    CLASS-METHODS field_data
+      IMPORTING
+        val           TYPE string
+      RETURNING
+        VALUE(result) TYPE string.
+
+    CLASS-METHODS text
+      IMPORTING
+        element       TYPE zabaputil_cl_util_label=>ty_s_element
+        resolution    TYPE i
+      RETURNING
+        VALUE(result) TYPE string.
+
+    "! The field origin: the top left corner of a field, in dots
+    CLASS-METHODS origin
+      IMPORTING
+        x             TYPE zabaputil_cl_util_label=>ty_mm
+        y             TYPE zabaputil_cl_util_label=>ty_mm
+        resolution    TYPE i
+      RETURNING
+        VALUE(result) TYPE string.
+
 ENDCLASS.
 
 
@@ -41,7 +66,63 @@ CLASS zabaputil_cl_util_label_render IMPLEMENTATION.
              |^LL{ lv_length }\n| &&
              |^LH0,0\n|.
 
+    LOOP AT label-t_element INTO DATA(ls_element).
+      CASE ls_element-kind.
+        WHEN zabaputil_cl_util_label=>cs_kind-text.
+          result = result && text( element    = ls_element
+                                   resolution = label-resolution ).
+      ENDCASE.
+    ENDLOOP.
+
     result = |{ result }^XZ\n|.
+
+  ENDMETHOD.
+
+  METHOD text.
+
+    " the scalable font 0: orientation, height and width of the characters
+    result = origin( x          = element-x
+                     y          = element-y
+                     resolution = resolution ) &&
+             |^A0{ element-orientation },| &&
+             |{ zabaputil_cl_util_label=>dots( mm         = element-height
+                                               resolution = resolution ) },| &&
+             |{ zabaputil_cl_util_label=>dots( mm         = element-width
+                                               resolution = resolution ) }| &&
+             field_data( element-text ) && |\n|.
+
+  ENDMETHOD.
+
+  METHOD origin.
+
+    result = |^FO{ zabaputil_cl_util_label=>dots( mm         = x
+                                                  resolution = resolution ) },| &&
+             |{ zabaputil_cl_util_label=>dots( mm         = y
+                                               resolution = resolution ) }|.
+
+  ENDMETHOD.
+
+  METHOD field_data.
+
+    " the indicator first, so that the values written for the others are
+    " not escaped again
+    result = replace( val  = val
+                      sub  = `\`
+                      with = `\5C`
+                      occ  = 0 ).
+    result = replace( val  = result
+                      sub  = `^`
+                      with = `\5E`
+                      occ  = 0 ).
+    result = replace( val  = result
+                      sub  = `~`
+                      with = `\7E`
+                      occ  = 0 ).
+    IF result = val.
+      result = |^FD{ result }^FS|.
+    ELSE.
+      result = |^FH\\^FD{ result }^FS|.
+    ENDIF.
 
   ENDMETHOD.
 

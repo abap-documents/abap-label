@@ -123,6 +123,27 @@ CLASS zabaputil_cl_util_label DEFINITION
       RETURNING
         VALUE(result) TYPE i.
 
+    "! One line of text in the scalable font of the printer. Raises for a
+    "! position left of or above the label, for characters lower or
+    "! narrower than the printer draws (10 dots) and for an unknown
+    "! orientation
+    "! @parameter x           | the left edge of the field, in millimetres
+    "! @parameter y           | the top edge of the field, in millimetres
+    "! @parameter height      | the height of the characters, in millimetres
+    "! @parameter text        | the text
+    "! @parameter width       | the width of the characters; initial: the height
+    "! @parameter orientation | one of cs_orientation, normal by default
+    METHODS text
+      IMPORTING
+        x             TYPE ty_mm
+        y             TYPE ty_mm
+        height        TYPE ty_mm
+        !text         TYPE clike
+        width         TYPE ty_mm OPTIONAL
+        orientation   TYPE clike DEFAULT cs_orientation-normal
+      RETURNING
+        VALUE(result) TYPE REF TO zabaputil_cl_util_label.
+
     "! The model of the label
     METHODS get
       RETURNING
@@ -137,6 +158,26 @@ CLASS zabaputil_cl_util_label DEFINITION
   PRIVATE SECTION.
 
     DATA ms_label TYPE ty_s_label.
+
+    "! Raises for a position left of or above the label
+    METHODS check_position
+      IMPORTING
+        x TYPE ty_mm
+        y TYPE ty_mm.
+
+    "! The orientation in upper case; raises for one not in cs_orientation
+    CLASS-METHODS check_orientation
+      IMPORTING
+        val           TYPE clike
+      RETURNING
+        VALUE(result) TYPE string.
+
+    "! Raises when a length is less than a number of dots
+    METHODS check_dots
+      IMPORTING
+        mm   TYPE ty_mm
+        min  TYPE i
+        what TYPE clike.
 
 ENDCLASS.
 
@@ -169,6 +210,69 @@ CLASS zabaputil_cl_util_label IMPLEMENTATION.
     " the assignment of a packed number to an integer rounds half away
     " from zero
     result = mm * resolution.
+
+  ENDMETHOD.
+
+  METHOD text.
+
+    DATA ls_element TYPE ty_s_element.
+
+    check_position( x = x
+                    y = y ).
+    ls_element-kind        = cs_kind-text.
+    ls_element-x           = x.
+    ls_element-y           = y.
+    ls_element-height      = height.
+    ls_element-width       = width.
+    ls_element-text        = text.
+    ls_element-orientation = check_orientation( orientation ).
+    IF ls_element-width IS INITIAL.
+      ls_element-width = height.
+    ENDIF.
+    " the scalable font takes heights and widths from 10 dots on
+    check_dots( mm   = ls_element-height
+                min  = 10
+                what = `the height of a text` ).
+    check_dots( mm   = ls_element-width
+                min  = 10
+                what = `the width of the characters of a text` ).
+
+    INSERT ls_element INTO TABLE ms_label-t_element.
+    result = me.
+
+  ENDMETHOD.
+
+  METHOD check_position.
+
+    IF x < 0 OR y < 0.
+      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+        EXPORTING
+          val = |Label: the position { x }, { y } mm is outside of the label|.
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD check_orientation.
+
+    result = to_upper( val ).
+    IF result <> cs_orientation-normal AND result <> cs_orientation-rotated
+        AND result <> cs_orientation-inverted AND result <> cs_orientation-bottom_up.
+      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+        EXPORTING
+          val = |Label: the orientation "{ val }" is none of N, R, I, B|.
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD check_dots.
+
+    DATA(lv_dots) = dots( mm         = mm
+                          resolution = ms_label-resolution ).
+    IF lv_dots < min.
+      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+        EXPORTING
+          val = |Label: { what } is { lv_dots } dots, the printer needs { min } at least|.
+    ENDIF.
 
   ENDMETHOD.
 

@@ -105,7 +105,7 @@ Where the code has to name the language, it says "the printer language" (rule 6)
   the printer language: start and end of the format, UTF-8 as the character set, print width
   and label length in dots, the label home at 0,0. One command per line.
   *Done when:* tests compare the frame for all three resolutions and the rounding of `dots( )`.
-- [ ] **1.2 Text.** `text( x y height text [width] [orientation] )`: one line of text in the
+- [x] **1.2 Text.** `text( x y height text [width] [orientation] )`: one line of text in the
   scalable font `0`, its top left corner at `x`, `y`; height and width of the characters in
   millimetres (the width defaults to the height); orientation normal, rotated by 90 degrees,
   inverted, bottom up. Characters that the printer language reserves are written as

@@ -147,6 +147,14 @@ Choices TODO.md left open, and what was taken.
   away from zero; with 2 decimals and 8, 12 or 24 dots per millimetre a half dot never occurs.
   The facade is `CREATE PRIVATE`: a label is made by `create( )`. The output ends every
   command group with a line feed (`\n`); the printer ignores line feeds between commands.
+- **Text (1.2)**: the characters the printer language reserves - `^` and `~`, which start a
+  command, and `\`, chosen as the hexadecimal indicator - are written as `\5E`, `\7E`, `\5C`
+  behind `^FH\`; a field without them gets no `^FH`. `\` rather than the default `_`, so that
+  an underscore - frequent in data - stays as it is. Every other character is written as it
+  is, in UTF-8 (`^CI28`). The width of the characters defaults to their height and is always
+  written. The facade checks what it can when an element is added - the position (not left of
+  or above the label), the orientation, the 10 dots of the scalable font - so that `render( )`
+  never raises for a label the facade built.
 - **Placeholder of task 0.1**: the facade itself, with a constant `product` (a constant called
   `name` does not transpile - it clashes with the `name` of a JavaScript class).
 
@@ -157,3 +165,7 @@ Each command the classes write, and where in the programming guide it was checke
 - **The frame** (1.1): `^XA` and `^XZ` (start and end of a format), `^CI28` (UTF-8 - the
   online edition of the guide; the printed volume one of 2005 predates it), `^PW` (print width
   in dots), `^LL` (label length in dots, before the first field), `^LH0,0` (label home).
+- **Text** (1.2): `^FO` (field origin, the top left corner, in dots), `^A0o,h,w` (font `0`,
+  orientation N R I B, character height and width in dots, 10 to 32000 for the scalable font),
+  `^FH` (field hexadecimal indicator, given as `\`), `^FD` ... `^FS` (field data, field
+  separator).
