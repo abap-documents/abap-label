@@ -17,6 +17,7 @@ documentation.
 | Preview | `zabaputil_cl_util_label_svg` | The model as SVG |
 | Image | `zabaputil_cl_util_label_image` | A monochrome bitmap: checked, packed into a graphic field |
 | Template | `zabaputil_cl_util_label_tmpl` | A label with named fields, filled with data |
+| Sample | `zabaputil_cl_util_label_demo` | A complete sample label to try the classes with |
 | Context | `zabaputil_cl_util_label_ctx` | Copy of the context class of abap-util/technical-api |
 | Exception | `zabaputil_cx_util_label_error` | Copy of the exception of abap-util/technical-api |
 
@@ -347,6 +348,10 @@ Choices TODO.md left open, and what was taken.
   approximates, the classes, what is checked, what is not supported, what is still to come,
   the questions only a printer can answer. Both examples of README run as unit tests
   (`readme_example` of the facade and of the template class).
+- **The sample label (8.2)**: `zabaputil_cl_util_label_demo=>label( )` is a shipping label
+  of 100 x 150 mm at 8 dots per millimetre with every kind of element; its logo, a bitmap built
+  in the class, is `logo( )`. It is also the sample `demo` of `ltcl_samples`, so the workflow
+  `label_preview` draws it.
 - **Placeholder of task 0.1**: the facade itself, with a constant `product` (a constant called
   `name` does not transpile - it clashes with the `name` of a JavaScript class).
 

@@ -69,6 +69,8 @@ DATA(lv_svg) = lo_label->preview( ).
 
 Sending it to the printer - spool, socket, print service - is the caller's. `preview( )`
 returns an SVG of the size of the label, to be shown in a browser.
+`zabaputil_cl_util_label_demo=>label( )` returns a complete sample label - a shipping label
+with every kind of element - to try the classes with.
 
 ## The label
 
@@ -180,6 +182,7 @@ previewed; `names( )` lists its fields.
 | `zabaputil_cl_util_label_bcode` | The modules of every symbol, for the preview - a renamed copy of the barcode class of [abap-pdf](https://github.com/abap-util/abap-pdf) |
 | `zabaputil_cl_util_label_image` | Bitmaps: checked, packed and compressed; BMP files read |
 | `zabaputil_cl_util_label_tmpl` | Templates filled with data |
+| `zabaputil_cl_util_label_demo` | A sample label |
 | `zabaputil_cl_util_label_ctx`, `zabaputil_cx_util_label_error` | Copies of the context class and the exception of [abap-util/technical-api](https://github.com/abap-util/technical-api): everything system-specific goes through them |
 
 The class names can be moved to another namespace as a whole; `npm run rename` checks that

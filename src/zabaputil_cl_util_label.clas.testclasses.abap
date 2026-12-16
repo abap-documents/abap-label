@@ -1216,7 +1216,8 @@ CLASS ltcl_samples IMPLEMENTATION.
                       ( name = `small-24` label = small_24( ) )
                       ( name = `image`    label = image( ) )
                       ( name = `blocks`   label = blocks( ) )
-                      ( name = `template` label = filled( ) ) ).
+                      ( name = `template` label = filled( ) )
+                      ( name = `demo`     label = zabaputil_cl_util_label_demo=>label( ) ) ).
 
   ENDMETHOD.
 
