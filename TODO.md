@@ -136,7 +136,7 @@ Where the code has to name the language, it says "the printer language" (rule 6)
   *Done when:* tests compare the output for digits only, letters only, mixed, an odd run of
   digits, reserved characters, GS1 data with fixed and variable lengths - and for every one of
   them the number of symbol characters equals that of the copy's modules.
-- [ ] **1.6 EAN-13.** 12 digits, or 13 with a correct check digit (else it raises); the printer
+- [x] **1.6 EAN-13.** 12 digits, or 13 with a correct check digit (else it raises); the printer
   gets the 12.
   *Done when:* tests compare both inputs and the error.
 - [ ] **1.7 QR and Data Matrix.** QR: error correction L, M, Q, H (default M), the data in byte

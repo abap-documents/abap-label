@@ -191,6 +191,9 @@ Choices TODO.md left open, and what was taken.
   type CODE128 raises - the copy would read it as GS1 data. Defaults: a module of 0.25 mm
   (2, 3, 6 dots), bars of 10 mm. The facade checks the data with the copy when the barcode
   is added, so that `render( )` does not raise.
+- **EAN-13 (1.6)**: the data is condensed and checked by the copy's `ean13( )` (12 digits,
+  or 13 with the right check digit); the model keeps what was given, the printer gets the
+  first 12 and computes the check digit. No interpretation line, as for Code 128.
 - **Placeholder of task 0.1**: the facade itself, with a constant `product` (a constant called
   `name` does not transpile - it clashes with the `name` of a JavaScript class).
 
@@ -215,3 +218,6 @@ Each command the classes write, and where in the programming guide it was checke
   table of Code 128 in the guide: `>;` start in C, `>:` start in B, `>5` change to C, `>6`
   change to B (in C), `>8` FNC1, `><` the character `>`. The guide's own example of an SSCC
   in mode N begins `>;>8`.
+- **EAN-13** (1.6): `^BEo,h,f,g` (orientation, height in dots, interpretation line, line
+  above); the field data is the 12 digits - the guide says the printer pads or truncates to
+  12 and computes the check digit itself.

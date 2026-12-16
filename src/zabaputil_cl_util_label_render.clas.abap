@@ -242,6 +242,14 @@ CLASS zabaputil_cl_util_label_render IMPLEMENTATION.
         result = result && |^BY{ lv_module }| &&
                  |^BC{ element-orientation },{ lv_height },N,N,N,N| &&
                  field_data( code128_data( element-text ) ) && |\n|.
+      WHEN zabaputil_cl_util_label=>cs_barcode-ean13.
+        " the module width, then EAN-13: orientation, height, no
+        " interpretation line; the printer takes the 12 digits and adds
+        " the check digit itself
+        result = result && |^BY{ lv_module }| &&
+                 |^BE{ element-orientation },{ lv_height },N,N| &&
+                 |^FD{ substring( val = element-text
+                                  len = 12 ) }^FS\n|.
     ENDCASE.
 
   ENDMETHOD.

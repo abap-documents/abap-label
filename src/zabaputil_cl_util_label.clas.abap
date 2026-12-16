@@ -185,7 +185,8 @@ CLASS zabaputil_cl_util_label DEFINITION
 
     "! A barcode, printed by the barcode commands of the printer. Code 128
     "! takes printable ASCII; GS1-128 GS1 data in parentheses,
-    "! (00)34012345000000001 - a key one digit short gets its check digit.
+    "! (00)34012345000000001 - a key one digit short gets its check digit;
+    "! EAN-13 12 digits, or 13 with the right check digit.
     "! No text is printed with the bars: gs1_text( ) is the text to put
     "! below them as an element of its own. Raises for data the symbol
     "! cannot hold, a module of less than 1 or more than 10 dots and an
@@ -402,10 +403,14 @@ CLASS zabaputil_cl_util_label IMPLEMENTATION.
               val = |Label: GS1-128 takes GS1 data in parentheses, (00)34012345000000001|.
         ENDIF.
         zabaputil_cl_util_label_bcode=>code128( ls_element-text ).
+      WHEN cs_barcode-ean13.
+        " 12 digits, or 13 with the right check digit
+        ls_element-text = condense( ls_element-text ).
+        zabaputil_cl_util_label_bcode=>ean13( ls_element-text ).
       WHEN OTHERS.
         RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
           EXPORTING
-            val = |Label: the barcode type "{ type }" is none of CODE128, GS1_128|.
+            val = |Label: the barcode type "{ type }" is none of CODE128, GS1_128, EAN13|.
     ENDCASE.
 
     " the module: 0.25 mm for the bars of a linear code

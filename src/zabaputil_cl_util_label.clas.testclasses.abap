@@ -33,6 +33,8 @@ CLASS ltcl_label DEFINITION FINAL
     METHODS gs1_128_text FOR TESTING.
     METHODS gs1_128_refused FOR TESTING.
     METHODS barcode_module_refused FOR TESTING.
+    METHODS ean13 FOR TESTING.
+    METHODS ean13_refused FOR TESTING.
     METHODS barcode_type_unknown FOR TESTING.
 
     "! The fields of the output: what lies between the frame and its end
@@ -574,6 +576,52 @@ CLASS ltcl_label IMPLEMENTATION.
                              y    = 0
                              data = `4711` ).
         cl_abap_unit_assert=>fail( `Code 39` ).
+      CATCH zabaputil_cx_util_label_error ##NO_HANDLER.
+    ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD ean13.
+
+    " 12 digits, or 13 with the right check digit: the printer gets the 12
+    DATA(lo_label) = label_8( ).
+    lo_label->barcode( type   = zabaputil_cl_util_label=>cs_barcode-ean13
+                       x      = 10
+                       y      = 10
+                       height = 20
+                       module = '0.33'
+                       data   = `400638133393` ).
+    lo_label->barcode( type        = zabaputil_cl_util_label=>cs_barcode-ean13
+                       x           = 60
+                       y           = 10
+                       data        = ` 4006381333931 `
+                       orientation = zabaputil_cl_util_label=>cs_orientation-inverted ).
+
+    cl_abap_unit_assert=>assert_equals( exp = |^FO80,80^BY3^BEN,160,N,N^FD400638133393^FS\n| &&
+                                              |^FO480,80^BY2^BEI,80,N,N^FD400638133393^FS\n|
+                                        act = fields( lo_label ) ).
+
+  ENDMETHOD.
+
+  METHOD ean13_refused.
+
+    " a wrong check digit; too few digits
+    TRY.
+        label_8( )->barcode( type = zabaputil_cl_util_label=>cs_barcode-ean13
+                             x    = 0
+                             y    = 0
+                             data = `4006381333932` ).
+        cl_abap_unit_assert=>fail( `a wrong check digit` ).
+      CATCH zabaputil_cx_util_label_error INTO DATA(lx_error).
+        cl_abap_unit_assert=>assert_char_cp( exp = `*check digit*`
+                                             act = lx_error->get_text( ) ).
+    ENDTRY.
+    TRY.
+        label_8( )->barcode( type = zabaputil_cl_util_label=>cs_barcode-ean13
+                             x    = 0
+                             y    = 0
+                             data = `12345` ).
+        cl_abap_unit_assert=>fail( `five digits` ).
       CATCH zabaputil_cx_util_label_error ##NO_HANDLER.
     ENDTRY.
 
