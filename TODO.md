@@ -159,7 +159,7 @@ Where the code has to name the language, it says "the printer language" (rule 6)
   escaped for XML.
   *Done when:* tests compare the SVG of the texts of 1.2; README says that widths are an
   approximation.
-- [ ] **2.3 Barcodes.** The modules of `zabaputil_cl_util_label_bcode`, drawn in the dots of the
+- [x] **2.3 Barcodes.** The modules of `zabaputil_cl_util_label_bcode`, drawn in the dots of the
   printer: the bars of a linear code at its module width and height, the modules of a matrix
   code as squares; rotated as the field is.
   *Done when:* tests compare the SVG of the barcodes of 1.5 to 1.7.

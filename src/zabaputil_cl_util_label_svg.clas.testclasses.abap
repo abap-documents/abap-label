@@ -14,6 +14,11 @@ CLASS ltcl_svg DEFINITION FINAL
     METHODS text_rotated FOR TESTING.
     METHODS text_reserved FOR TESTING.
     METHODS text_umlauts FOR TESTING.
+    METHODS barcode_code128 FOR TESTING.
+    METHODS barcode_gs1_128 FOR TESTING.
+    METHODS barcode_ean13 FOR TESTING.
+    METHODS barcode_qr FOR TESTING.
+    METHODS barcode_datamatrix FOR TESTING.
 
     CONSTANTS c_font TYPE string
       VALUE `font-family="Arial Narrow, Liberation Sans Narrow, DejaVu Sans Condensed, sans-serif" font-weight="bold"`.
@@ -33,6 +38,140 @@ ENDCLASS.
 
 
 CLASS ltcl_svg IMPLEMENTATION.
+
+  METHOD barcode_code128.
+
+    " Code 128, 4711: a module of 2 dots, bars of 80
+    DATA(lo_label) = label_8( ).
+    lo_label->barcode( type = zabaputil_cl_util_label=>cs_barcode-code128
+                       x    = 5
+                       y    = 22
+                       data = `4711` ).
+
+    cl_abap_unit_assert=>assert_equals(
+        exp = |<path transform="translate(40,176)" d="| &&
+              |M0 0h4v80h-4zM6 0h2v80h-2zM12 0h6v80h-6zM22 0h2v80h-2zM30 0h6v80h-6zM38 0h4v80h-4z| &&
+              |M44 0h4v80h-4zM54 0h2v80h-2zM60 0h2v80h-2zM66 0h2v80h-2zM72 0h4v80h-4zM78 0h2v80h-2z| &&
+              |M88 0h4v80h-4zM98 0h6v80h-6zM106 0h2v80h-2zM110 0h4v80h-4z| &&
+              |" fill="#000"/>\n|
+        act = elements( lo_label ) ).
+
+  ENDMETHOD.
+
+  METHOD barcode_gs1_128.
+
+    " GS1-128 bottom up: the symbol of 156 modules of 2 dots turned about its corner
+    DATA(lo_label) = label_8( ).
+    lo_label->barcode( type        = zabaputil_cl_util_label=>cs_barcode-gs1_128
+                       x           = 5
+                       y           = 22
+                       height      = 15
+                       data        = `(00)34012345000000001`
+                       orientation = zabaputil_cl_util_label=>cs_orientation-bottom_up ).
+
+    cl_abap_unit_assert=>assert_equals(
+        exp = |<path transform="translate(40,488) rotate(270)" d="| &&
+              |M0 0h4v120h-4zM6 0h2v120h-2zM12 0h6v120h-6zM22 0h8v120h-8zM32 0h2v120h-2zM36 0h6v120h-6z| &&
+              |M44 0h4v120h-4zM50 0h4v120h-4zM58 0h4v120h-4zM66 0h2v120h-2zM74 0h2v120h-2zM78 0h4v120h-4z| &&
+              |M88 0h4v120h-4zM96 0h4v120h-4zM102 0h4v120h-4zM110 0h6v120h-6zM118 0h4v120h-4z| &&
+              |M124 0h6v120h-6zM132 0h2v120h-2zM136 0h6v120h-6zM144 0h4v120h-4zM154 0h4v120h-4z| &&
+              |M160 0h4v120h-4zM168 0h4v120h-4zM176 0h4v120h-4zM182 0h4v120h-4zM190 0h4v120h-4z| &&
+              |M198 0h4v120h-4zM204 0h4v120h-4zM212 0h4v120h-4zM220 0h4v120h-4zM226 0h4v120h-4z| &&
+              |M234 0h4v120h-4zM242 0h2v120h-2zM248 0h6v120h-6zM258 0h4v120h-4zM264 0h4v120h-4z| &&
+              |M272 0h2v120h-2zM282 0h2v120h-2zM286 0h4v120h-4zM296 0h6v120h-6zM304 0h2v120h-2z| &&
+              |M308 0h4v120h-4z| &&
+              |" fill="#000"/>\n|
+        act = elements( lo_label ) ).
+
+  ENDMETHOD.
+
+  METHOD barcode_ean13.
+
+    " EAN-13 inverted: 95 modules of 3 dots, 160 high
+    DATA(lo_label) = label_8( ).
+    lo_label->barcode( type        = zabaputil_cl_util_label=>cs_barcode-ean13
+                       x           = 10
+                       y           = 10
+                       height      = 20
+                       module      = '0.33'
+                       data        = `400638133393`
+                       orientation = zabaputil_cl_util_label=>cs_orientation-inverted ).
+
+    cl_abap_unit_assert=>assert_equals(
+        exp = |<path transform="translate(365,240) rotate(180)" d="| &&
+              |M0 0h3v160h-3zM6 0h3v160h-3zM18 0h6v160h-6zM27 0h3v160h-3zM33 0h3v160h-3zM42 0h9v160h-9z| &&
+              |M54 0h3v160h-3zM60 0h12v160h-12zM75 0h12v160h-12zM90 0h3v160h-3zM102 0h3v160h-3z| &&
+              |M111 0h3v160h-3zM117 0h6v160h-6zM129 0h6v160h-6zM138 0h3v160h-3zM144 0h3v160h-3z| &&
+              |M150 0h3v160h-3zM165 0h3v160h-3zM171 0h3v160h-3zM186 0h3v160h-3zM192 0h3v160h-3z| &&
+              |M207 0h3v160h-3zM213 0h9v160h-9zM225 0h3v160h-3zM234 0h3v160h-3zM249 0h3v160h-3z| &&
+              |M255 0h6v160h-6zM267 0h6v160h-6zM276 0h3v160h-3zM282 0h3v160h-3z| &&
+              |" fill="#000"/>\n|
+        act = elements( lo_label ) ).
+
+  ENDMETHOD.
+
+  METHOD barcode_qr.
+
+    " QR, version 1: 21 rows of modules of 2 dots
+    DATA(lo_label) = label_8( ).
+    lo_label->barcode( type   = zabaputil_cl_util_label=>cs_barcode-qr
+                       x      = 5
+                       y      = 5
+                       module = '0.25'
+                       data   = `4711` ).
+
+    cl_abap_unit_assert=>assert_equals(
+        exp = |<path transform="translate(40,40)" d="| &&
+              |M0 0h14v2h-14zM20 0h4v2h-4zM28 0h14v2h-14zM0 2h2v2h-2zM12 2h2v2h-2zM18 2h6v2h-6z| &&
+              |M28 2h2v2h-2zM40 2h2v2h-2zM0 4h2v2h-2zM4 4h6v2h-6zM12 4h2v2h-2zM16 4h6v2h-6zM28 4h2v2h-2z| &&
+              |M32 4h6v2h-6zM40 4h2v2h-2zM0 6h2v2h-2zM4 6h6v2h-6zM12 6h2v2h-2zM16 6h4v2h-4zM22 6h4v2h-4z| &&
+              |M28 6h2v2h-2zM32 6h6v2h-6zM40 6h2v2h-2zM0 8h2v2h-2zM4 8h6v2h-6zM12 8h2v2h-2zM16 8h2v2h-2z| &&
+              |M20 8h6v2h-6zM28 8h2v2h-2zM32 8h6v2h-6zM40 8h2v2h-2zM0 10h2v2h-2zM12 10h2v2h-2z| &&
+              |M16 10h2v2h-2zM24 10h2v2h-2zM28 10h2v2h-2zM40 10h2v2h-2zM0 12h14v2h-14zM16 12h2v2h-2z| &&
+              |M20 12h2v2h-2zM24 12h2v2h-2zM28 12h14v2h-14zM16 14h2v2h-2zM20 14h6v2h-6zM0 16h2v2h-2z| &&
+              |M4 16h10v2h-10zM20 16h2v2h-2zM24 16h2v2h-2zM28 16h10v2h-10zM2 18h2v2h-2zM6 18h6v2h-6z| &&
+              |M18 18h4v2h-4zM24 18h2v2h-2zM30 18h2v2h-2zM34 18h8v2h-8zM0 20h2v2h-2zM4 20h4v2h-4z| &&
+              |M10 20h4v2h-4zM16 20h2v2h-2zM20 20h4v2h-4zM26 20h2v2h-2zM32 20h4v2h-4zM0 22h6v2h-6z| &&
+              |M8 22h2v2h-2zM14 22h4v2h-4zM20 22h2v2h-2zM30 22h4v2h-4zM36 22h2v2h-2zM0 24h4v2h-4z| &&
+              |M6 24h4v2h-4zM12 24h2v2h-2zM16 24h4v2h-4zM22 24h2v2h-2zM26 24h2v2h-2zM32 24h4v2h-4z| &&
+              |M38 24h2v2h-2zM16 26h2v2h-2zM22 26h8v2h-8zM36 26h6v2h-6zM0 28h14v2h-14zM20 28h2v2h-2z| &&
+              |M24 28h2v2h-2zM28 28h4v2h-4zM34 28h4v2h-4zM0 30h2v2h-2zM12 30h2v2h-2zM16 30h4v2h-4z| &&
+              |M22 30h8v2h-8zM36 30h2v2h-2zM0 32h2v2h-2zM4 32h6v2h-6zM12 32h2v2h-2zM16 32h4v2h-4z| &&
+              |M24 32h2v2h-2zM30 32h2v2h-2zM34 32h2v2h-2zM38 32h2v2h-2zM0 34h2v2h-2zM4 34h6v2h-6z| &&
+              |M12 34h2v2h-2zM16 34h2v2h-2zM20 34h2v2h-2zM24 34h2v2h-2zM30 34h2v2h-2zM36 34h2v2h-2z| &&
+              |M0 36h2v2h-2zM4 36h6v2h-6zM12 36h2v2h-2zM16 36h2v2h-2zM20 36h4v2h-4zM26 36h2v2h-2z| &&
+              |M32 36h6v2h-6zM0 38h2v2h-2zM12 38h2v2h-2zM18 38h4v2h-4zM30 38h4v2h-4zM36 38h2v2h-2z| &&
+              |M0 40h14v2h-14zM16 40h8v2h-8zM26 40h2v2h-2zM32 40h2v2h-2zM36 40h4v2h-4z| &&
+              |" fill="#000"/>\n|
+        act = elements( lo_label ) ).
+
+  ENDMETHOD.
+
+  METHOD barcode_datamatrix.
+
+    " Data Matrix rotated, at 12 dots per millimetre: 12 rows of modules of 6 dots
+    DATA(lo_label) = zabaputil_cl_util_label=>create( width      = 100
+                                                      height     = 50
+                                                      resolution = 12 ).
+    lo_label->barcode( type        = zabaputil_cl_util_label=>cs_barcode-datamatrix
+                       x           = 5
+                       y           = 5
+                       data        = `ABC123`
+                       orientation = zabaputil_cl_util_label=>cs_orientation-rotated ).
+
+    cl_abap_unit_assert=>assert_equals(
+        exp = |<path transform="translate(132,60) rotate(90)" d="| &&
+              |M0 0h6v6h-6zM12 0h6v6h-6zM24 0h6v6h-6zM36 0h6v6h-6zM48 0h6v6h-6zM60 0h6v6h-6zM0 6h6v6h-6z| &&
+              |M12 6h12v6h-12zM48 6h6v6h-6zM60 6h12v6h-12zM0 12h6v6h-6zM36 12h12v6h-12zM0 18h6v6h-6z| &&
+              |M12 18h24v6h-24zM60 18h12v6h-12zM0 24h6v6h-6zM24 24h6v6h-6zM60 24h6v6h-6zM0 30h6v6h-6z| &&
+              |M18 30h6v6h-6zM30 30h18v6h-18zM60 30h12v6h-12zM0 36h18v6h-18zM30 36h6v6h-6z| &&
+              |M48 36h18v6h-18zM0 42h12v6h-12zM18 42h12v6h-12zM36 42h6v6h-6zM48 42h6v6h-6zM66 42h6v6h-6z| &&
+              |M0 48h12v6h-12zM30 48h6v6h-6zM42 48h24v6h-24zM0 54h6v6h-6zM12 54h12v6h-12zM30 54h30v6h-30z| &&
+              |M66 54h6v6h-6zM0 60h6v6h-6zM24 60h6v6h-6zM42 60h12v6h-12zM60 60h6v6h-6zM0 66h72v6h-72z| &&
+              |" fill="#000"/>\n|
+        act = elements( lo_label ) ).
+
+  ENDMETHOD.
 
   METHOD text_plain.
 

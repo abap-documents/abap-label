@@ -45,6 +45,39 @@ CLASS zabaputil_cl_util_label_svg DEFINITION
       RETURNING
         VALUE(result) TYPE string.
 
+    CLASS-METHODS barcode
+      IMPORTING
+        element       TYPE zabaputil_cl_util_label=>ty_s_element
+        resolution    TYPE i
+      RETURNING
+        VALUE(result) TYPE string.
+
+    "! The dark modules of a row as a path: a rectangle per run of them
+    "! @parameter row    | the modules, 1 dark
+    "! @parameter y      | the top of the row, in dots
+    "! @parameter module | the width of a module, in dots
+    "! @parameter height | the height of the row, in dots
+    CLASS-METHODS runs
+      IMPORTING
+        !row          TYPE string
+        y             TYPE i
+        module        TYPE i
+        height        TYPE i
+      RETURNING
+        VALUE(result) TYPE string.
+
+    "! The transformation that turns a field of a width and a height about
+    "! its top left corner and puts it there
+    CLASS-METHODS turn
+      IMPORTING
+        x             TYPE i
+        y             TYPE i
+        width         TYPE i
+        height        TYPE i
+        orientation   TYPE string
+      RETURNING
+        VALUE(result) TYPE string.
+
     CLASS-METHODS box
       IMPORTING
         element       TYPE zabaputil_cl_util_label=>ty_s_element
@@ -98,6 +131,9 @@ CLASS zabaputil_cl_util_label_svg IMPLEMENTATION.
         WHEN zabaputil_cl_util_label=>cs_kind-line.
           result = result && line( element    = ls_element
                                    resolution = label-resolution ).
+        WHEN zabaputil_cl_util_label=>cs_kind-barcode.
+          result = result && barcode( element    = ls_element
+                                      resolution = label-resolution ).
       ENDCASE.
     ENDLOOP.
 
@@ -144,6 +180,102 @@ CLASS zabaputil_cl_util_label_svg IMPLEMENTATION.
     result = |<text transform="{ lv_transform }" y="{ num( lv_height * c_baseline ) }"{ lv_anchor } | &&
              |font-family="{ c_font }" font-weight="bold" font-size="{ lv_height }" xml:space="preserve">| &&
              |{ zabaputil_cl_util_label_ctx=>c_escape_xml( element-text ) }</text>\n|.
+
+  ENDMETHOD.
+
+  METHOD barcode.
+
+    DATA lt_row   TYPE string_table.
+    DATA lv_width TYPE i.
+    DATA lv_path  TYPE string.
+
+    DATA(lv_x) = zabaputil_cl_util_label=>dots( mm         = element-x
+                                                resolution = resolution ).
+    DATA(lv_y) = zabaputil_cl_util_label=>dots( mm         = element-y
+                                                resolution = resolution ).
+    DATA(lv_module) = zabaputil_cl_util_label=>dots( mm         = element-module
+                                                     resolution = resolution ).
+    DATA(lv_height) = zabaputil_cl_util_label=>dots( mm         = element-height
+                                                     resolution = resolution ).
+
+    " the modules of the copy - the symbol the printer prints has as many
+    CASE element-barcode.
+      WHEN zabaputil_cl_util_label=>cs_barcode-code128 OR zabaputil_cl_util_label=>cs_barcode-gs1_128.
+        INSERT zabaputil_cl_util_label_bcode=>code128( element-text ) INTO TABLE lt_row.
+      WHEN zabaputil_cl_util_label=>cs_barcode-ean13.
+        INSERT zabaputil_cl_util_label_bcode=>ean13( element-text ) INTO TABLE lt_row.
+      WHEN zabaputil_cl_util_label=>cs_barcode-qr.
+        lt_row = zabaputil_cl_util_label_bcode=>qr( val = element-text
+                                                    ecc = element-ecc ).
+      WHEN zabaputil_cl_util_label=>cs_barcode-datamatrix.
+        lt_row = zabaputil_cl_util_label_bcode=>datamatrix( element-text ).
+    ENDCASE.
+    IF lt_row IS INITIAL.
+      RETURN.
+    ENDIF.
+
+    lv_width = strlen( lt_row[ 1 ] ) * lv_module.
+    IF lines( lt_row ) = 1.
+      " a linear code: bars as high as the field
+      lv_path = runs( row    = lt_row[ 1 ]
+                      y      = 0
+                      module = lv_module
+                      height = lv_height ).
+    ELSE.
+      " a matrix code: square modules, row by row
+      lv_height = lines( lt_row ) * lv_module.
+      LOOP AT lt_row INTO DATA(lv_row).
+        lv_path = lv_path && runs( row    = lv_row
+                                   y      = ( sy-tabix - 1 ) * lv_module
+                                   module = lv_module
+                                   height = lv_module ).
+      ENDLOOP.
+    ENDIF.
+
+    result = |<path transform="{ turn( x           = lv_x
+                                       y           = lv_y
+                                       width       = lv_width
+                                       height      = lv_height
+                                       orientation = element-orientation ) }" d="{ lv_path }" fill="#000"/>\n|.
+
+  ENDMETHOD.
+
+  METHOD runs.
+
+    DATA lv_start TYPE i.
+
+    lv_start = -1.
+    DO strlen( row ) + 1 TIMES.
+      DATA(lv_offset) = sy-index - 1.
+      IF lv_offset < strlen( row ) AND substring( val = row
+                                                  off = lv_offset
+                                                  len = 1 ) = `1`.
+        IF lv_start < 0.
+          lv_start = lv_offset.
+        ENDIF.
+      ELSEIF lv_start >= 0.
+        result = |{ result }M{ lv_start * module } { y }h{ ( lv_offset - lv_start ) * module }| &&
+                 |v{ height }h-{ ( lv_offset - lv_start ) * module }z|.
+        lv_start = -1.
+      ENDIF.
+    ENDDO.
+
+  ENDMETHOD.
+
+  METHOD turn.
+
+    " the field lies at 0,0 to width,height; turned, its top left corner is
+    " moved to x,y again
+    CASE orientation.
+      WHEN zabaputil_cl_util_label=>cs_orientation-rotated.
+        result = |translate({ x + height },{ y }) rotate(90)|.
+      WHEN zabaputil_cl_util_label=>cs_orientation-inverted.
+        result = |translate({ x + width },{ y + height }) rotate(180)|.
+      WHEN zabaputil_cl_util_label=>cs_orientation-bottom_up.
+        result = |translate({ x },{ y + width }) rotate(270)|.
+      WHEN OTHERS.
+        result = |translate({ x },{ y })|.
+    ENDCASE.
 
   ENDMETHOD.
 

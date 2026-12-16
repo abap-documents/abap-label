@@ -224,6 +224,13 @@ Choices TODO.md left open, and what was taken.
   the printer's font is approximated. The text is escaped with `c_escape_xml( )` of the
   context, `xml:space="preserve"` keeps its blanks. README says that the widths are an
   approximation.
+- **Barcodes in the preview (2.3)**: the modules of the copy - `code128( )` (GS1 data too),
+  `ean13( )`, `qr( )` with the error correction of the element, `datamatrix( )` - drawn in the
+  dots of the printer: one `path` per symbol, a rectangle per run of dark modules in a row; the
+  bars of a linear code as high as the field, the modules of a matrix code square. The field
+  is turned about its top left corner with its width and height known (`turn( )`). No quiet
+  zone is drawn, nor any offset the printer may add to a QR code. A test decoded every path
+  back into the copy's modules once; the unit tests compare the exact SVG.
 - **Placeholder of task 0.1**: the facade itself, with a constant `product` (a constant called
   `name` does not transpile - it clashes with the `name` of a JavaScript class).
 
