@@ -315,6 +315,16 @@ Choices TODO.md left open, and what was taken.
 - **Copies (3.8)**: `copies( n )` of the facade, `copies` of the model; `^PQn` before the
   end of the format, only when n is more than one (one is the default of the printer). The
   preview shows one label.
+- **Interpretation line (3.9)**: `readable` of `barcode( )` - `cs_readable` none, below,
+  above - for the linear codes only (a matrix code raises). The font of the line is written
+  before the barcode: the scalable font at `readable_height` (2.5 mm, 10 dots at least), so
+  that printer and preview agree on its size instead of relying on the printer's default font.
+  The preview centres the text below the bars with a gap of two dots, or above them with the
+  bars moved down by the text and the gap - an approximation of where the printer puts it -,
+  in one `g` with the bars. The text drawn is the data, GS1 data in parentheses with its check
+  digits (`gs1_text( )`), the 13 digits of an EAN-13. What the printer prints for GS1-128 in
+  mode N (the invocation codes are not printed, but are the parentheses?) is an open question
+  of README.
 - **Placeholder of task 0.1**: the facade itself, with a constant `product` (a constant called
   `name` does not transpile - it clashes with the `name` of a JavaScript class).
 
@@ -372,3 +382,6 @@ Each command the classes write, and where in the programming guide it was checke
   thickness extending inward from the outline, colour).
 - **Copies** (3.8): `^PQq` (print quantity: the total number of labels, 1 to 99,999,999; the
   pause, replicate and override parameters left at their defaults).
+- **Interpretation line** (3.9): the parameters f (print interpretation line) and g (above the
+  code) of `^BC` and `^BE`; the guide: the line can be printed in any font by placing the font
+  command before the bar code command.

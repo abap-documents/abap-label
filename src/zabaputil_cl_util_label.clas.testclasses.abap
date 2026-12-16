@@ -29,6 +29,8 @@ CLASS ltcl_label DEFINITION FINAL
     METHODS ellipse_refused FOR TESTING.
     METHODS copies FOR TESTING.
     METHODS copies_refused FOR TESTING.
+    METHODS readable FOR TESTING.
+    METHODS readable_refused FOR TESTING.
     METHODS box_frame FOR TESTING.
     METHODS box_filled FOR TESTING.
     METHODS box_rounded FOR TESTING.
@@ -522,6 +524,42 @@ CLASS ltcl_label IMPLEMENTATION.
     TRY.
         label_8( )->copies( 0 ).
         cl_abap_unit_assert=>fail( `no copies` ).
+      CATCH zabaputil_cx_util_label_error ##NO_HANDLER.
+    ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD readable.
+
+    " the text below and above the bars, in the scalable font at 2.5 mm
+    DATA(lo_label) = label_8( ).
+    lo_label->barcode( type     = zabaputil_cl_util_label=>cs_barcode-code128
+                       x        = 5
+                       y        = 5
+                       data     = `4711`
+                       readable = zabaputil_cl_util_label=>cs_readable-below ).
+    lo_label->barcode( type     = zabaputil_cl_util_label=>cs_barcode-ean13
+                       x        = 50
+                       y        = 5
+                       data     = `400638133393`
+                       readable = `a` ).
+
+    cl_abap_unit_assert=>assert_equals( exp = |^FO40,40^A0N,20,20^BY2^BCN,80,Y,N,N,N^FD>;4711^FS\n| &&
+                                              |^FO400,40^A0N,20,20^BY2^BEN,80,Y,Y^FD400638133393^FS\n|
+                                        act = fields( lo_label ) ).
+
+  ENDMETHOD.
+
+  METHOD readable_refused.
+
+    " no text with a matrix code
+    TRY.
+        label_8( )->barcode( type     = zabaputil_cl_util_label=>cs_barcode-qr
+                             x        = 0
+                             y        = 0
+                             data     = `4711`
+                             readable = zabaputil_cl_util_label=>cs_readable-below ).
+        cl_abap_unit_assert=>fail( `a text with a QR code` ).
       CATCH zabaputil_cx_util_label_error ##NO_HANDLER.
     ENDTRY.
 
@@ -1346,6 +1384,11 @@ CLASS ltcl_samples IMPLEMENTATION.
     result->barcode( type = zabaputil_cl_util_label=>cs_barcode-datamatrix x = 100 y = 30 module = '0.75'
                      data = `ACME 4711 LOT42` ).
     result->text( x = 100 y = 44 height = 3 text = `Data Matrix` ).
+    " the text printed by the printer, below and above the bars
+    result->barcode( type = zabaputil_cl_util_label=>cs_barcode-code128 x = 60 y = 50 data = `BIN-04-12-3`
+                     readable = zabaputil_cl_util_label=>cs_readable-below ).
+    result->barcode( type = zabaputil_cl_util_label=>cs_barcode-ean13 x = 100 y = 65 height = 15
+                     data = `400638133393` readable = zabaputil_cl_util_label=>cs_readable-above ).
 
   ENDMETHOD.
 

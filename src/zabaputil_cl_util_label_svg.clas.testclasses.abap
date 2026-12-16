@@ -20,6 +20,7 @@ CLASS ltcl_svg DEFINITION FINAL
     METHODS text_block_overflow FOR TESTING.
     METHODS white_on_black FOR TESTING.
     METHODS ellipse FOR TESTING.
+    METHODS readable FOR TESTING.
     METHODS barcode_code128 FOR TESTING.
     METHODS barcode_gs1_128 FOR TESTING.
     METHODS barcode_ean13 FOR TESTING.
@@ -317,6 +318,34 @@ CLASS ltcl_svg IMPLEMENTATION.
         exp = |<ellipse cx="160" cy="100" rx="118" ry="58" fill="none" stroke="#000" stroke-width="4"/>\n| &&
               |<ellipse cx="640" cy="80" rx="40" ry="40" fill="#fff"/>\n|
         act = elements( lo_label ) ).
+
+  ENDMETHOD.
+
+  METHOD readable.
+
+    " below: the text under the bars, a gap of two dots; above: the bars
+    " moved down by the text and the gap; the EAN-13 with its check digit
+    DATA(lo_label) = label_8( ).
+    lo_label->barcode( type     = zabaputil_cl_util_label=>cs_barcode-code128
+                       x        = 5
+                       y        = 5
+                       data     = `4711`
+                       readable = zabaputil_cl_util_label=>cs_readable-below ).
+    lo_label->barcode( type     = zabaputil_cl_util_label=>cs_barcode-ean13
+                       x        = 50
+                       y        = 5
+                       data     = `400638133393`
+                       readable = zabaputil_cl_util_label=>cs_readable-above ).
+
+    SPLIT elements( lo_label ) AT |\n| INTO TABLE DATA(lt_line).
+    cl_abap_unit_assert=>assert_char_cp(
+        exp = |<g transform="translate(40,40)"><path d="M0 0h4v80h-4z*" fill="##000"/>| &&
+              |<text x="57" y="98" text-anchor="middle" { c_font } font-size="20" fill="##000">4711</text></g>|
+        act = lt_line[ 1 ] ).
+    cl_abap_unit_assert=>assert_char_cp(
+        exp = |<g transform="translate(400,40)"><path transform="translate(0,22)" d="M0 0h2v80h-2z*" fill="##000"/>| &&
+              |<text x="95" y="16" text-anchor="middle" { c_font } font-size="20" fill="##000">4006381333931</text></g>|
+        act = lt_line[ 2 ] ).
 
   ENDMETHOD.
 

@@ -78,6 +78,19 @@ CLASS zabaputil_cl_util_label DEFINITION
         white TYPE string VALUE `W`,
       END OF cs_color.
 
+    "! Where the printer prints the text of a linear barcode: nowhere,
+    "! below the bars, above them
+    CONSTANTS:
+      BEGIN OF cs_readable,
+        none  TYPE string VALUE `N`,
+        below TYPE string VALUE `B`,
+        above TYPE string VALUE `A`,
+      END OF cs_readable.
+
+    "! The height of the characters of the text of a barcode, in millimetres
+    "! (10 dots at least)
+    CONSTANTS readable_height TYPE ty_mm VALUE '2.5'.
+
     "! The resolutions of the printers, in dots per millimetre
     CONSTANTS:
       BEGIN OF cs_resolution,
@@ -134,6 +147,8 @@ CLASS zabaputil_cl_util_label DEFINITION
         reverse     TYPE abap_bool,
         "! the colour of a box, a line, an ellipse: one of cs_color; initial black
         color       TYPE string,
+        "! the text of a linear barcode: one of cs_readable; initial none
+        readable    TYPE string,
       END OF ty_s_element.
     TYPES ty_t_element TYPE STANDARD TABLE OF ty_s_element WITH EMPTY KEY.
     TYPES:
@@ -325,8 +340,10 @@ CLASS zabaputil_cl_util_label DEFINITION
     "! EAN-13 12 digits, or 13 with the right check digit; QR any text,
     "! written as UTF-8 bytes, upright only; Data Matrix characters up to
     "! U+00FF.
-    "! No text is printed with the bars: gs1_text( ) is the text to put
-    "! below them as an element of its own. Raises for data the symbol
+    "! The printer prints the text of a linear barcode below or above its
+    "! bars when readable asks for it, in the scalable font at
+    "! readable_height; else gs1_text( ) is the text to put below them as an
+    "! element of its own. Raises for data the symbol
     "! cannot hold, a module of less than 1 or more than 10 dots and an
     "! unknown type or orientation
     "! @parameter type        | one of cs_barcode
@@ -338,6 +355,7 @@ CLASS zabaputil_cl_util_label DEFINITION
     "! @parameter orientation | one of cs_orientation, normal by default
     "! @parameter ecc         | the error correction of a QR code: L, M, Q, H
     "! @parameter reverse     | printed in reverse: white on black, black on white
+    "! @parameter readable    | one of cs_readable: the printer prints the text of a linear barcode below or above it
     METHODS barcode
       IMPORTING
         !type         TYPE clike
@@ -349,6 +367,7 @@ CLASS zabaputil_cl_util_label DEFINITION
         orientation   TYPE clike DEFAULT cs_orientation-normal
         ecc           TYPE clike DEFAULT `M`
         reverse       TYPE abap_bool DEFAULT abap_false
+        readable      TYPE clike DEFAULT cs_readable-none
       RETURNING
         VALUE(result) TYPE REF TO zabaputil_cl_util_label.
 
@@ -624,6 +643,18 @@ CLASS zabaputil_cl_util_label IMPLEMENTATION.
     ls_element-module      = module.
     ls_element-orientation = check_orientation( orientation ).
     ls_element-reverse     = reverse.
+    ls_element-readable    = to_upper( readable ).
+    IF ls_element-readable = cs_readable-none.
+      CLEAR ls_element-readable.
+    ELSEIF ls_element-readable <> cs_readable-below AND ls_element-readable <> cs_readable-above.
+      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+        EXPORTING
+          val = |Label: the text of a barcode "{ readable }" is none of N, B, A|.
+    ELSEIF ls_element-barcode = cs_barcode-qr OR ls_element-barcode = cs_barcode-datamatrix.
+      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+        EXPORTING
+          val = `Label: the printer prints a text with a linear barcode only`.
+    ENDIF.
 
     CASE ls_element-barcode.
       WHEN cs_barcode-code128.

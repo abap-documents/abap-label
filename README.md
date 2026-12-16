@@ -152,6 +152,9 @@ and can be drawn - not that a printer prints the label as the preview shows it.
   Older firmware accepts sizes up to 49 by 49 modules only; is that limit still relevant? And
   does the printer encode a character above U+007F, received in UTF-8, as the preview does
   (Latin-1 with an upper shift)?
+- **Interpretation line of GS1-128**: the printer gets GS1-128 with the code sets and FNC1
+  given in the data (mode N); whether its interpretation line shows the parentheses of the
+  application identifiers, as the preview does, is to be checked on a printer.
 - **Text blocks**: a backslash and a line feed of the text are written as hexadecimal values
   of the escapes of the block, so that `^FH` turns them into them first - to be checked on a
   printer.

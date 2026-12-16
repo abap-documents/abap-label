@@ -77,6 +77,13 @@ CLASS zabaputil_cl_util_label_svg DEFINITION
       RETURNING
         VALUE(result) TYPE string.
 
+    "! The text the printer prints with a barcode
+    CLASS-METHODS readable_text
+      IMPORTING
+        element       TYPE zabaputil_cl_util_label=>ty_s_element
+      RETURNING
+        VALUE(result) TYPE string.
+
     "! The dark modules of a row as a path: a rectangle per run of them
     "! @parameter row    | the modules, 1 dark
     "! @parameter y      | the top of the row, in dots
@@ -428,11 +435,52 @@ CLASS zabaputil_cl_util_label_svg IMPLEMENTATION.
       ENDLOOP.
     ENDIF.
 
-    result = |<path transform="{ turn( x           = lv_x
-                                       y           = lv_y
-                                       width       = lv_width
-                                       height      = lv_height
-                                       orientation = element-orientation ) }" d="{ lv_path }" fill="#000"/>\n|.
+    IF element-readable IS INITIAL.
+      result = |<path transform="{ turn( x           = lv_x
+                                         y           = lv_y
+                                         width       = lv_width
+                                         height      = lv_height
+                                         orientation = element-orientation ) }" d="{ lv_path }" fill="#000"/>\n|.
+      RETURN.
+    ENDIF.
+
+    " the text of the barcode, centred below or above the bars, a gap of
+    " two dots between; above, the bars move down by the text and the gap
+    DATA(lv_text) = nmax( val1 = 10
+                          val2 = zabaputil_cl_util_label=>dots( mm         = zabaputil_cl_util_label=>readable_height
+                                                                resolution = resolution ) ).
+    DATA(lv_line) = |<text x="{ num( lv_width / 2 ) }" y="{ num( COND #( WHEN element-readable = zabaputil_cl_util_label=>cs_readable-above
+                                                                   THEN lv_text * c_baseline
+                                                                   ELSE lv_height + 2 + lv_text * c_baseline ) ) }" | &&
+                    |text-anchor="middle" font-family="{ c_font }" font-weight="bold" font-size="{ lv_text }" fill="#000">| &&
+                    |{ zabaputil_cl_util_label_ctx=>c_escape_xml( readable_text( element ) ) }</text>|.
+    IF element-readable = zabaputil_cl_util_label=>cs_readable-above.
+      lv_path = |<path transform="translate(0,{ lv_text + 2 })" d="{ lv_path }" fill="#000"/>|.
+    ELSE.
+      lv_path = |<path d="{ lv_path }" fill="#000"/>|.
+    ENDIF.
+    result = |<g transform="{ turn( x           = lv_x
+                                    y           = lv_y
+                                    width       = lv_width
+                                    height      = lv_height + 2 + lv_text
+                                    orientation = element-orientation ) }">{ lv_path }{ lv_line }</g>\n|.
+
+  ENDMETHOD.
+
+  METHOD readable_text.
+
+    " what the printer prints: the data, GS1 data in parentheses with its
+    " check digits, the 13 digits of an EAN-13
+    CASE element-barcode.
+      WHEN zabaputil_cl_util_label=>cs_barcode-gs1_128.
+        result = zabaputil_cl_util_label=>gs1_text( element-text ).
+      WHEN zabaputil_cl_util_label=>cs_barcode-ean13.
+        result = substring( val = element-text
+                            len = 12 ).
+        result = result && zabaputil_cl_util_label_ctx=>barcode_gs1_calc_check_digit( result ).
+      WHEN OTHERS.
+        result = element-text.
+    ENDCASE.
 
   ENDMETHOD.
 

@@ -108,6 +108,23 @@ CLASS zabaputil_cl_util_label_render DEFINITION
       RETURNING
         VALUE(result) TYPE string.
 
+    "! The interpretation line of a barcode: printed, and above the bars -
+    "! N,N, Y,N or Y,Y
+    CLASS-METHODS readable
+      IMPORTING
+        element       TYPE zabaputil_cl_util_label=>ty_s_element
+      RETURNING
+        VALUE(result) TYPE string.
+
+    "! The font of the interpretation line, when the barcode has one: the
+    "! scalable font at zabaputil_cl_util_label=>readable_height
+    CLASS-METHODS readable_font
+      IMPORTING
+        element       TYPE zabaputil_cl_util_label=>ty_s_element
+        resolution    TYPE i
+      RETURNING
+        VALUE(result) TYPE string.
+
     "! The colour of an element: B or W
     CLASS-METHODS color
       IMPORTING
@@ -297,18 +314,20 @@ CLASS zabaputil_cl_util_label_render IMPLEMENTATION.
 
     CASE element-barcode.
       WHEN zabaputil_cl_util_label=>cs_barcode-code128 OR zabaputil_cl_util_label=>cs_barcode-gs1_128.
-        " the module width, then Code 128: orientation, height, no
-        " interpretation line (neither below nor above), no UCC check
-        " digit, no mode - the code sets are given in the data
-        result = result && |^BY{ lv_module }| &&
-                 |^BC{ element-orientation },{ lv_height },N,N,N,N| &&
+        " the font of the interpretation line when there is one, the module
+        " width, then Code 128: orientation, height, the interpretation line
+        " and whether above, no UCC check digit, no mode - the code sets are
+        " given in the data
+        result = result && readable_font( element    = element
+                                          resolution = resolution ) && |^BY{ lv_module }| &&
+                 |^BC{ element-orientation },{ lv_height },{ readable( element ) },N,N| &&
                  field_data( code128_data( element-text ) ) && |\n|.
       WHEN zabaputil_cl_util_label=>cs_barcode-ean13.
-        " the module width, then EAN-13: orientation, height, no
-        " interpretation line; the printer takes the 12 digits and adds
-        " the check digit itself
-        result = result && |^BY{ lv_module }| &&
-                 |^BE{ element-orientation },{ lv_height },N,N| &&
+        " as Code 128; the printer takes the 12 digits and adds the check
+        " digit itself
+        result = result && readable_font( element    = element
+                                          resolution = resolution ) && |^BY{ lv_module }| &&
+                 |^BE{ element-orientation },{ lv_height },{ readable( element ) }| &&
                  |^FD{ substring( val = element-text
                                   len = 12 ) }^FS\n|.
       WHEN zabaputil_cl_util_label=>cs_barcode-qr.
@@ -523,6 +542,31 @@ CLASS zabaputil_cl_util_label_render IMPLEMENTATION.
     ELSE.
       result = result && |^GE{ lv_width },{ lv_height },{ lv_thickness },{ color( element ) }^FS\n|.
     ENDIF.
+
+  ENDMETHOD.
+
+  METHOD readable.
+
+    CASE element-readable.
+      WHEN zabaputil_cl_util_label=>cs_readable-below.
+        result = `Y,N`.
+      WHEN zabaputil_cl_util_label=>cs_readable-above.
+        result = `Y,Y`.
+      WHEN OTHERS.
+        result = `N,N`.
+    ENDCASE.
+
+  ENDMETHOD.
+
+  METHOD readable_font.
+
+    IF element-readable IS INITIAL.
+      RETURN.
+    ENDIF.
+    DATA(lv_height) = nmax( val1 = 10
+                            val2 = zabaputil_cl_util_label=>dots( mm         = zabaputil_cl_util_label=>readable_height
+                                                                  resolution = resolution ) ).
+    result = |^A0{ element-orientation },{ lv_height },{ lv_height }|.
 
   ENDMETHOD.
 

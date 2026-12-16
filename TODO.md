@@ -186,7 +186,7 @@ Where the code has to name the language, it says "the printer language" (rule 6)
 - [x] **3.6 White on black.** Reverse printing of a field, and white boxes and lines.
 - [x] **3.7 Ellipse and circle.**
 - [x] **3.8 Copies.** The number of copies of a label.
-- [ ] **3.9 Interpretation line.** The text of a barcode printed by the printer below or above
+- [x] **3.9 Interpretation line.** The text of a barcode printed by the printer below or above
   it, and drawn by the preview.
 
 ## 4 - Templates
