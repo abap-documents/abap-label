@@ -1,0 +1,462 @@
+CLASS zabaputil_cl_util_label_render DEFINITION
+  PUBLIC
+  FINAL
+  CREATE PUBLIC.
+
+  PUBLIC SECTION.
+
+    " The label in the printer language: the frame of the format - its
+    " start, UTF-8 as the character set, the print width, the label length,
+    " the label home - and one field per element, in dots of the printer.
+    " One command per line; the printer ignores the line feeds.
+
+    "! The label in the printer language
+    "! @parameter label | the model, as zabaputil_cl_util_label=>get( ) returns it
+    CLASS-METHODS render
+      IMPORTING
+        label         TYPE zabaputil_cl_util_label=>ty_s_label
+      RETURNING
+        VALUE(result) TYPE string.
+
+    "! The field data of a Code 128 symbol in the invocation codes of the
+    "! printer language: the start in code set C when the data begins with
+    "! four digits (behind an FNC1) or is two digits alone, else in B; a
+    "! change to C for a run of six digits, or of four that ends the data -
+    "! an odd run after its first digit; back to B behind the run. The same
+    "! choice as zabaputil_cl_util_label_bcode=>code128( ) makes, so that the
+    "! printed symbol has as many modules as the preview. Data in
+    "! parentheses is GS1 data: FNC1 behind the start and behind every
+    "! value of a variable length that is followed by another
+    "! @parameter val | printable ASCII, or GS1 data in parentheses
+    CLASS-METHODS code128_data
+      IMPORTING
+        val           TYPE clike
+      RETURNING
+        VALUE(result) TYPE string.
+
+  PROTECTED SECTION.
+  PRIVATE SECTION.
+
+    CONSTANTS c_fnc1 TYPE string VALUE `FNC1`.
+
+    CLASS-METHODS barcode
+      IMPORTING
+        element       TYPE zabaputil_cl_util_label=>ty_s_element
+        resolution    TYPE i
+      RETURNING
+        VALUE(result) TYPE string.
+
+    "! The symbols of Code 128 data: one character each, c_fnc1 for FNC1
+    CLASS-METHODS symbols
+      IMPORTING
+        val           TYPE string
+      RETURNING
+        VALUE(result) TYPE string_table.
+
+    "! The number of digits in a row from a symbol on
+    CLASS-METHODS digits
+      IMPORTING
+        symbols       TYPE string_table
+        from          TYPE i
+      RETURNING
+        VALUE(result) TYPE i.
+
+    "! The field data of a text: the characters the printer language
+    "! reserves (^ ~ and the hexadecimal indicator \) as hexadecimal values,
+    "! and the command that announces them when there is one
+    CLASS-METHODS field_data
+      IMPORTING
+        val           TYPE string
+      RETURNING
+        VALUE(result) TYPE string.
+
+    CLASS-METHODS text
+      IMPORTING
+        element       TYPE zabaputil_cl_util_label=>ty_s_element
+        resolution    TYPE i
+      RETURNING
+        VALUE(result) TYPE string.
+
+    CLASS-METHODS box
+      IMPORTING
+        element       TYPE zabaputil_cl_util_label=>ty_s_element
+        resolution    TYPE i
+      RETURNING
+        VALUE(result) TYPE string.
+
+    CLASS-METHODS line
+      IMPORTING
+        element       TYPE zabaputil_cl_util_label=>ty_s_element
+        resolution    TYPE i
+      RETURNING
+        VALUE(result) TYPE string.
+
+    "! The field origin: the top left corner of a field, in dots
+    CLASS-METHODS origin
+      IMPORTING
+        x             TYPE zabaputil_cl_util_label=>ty_mm
+        y             TYPE zabaputil_cl_util_label=>ty_mm
+        resolution    TYPE i
+      RETURNING
+        VALUE(result) TYPE string.
+
+ENDCLASS.
+
+
+
+CLASS zabaputil_cl_util_label_render IMPLEMENTATION.
+
+  METHOD render.
+
+    DATA(lv_width) = zabaputil_cl_util_label=>dots( mm         = label-width
+                                                    resolution = label-resolution ).
+    DATA(lv_length) = zabaputil_cl_util_label=>dots( mm         = label-height
+                                                     resolution = label-resolution ).
+
+    " start of the format, UTF-8, print width, label length, label home
+    result = |^XA\n| &&
+             |^CI28\n| &&
+             |^PW{ lv_width }\n| &&
+             |^LL{ lv_length }\n| &&
+             |^LH0,0\n|.
+
+    LOOP AT label-t_element INTO DATA(ls_element).
+      CASE ls_element-kind.
+        WHEN zabaputil_cl_util_label=>cs_kind-text.
+          result = result && text( element    = ls_element
+                                   resolution = label-resolution ).
+        WHEN zabaputil_cl_util_label=>cs_kind-box.
+          result = result && box( element    = ls_element
+                                  resolution = label-resolution ).
+        WHEN zabaputil_cl_util_label=>cs_kind-line.
+          result = result && line( element    = ls_element
+                                   resolution = label-resolution ).
+        WHEN zabaputil_cl_util_label=>cs_kind-barcode.
+          result = result && barcode( element    = ls_element
+                                      resolution = label-resolution ).
+      ENDCASE.
+    ENDLOOP.
+
+    result = |{ result }^XZ\n|.
+
+  ENDMETHOD.
+
+  METHOD text.
+
+    " the scalable font 0: orientation, height and width of the characters
+    result = origin( x          = element-x
+                     y          = element-y
+                     resolution = resolution ) &&
+             |^A0{ element-orientation },| &&
+             |{ zabaputil_cl_util_label=>dots( mm         = element-height
+                                               resolution = resolution ) },| &&
+             |{ zabaputil_cl_util_label=>dots( mm         = element-width
+                                               resolution = resolution ) }| &&
+             field_data( element-text ) && |\n|.
+
+  ENDMETHOD.
+
+  METHOD box.
+
+    " the graphic box: width and height not less than the thickness, the
+    " thickness one dot at least, black, the rounding as it is
+    DATA(lv_thickness) = nmax( val1 = 1
+                               val2 = zabaputil_cl_util_label=>dots( mm         = element-thickness
+                                                                     resolution = resolution ) ).
+    DATA(lv_width) = nmax( val1 = lv_thickness
+                           val2 = zabaputil_cl_util_label=>dots( mm         = element-width
+                                                                 resolution = resolution ) ).
+    DATA(lv_height) = nmax( val1 = lv_thickness
+                            val2 = zabaputil_cl_util_label=>dots( mm         = element-height
+                                                                  resolution = resolution ) ).
+
+    result = origin( x          = element-x
+                     y          = element-y
+                     resolution = resolution ) &&
+             |^GB{ lv_width },{ lv_height },{ lv_thickness },B,{ element-rounding }^FS\n|.
+
+  ENDMETHOD.
+
+  METHOD line.
+
+    DATA lv_orientation TYPE string.
+
+    DATA(lv_thickness) = nmax( val1 = 1
+                               val2 = zabaputil_cl_util_label=>dots( mm         = element-thickness
+                                                                     resolution = resolution ) ).
+    DATA(lv_x1) = zabaputil_cl_util_label=>dots( mm         = element-x
+                                                 resolution = resolution ).
+    DATA(lv_y1) = zabaputil_cl_util_label=>dots( mm         = element-y
+                                                 resolution = resolution ).
+    DATA(lv_x2) = zabaputil_cl_util_label=>dots( mm         = element-x2
+                                                 resolution = resolution ).
+    DATA(lv_y2) = zabaputil_cl_util_label=>dots( mm         = element-y2
+                                                 resolution = resolution ).
+    DATA(lv_left) = nmin( val1 = lv_x1
+                          val2 = lv_x2 ).
+    DATA(lv_top) = nmin( val1 = lv_y1
+                         val2 = lv_y2 ).
+    DATA(lv_width) = abs( lv_x2 - lv_x1 ).
+    DATA(lv_height) = abs( lv_y2 - lv_y1 ).
+
+    result = |^FO{ lv_left },{ lv_top }|.
+    IF lv_height = 0.
+      " horizontal: a box as high as the line is thick
+      result = result && |^GB{ nmax( val1 = lv_width
+                                     val2 = lv_thickness ) },{ lv_thickness },{ lv_thickness },B,0^FS\n|.
+    ELSEIF lv_width = 0.
+      " vertical: a box as wide as the line is thick
+      result = result && |^GB{ lv_thickness },{ nmax( val1 = lv_height
+                                                      val2 = lv_thickness ) },{ lv_thickness },B,0^FS\n|.
+    ELSE.
+      " a diagonal: right-leaning (/) when one point is right of and above
+      " the other, else left-leaning; its box 3 dots at least
+      IF ( lv_x2 > lv_x1 AND lv_y2 < lv_y1 ) OR ( lv_x2 < lv_x1 AND lv_y2 > lv_y1 ).
+        lv_orientation = `R`.
+      ELSE.
+        lv_orientation = `L`.
+      ENDIF.
+      result = result && |^GD{ nmax( val1 = lv_width
+                                     val2 = 3 ) },{ nmax( val1 = lv_height
+                                                          val2 = 3 ) },{ lv_thickness },B,{ lv_orientation }^FS\n|.
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD barcode.
+
+    DATA(lv_module) = zabaputil_cl_util_label=>dots( mm         = element-module
+                                                     resolution = resolution ).
+    DATA(lv_height) = zabaputil_cl_util_label=>dots( mm         = element-height
+                                                     resolution = resolution ).
+
+    result = origin( x          = element-x
+                     y          = element-y
+                     resolution = resolution ).
+
+    CASE element-barcode.
+      WHEN zabaputil_cl_util_label=>cs_barcode-code128 OR zabaputil_cl_util_label=>cs_barcode-gs1_128.
+        " the module width, then Code 128: orientation, height, no
+        " interpretation line (neither below nor above), no UCC check
+        " digit, no mode - the code sets are given in the data
+        result = result && |^BY{ lv_module }| &&
+                 |^BC{ element-orientation },{ lv_height },N,N,N,N| &&
+                 field_data( code128_data( element-text ) ) && |\n|.
+      WHEN zabaputil_cl_util_label=>cs_barcode-ean13.
+        " the module width, then EAN-13: orientation, height, no
+        " interpretation line; the printer takes the 12 digits and adds
+        " the check digit itself
+        result = result && |^BY{ lv_module }| &&
+                 |^BE{ element-orientation },{ lv_height },N,N| &&
+                 |^FD{ substring( val = element-text
+                                  len = 12 ) }^FS\n|.
+      WHEN zabaputil_cl_util_label=>cs_barcode-qr.
+        " QR: upright, model 2, the module as magnification; the data
+        " with its error correction, input by hand, in byte mode with its
+        " length in bytes of UTF-8 - the mode and the version the copy takes
+        DATA lv_bytes TYPE n LENGTH 4.
+        lv_bytes = xstrlen( zabaputil_cl_util_label_ctx=>conv_get_xstring_by_string( element-text ) ).
+        result = result && |^BQN,2,{ lv_module }| &&
+                 field_data( |{ element-ecc }M,B{ lv_bytes }{ element-text }| ) && |\n|.
+      WHEN zabaputil_cl_util_label=>cs_barcode-datamatrix.
+        " Data Matrix: orientation, the module, ECC 200, as many rows and
+        " columns as the copy's symbol has, no format, the underscore as
+        " escape character - an underscore of the data is written twice
+        DATA(lv_size) = lines( zabaputil_cl_util_label_bcode=>datamatrix( element-text ) ).
+        result = result && |^BX{ element-orientation },{ lv_module },200,{ lv_size },{ lv_size },,_| &&
+                 field_data( replace( val  = element-text
+                                      sub  = `_`
+                                      with = `__`
+                                      occ  = 0 ) ) && |\n|.
+    ENDCASE.
+
+  ENDMETHOD.
+
+  METHOD code128_data.
+
+    DATA lv_set   TYPE string.
+    DATA lv_index TYPE i.
+    DATA lv_first TYPE i.
+    DATA lv_run   TYPE i.
+
+    DATA(lt_symbol) = symbols( |{ val }| ).
+    DATA(lv_count) = lines( lt_symbol ).
+
+    " the start: C when the data begins with four digits - behind an FNC1,
+    " where GS1 data begins - or is two digits alone
+    lv_first = 1.
+    IF lv_count > 0 AND lt_symbol[ 1 ] = c_fnc1.
+      lv_first = 2.
+    ENDIF.
+    lv_run = digits( symbols = lt_symbol
+                     from    = lv_first ).
+    IF lv_run >= 4 OR ( lv_run = 2 AND lv_count = lv_first + 1 ).
+      lv_set = `C`.
+      result = `>;`.
+    ELSE.
+      lv_set = `B`.
+      result = `>:`.
+    ENDIF.
+
+    lv_index = 1.
+    WHILE lv_index <= lv_count.
+      DATA(lv_symbol) = lt_symbol[ lv_index ].
+
+      IF lv_symbol = c_fnc1.
+        result = result && `>8`.
+        lv_index = lv_index + 1.
+        CONTINUE.
+      ENDIF.
+
+      lv_run = digits( symbols = lt_symbol
+                       from    = lv_index ).
+
+      IF lv_set = `C`.
+        IF lv_run >= 2.
+          result = result && lv_symbol && lt_symbol[ lv_index + 1 ].
+          lv_index = lv_index + 2.
+          CONTINUE.
+        ENDIF.
+        lv_set = `B`.
+        result = result && `>6`.
+        CONTINUE.
+      ENDIF.
+
+      " in B: a run of six digits, or of four that ends the data, is worth
+      " the change to C - an odd one after its first digit
+      IF lv_run >= 6 OR ( lv_run >= 4 AND lv_index + lv_run - 1 = lv_count ).
+        IF lv_run MOD 2 = 1.
+          result = result && lv_symbol.
+          lv_index = lv_index + 1.
+        ENDIF.
+        lv_set = `C`.
+        result = result && `>5`.
+        CONTINUE.
+      ENDIF.
+
+      " > introduces an invocation code: >< is the character itself
+      IF lv_symbol = `>`.
+        result = result && `><`.
+      ELSE.
+        result = result && lv_symbol.
+      ENDIF.
+      lv_index = lv_index + 1.
+    ENDWHILE.
+
+  ENDMETHOD.
+
+  METHOD symbols.
+
+    DATA lt_gs1   TYPE zabaputil_cl_util_label_ctx=>ty_t_gs1.
+    DATA ls_gs1   TYPE zabaputil_cl_util_label_ctx=>ty_s_gs1.
+    DATA lv_rest  TYPE string.
+    DATA lv_close TYPE i.
+    DATA lv_next  TYPE i.
+
+    IF strlen( val ) = 0 OR val(1) <> `(`.
+      " a blank is a character of its own: substring( ) keeps it
+      DO strlen( val ) TIMES.
+        INSERT substring( val = val
+                          off = sy-index - 1
+                          len = 1 ) INTO TABLE result.
+      ENDDO.
+      RETURN.
+    ENDIF.
+
+    " (ai)value(ai)value ... as the pairs of the GS1 element string
+    lv_rest = val.
+    WHILE lv_rest IS NOT INITIAL.
+      lv_close = find( val = lv_rest
+                       sub = `)` ).
+      IF lv_rest(1) <> `(` OR lv_close < 2.
+        RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+          EXPORTING
+            val = |Label: { val } is no GS1 data - (AI)value(AI)value|.
+      ENDIF.
+      CLEAR ls_gs1.
+      ls_gs1-ai = substring( val = lv_rest
+                             off = 1
+                             len = lv_close - 1 ).
+      lv_rest = substring( val = lv_rest
+                           off = lv_close + 1 ).
+      lv_next = find( val = lv_rest
+                      sub = `(` ).
+      IF lv_next < 0.
+        ls_gs1-value = lv_rest.
+        CLEAR lv_rest.
+      ELSE.
+        ls_gs1-value = substring( val = lv_rest
+                                  len = lv_next ).
+        lv_rest = substring( val = lv_rest
+                             off = lv_next ).
+      ENDIF.
+      INSERT ls_gs1 INTO TABLE lt_gs1.
+    ENDWHILE.
+
+    " the element string with a group separator behind every value of a
+    " variable length that is followed by another: there the symbol has FNC1
+    DATA(lv_separator) = zabaputil_cl_util_label_ctx=>conv_get_string_by_xstring( CONV xstring( `1D` ) ).
+    DATA(lv_data) = zabaputil_cl_util_label_ctx=>barcode_gs1_build( t_gs1       = lt_gs1
+                                                                    separator   = lv_separator
+                                                                    check_digit = abap_true ).
+    INSERT c_fnc1 INTO TABLE result.
+    SPLIT lv_data AT lv_separator INTO TABLE DATA(lt_field).
+    LOOP AT lt_field INTO DATA(lv_field).
+      IF sy-tabix > 1.
+        INSERT c_fnc1 INTO TABLE result.
+      ENDIF.
+      INSERT LINES OF symbols( lv_field ) INTO TABLE result.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD digits.
+
+    DATA lv_index TYPE i.
+
+    lv_index = from.
+    WHILE lv_index <= lines( symbols ).
+      DATA(lv_symbol) = symbols[ lv_index ].
+      IF strlen( lv_symbol ) <> 1 OR lv_symbol CN `0123456789`.
+        EXIT.
+      ENDIF.
+      result = result + 1.
+      lv_index = lv_index + 1.
+    ENDWHILE.
+
+  ENDMETHOD.
+
+  METHOD origin.
+
+    result = |^FO{ zabaputil_cl_util_label=>dots( mm         = x
+                                                  resolution = resolution ) },| &&
+             |{ zabaputil_cl_util_label=>dots( mm         = y
+                                               resolution = resolution ) }|.
+
+  ENDMETHOD.
+
+  METHOD field_data.
+
+    " the indicator first, so that the values written for the others are
+    " not escaped again
+    result = replace( val  = val
+                      sub  = `\`
+                      with = `\5C`
+                      occ  = 0 ).
+    result = replace( val  = result
+                      sub  = `^`
+                      with = `\5E`
+                      occ  = 0 ).
+    result = replace( val  = result
+                      sub  = `~`
+                      with = `\7E`
+                      occ  = 0 ).
+    IF result = val.
+      result = |^FD{ result }^FS|.
+    ELSE.
+      result = |^FH\\^FD{ result }^FS|.
+    ENDIF.
+
+  ENDMETHOD.
+
+ENDCLASS.

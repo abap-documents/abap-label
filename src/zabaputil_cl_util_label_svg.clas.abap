@@ -1,0 +1,413 @@
+CLASS zabaputil_cl_util_label_svg DEFINITION
+  PUBLIC
+  FINAL
+  CREATE PUBLIC.
+
+  PUBLIC SECTION.
+
+    " The label as SVG, to look at in a browser without a printer: the
+    " size of the label in millimetres, the coordinates in dots of the
+    " printer, a white background and every element in black - computed
+    " from the same dots as the program for the printer.
+
+    "! The label as SVG
+    "! @parameter label | the model, as zabaputil_cl_util_label=>get( ) returns it
+    CLASS-METHODS svg
+      IMPORTING
+        label         TYPE zabaputil_cl_util_label=>ty_s_label
+      RETURNING
+        VALUE(result) TYPE string.
+
+  PROTECTED SECTION.
+  PRIVATE SECTION.
+
+    TYPES ty_number TYPE p LENGTH 16 DECIMALS 4.
+
+    "! The fonts of the browser for the scalable font of the printer: a
+    "! condensed sans-serif, bold
+    CONSTANTS c_font TYPE string VALUE `Arial Narrow, Liberation Sans Narrow, DejaVu Sans Condensed, sans-serif`.
+
+    "! Where the baseline of a text lies, from the top of its field, in
+    "! parts of the height of the characters
+    CONSTANTS c_baseline TYPE ty_number VALUE '0.8'.
+
+    CLASS-METHODS text
+      IMPORTING
+        element       TYPE zabaputil_cl_util_label=>ty_s_element
+        resolution    TYPE i
+      RETURNING
+        VALUE(result) TYPE string.
+
+    "! A number as SVG writes it: no trailing zeros, no dot without decimals
+    CLASS-METHODS num
+      IMPORTING
+        val           TYPE ty_number
+      RETURNING
+        VALUE(result) TYPE string.
+
+    CLASS-METHODS barcode
+      IMPORTING
+        element       TYPE zabaputil_cl_util_label=>ty_s_element
+        resolution    TYPE i
+      RETURNING
+        VALUE(result) TYPE string.
+
+    "! The dark modules of a row as a path: a rectangle per run of them
+    "! @parameter row    | the modules, 1 dark
+    "! @parameter y      | the top of the row, in dots
+    "! @parameter module | the width of a module, in dots
+    "! @parameter height | the height of the row, in dots
+    CLASS-METHODS runs
+      IMPORTING
+        !row          TYPE string
+        y             TYPE i
+        module        TYPE i
+        height        TYPE i
+      RETURNING
+        VALUE(result) TYPE string.
+
+    "! The transformation that turns a field of a width and a height about
+    "! its top left corner and puts it there
+    CLASS-METHODS turn
+      IMPORTING
+        x             TYPE i
+        y             TYPE i
+        width         TYPE i
+        height        TYPE i
+        orientation   TYPE string
+      RETURNING
+        VALUE(result) TYPE string.
+
+    CLASS-METHODS box
+      IMPORTING
+        element       TYPE zabaputil_cl_util_label=>ty_s_element
+        resolution    TYPE i
+      RETURNING
+        VALUE(result) TYPE string.
+
+    CLASS-METHODS line
+      IMPORTING
+        element       TYPE zabaputil_cl_util_label=>ty_s_element
+        resolution    TYPE i
+      RETURNING
+        VALUE(result) TYPE string.
+
+    "! A filled rectangle in dots
+    CLASS-METHODS rect
+      IMPORTING
+        x             TYPE i
+        y             TYPE i
+        w             TYPE i
+        h             TYPE i
+      RETURNING
+        VALUE(result) TYPE string.
+
+ENDCLASS.
+
+
+
+CLASS zabaputil_cl_util_label_svg IMPLEMENTATION.
+
+  METHOD svg.
+
+    DATA(lv_width) = zabaputil_cl_util_label=>dots( mm         = label-width
+                                                    resolution = label-resolution ).
+    DATA(lv_height) = zabaputil_cl_util_label=>dots( mm         = label-height
+                                                     resolution = label-resolution ).
+
+    " the size in millimetres, the coordinates in dots
+    result = |<svg xmlns="http://www.w3.org/2000/svg" width="{ num( CONV #( label-width ) ) }mm" | &&
+             |height="{ num( CONV #( label-height ) ) }mm" viewBox="0 0 { lv_width } { lv_height }">\n| &&
+             |<rect width="{ lv_width }" height="{ lv_height }" fill="#fff"/>\n|.
+
+    LOOP AT label-t_element INTO DATA(ls_element).
+      CASE ls_element-kind.
+        WHEN zabaputil_cl_util_label=>cs_kind-text.
+          result = result && text( element    = ls_element
+                                   resolution = label-resolution ).
+        WHEN zabaputil_cl_util_label=>cs_kind-box.
+          result = result && box( element    = ls_element
+                                  resolution = label-resolution ).
+        WHEN zabaputil_cl_util_label=>cs_kind-line.
+          result = result && line( element    = ls_element
+                                   resolution = label-resolution ).
+        WHEN zabaputil_cl_util_label=>cs_kind-barcode.
+          result = result && barcode( element    = ls_element
+                                      resolution = label-resolution ).
+      ENDCASE.
+    ENDLOOP.
+
+    result = |{ result }</svg>\n|.
+
+  ENDMETHOD.
+
+  METHOD text.
+
+    DATA lv_transform TYPE string.
+    DATA lv_anchor    TYPE string.
+    DATA lv_scale     TYPE ty_number.
+
+    DATA(lv_x) = zabaputil_cl_util_label=>dots( mm         = element-x
+                                                resolution = resolution ).
+    DATA(lv_y) = zabaputil_cl_util_label=>dots( mm         = element-y
+                                                resolution = resolution ).
+    DATA(lv_height) = zabaputil_cl_util_label=>dots( mm         = element-height
+                                                     resolution = resolution ).
+    DATA(lv_width) = zabaputil_cl_util_label=>dots( mm         = element-width
+                                                    resolution = resolution ).
+
+    " the field turned about its top left corner: the text reads from that
+    " corner on (normal, rotated) or ends at it (inverted, bottom up), so
+    " that its approximated width is not needed to place it
+    CASE element-orientation.
+      WHEN zabaputil_cl_util_label=>cs_orientation-rotated.
+        lv_transform = |translate({ lv_x + lv_height },{ lv_y }) rotate(90)|.
+      WHEN zabaputil_cl_util_label=>cs_orientation-inverted.
+        lv_transform = |translate({ lv_x },{ lv_y + lv_height }) rotate(180)|.
+        lv_anchor = ` text-anchor="end"`.
+      WHEN zabaputil_cl_util_label=>cs_orientation-bottom_up.
+        lv_transform = |translate({ lv_x },{ lv_y }) rotate(270)|.
+        lv_anchor = ` text-anchor="end"`.
+      WHEN OTHERS.
+        lv_transform = |translate({ lv_x },{ lv_y })|.
+    ENDCASE.
+    " characters narrower or wider than high
+    IF lv_width <> lv_height.
+      lv_scale = lv_width / lv_height.
+      lv_transform = |{ lv_transform } scale({ num( lv_scale ) },1)|.
+    ENDIF.
+
+    result = |<text transform="{ lv_transform }" y="{ num( lv_height * c_baseline ) }"{ lv_anchor } | &&
+             |font-family="{ c_font }" font-weight="bold" font-size="{ lv_height }" xml:space="preserve">| &&
+             |{ zabaputil_cl_util_label_ctx=>c_escape_xml( element-text ) }</text>\n|.
+
+  ENDMETHOD.
+
+  METHOD barcode.
+
+    DATA lt_row   TYPE string_table.
+    DATA lv_width TYPE i.
+    DATA lv_path  TYPE string.
+
+    DATA(lv_x) = zabaputil_cl_util_label=>dots( mm         = element-x
+                                                resolution = resolution ).
+    DATA(lv_y) = zabaputil_cl_util_label=>dots( mm         = element-y
+                                                resolution = resolution ).
+    DATA(lv_module) = zabaputil_cl_util_label=>dots( mm         = element-module
+                                                     resolution = resolution ).
+    DATA(lv_height) = zabaputil_cl_util_label=>dots( mm         = element-height
+                                                     resolution = resolution ).
+
+    " the modules of the copy - the symbol the printer prints has as many
+    CASE element-barcode.
+      WHEN zabaputil_cl_util_label=>cs_barcode-code128 OR zabaputil_cl_util_label=>cs_barcode-gs1_128.
+        INSERT zabaputil_cl_util_label_bcode=>code128( element-text ) INTO TABLE lt_row.
+      WHEN zabaputil_cl_util_label=>cs_barcode-ean13.
+        INSERT zabaputil_cl_util_label_bcode=>ean13( element-text ) INTO TABLE lt_row.
+      WHEN zabaputil_cl_util_label=>cs_barcode-qr.
+        lt_row = zabaputil_cl_util_label_bcode=>qr( val = element-text
+                                                    ecc = element-ecc ).
+      WHEN zabaputil_cl_util_label=>cs_barcode-datamatrix.
+        lt_row = zabaputil_cl_util_label_bcode=>datamatrix( element-text ).
+    ENDCASE.
+    IF lt_row IS INITIAL.
+      RETURN.
+    ENDIF.
+
+    lv_width = strlen( lt_row[ 1 ] ) * lv_module.
+    IF lines( lt_row ) = 1.
+      " a linear code: bars as high as the field
+      lv_path = runs( row    = lt_row[ 1 ]
+                      y      = 0
+                      module = lv_module
+                      height = lv_height ).
+    ELSE.
+      " a matrix code: square modules, row by row
+      lv_height = lines( lt_row ) * lv_module.
+      LOOP AT lt_row INTO DATA(lv_row).
+        lv_path = lv_path && runs( row    = lv_row
+                                   y      = ( sy-tabix - 1 ) * lv_module
+                                   module = lv_module
+                                   height = lv_module ).
+      ENDLOOP.
+    ENDIF.
+
+    result = |<path transform="{ turn( x           = lv_x
+                                       y           = lv_y
+                                       width       = lv_width
+                                       height      = lv_height
+                                       orientation = element-orientation ) }" d="{ lv_path }" fill="#000"/>\n|.
+
+  ENDMETHOD.
+
+  METHOD runs.
+
+    DATA lv_start TYPE i.
+
+    lv_start = -1.
+    DO strlen( row ) + 1 TIMES.
+      DATA(lv_offset) = sy-index - 1.
+      IF lv_offset < strlen( row ) AND substring( val = row
+                                                  off = lv_offset
+                                                  len = 1 ) = `1`.
+        IF lv_start < 0.
+          lv_start = lv_offset.
+        ENDIF.
+      ELSEIF lv_start >= 0.
+        result = |{ result }M{ lv_start * module } { y }h{ ( lv_offset - lv_start ) * module }| &&
+                 |v{ height }h-{ ( lv_offset - lv_start ) * module }z|.
+        lv_start = -1.
+      ENDIF.
+    ENDDO.
+
+  ENDMETHOD.
+
+  METHOD turn.
+
+    " the field lies at 0,0 to width,height; turned, its top left corner is
+    " moved to x,y again
+    CASE orientation.
+      WHEN zabaputil_cl_util_label=>cs_orientation-rotated.
+        result = |translate({ x + height },{ y }) rotate(90)|.
+      WHEN zabaputil_cl_util_label=>cs_orientation-inverted.
+        result = |translate({ x + width },{ y + height }) rotate(180)|.
+      WHEN zabaputil_cl_util_label=>cs_orientation-bottom_up.
+        result = |translate({ x },{ y + width }) rotate(270)|.
+      WHEN OTHERS.
+        result = |translate({ x },{ y })|.
+    ENDCASE.
+
+  ENDMETHOD.
+
+  METHOD box.
+
+    DATA lv_radius TYPE ty_number.
+    DATA lv_half   TYPE ty_number.
+    DATA lv_rx     TYPE string.
+
+    " the dots of the printer: width and height not less than the
+    " thickness, the thickness one dot at least
+    DATA(lv_x) = zabaputil_cl_util_label=>dots( mm         = element-x
+                                                resolution = resolution ).
+    DATA(lv_y) = zabaputil_cl_util_label=>dots( mm         = element-y
+                                                resolution = resolution ).
+    DATA(lv_thickness) = nmax( val1 = 1
+                               val2 = zabaputil_cl_util_label=>dots( mm         = element-thickness
+                                                                     resolution = resolution ) ).
+    DATA(lv_width) = nmax( val1 = lv_thickness
+                           val2 = zabaputil_cl_util_label=>dots( mm         = element-width
+                                                                 resolution = resolution ) ).
+    DATA(lv_height) = nmax( val1 = lv_thickness
+                            val2 = zabaputil_cl_util_label=>dots( mm         = element-height
+                                                                  resolution = resolution ) ).
+    DATA(lv_shorter) = nmin( val1 = lv_width
+                             val2 = lv_height ).
+
+    " the radius of the corners: rounding / 8 times half the shorter side
+    lv_radius = element-rounding * lv_shorter / 16.
+
+    IF 2 * lv_thickness >= lv_shorter.
+      " filled
+      IF lv_radius > 0.
+        lv_rx = | rx="{ num( lv_radius ) }"|.
+      ENDIF.
+      result = |<rect x="{ lv_x }" y="{ lv_y }" width="{ lv_width }" height="{ lv_height }"{ lv_rx } fill="#000"/>\n|.
+      RETURN.
+    ENDIF.
+
+    " a frame: the stroke runs along the middle of the thickness
+    lv_half = lv_thickness / 2.
+    IF lv_radius > lv_half.
+      lv_rx = | rx="{ num( lv_radius - lv_half ) }"|.
+    ENDIF.
+    result = |<rect x="{ num( lv_x + lv_half ) }" y="{ num( lv_y + lv_half ) }" | &&
+             |width="{ lv_width - lv_thickness }" height="{ lv_height - lv_thickness }"{ lv_rx } | &&
+             |fill="none" stroke="#000" stroke-width="{ lv_thickness }"/>\n|.
+
+  ENDMETHOD.
+
+  METHOD line.
+
+    DATA(lv_thickness) = nmax( val1 = 1
+                               val2 = zabaputil_cl_util_label=>dots( mm         = element-thickness
+                                                                     resolution = resolution ) ).
+    DATA(lv_x1) = zabaputil_cl_util_label=>dots( mm         = element-x
+                                                 resolution = resolution ).
+    DATA(lv_y1) = zabaputil_cl_util_label=>dots( mm         = element-y
+                                                 resolution = resolution ).
+    DATA(lv_x2) = zabaputil_cl_util_label=>dots( mm         = element-x2
+                                                 resolution = resolution ).
+    DATA(lv_y2) = zabaputil_cl_util_label=>dots( mm         = element-y2
+                                                 resolution = resolution ).
+    DATA(lv_left) = nmin( val1 = lv_x1
+                          val2 = lv_x2 ).
+    DATA(lv_top) = nmin( val1 = lv_y1
+                         val2 = lv_y2 ).
+    DATA(lv_width) = abs( lv_x2 - lv_x1 ).
+    DATA(lv_height) = abs( lv_y2 - lv_y1 ).
+
+    IF lv_height = 0.
+      " horizontal: below the points, as high as the line is thick
+      result = rect( x = lv_left
+                     y = lv_top
+                     w = nmax( val1 = lv_width
+                               val2 = lv_thickness )
+                     h = lv_thickness ).
+      RETURN.
+    ELSEIF lv_width = 0.
+      " vertical: right of the points, as wide as the line is thick
+      result = rect( x = lv_left
+                     y = lv_top
+                     w = lv_thickness
+                     h = nmax( val1 = lv_height
+                               val2 = lv_thickness ) ).
+      RETURN.
+    ENDIF.
+
+    " a diagonal in its box of 3 dots at least: a band as wide as the line
+    " is thick, from one corner to the opposite one
+    lv_width = nmax( val1 = lv_width
+                     val2 = 3 ).
+    lv_height = nmax( val1 = lv_height
+                      val2 = 3 ).
+    DATA(lv_right) = lv_left + lv_width.
+    DATA(lv_bottom) = lv_top + lv_height.
+    IF ( lv_x2 > lv_x1 AND lv_y2 < lv_y1 ) OR ( lv_x2 < lv_x1 AND lv_y2 > lv_y1 ).
+      " right-leaning: from the bottom left to the top right
+      result = |<path d="M{ lv_left } { lv_bottom }H{ lv_left + lv_thickness }L{ lv_right } { lv_top }| &&
+               |H{ lv_right - lv_thickness }Z" fill="#000"/>\n|.
+    ELSE.
+      " left-leaning: from the top left to the bottom right
+      result = |<path d="M{ lv_left } { lv_top }H{ lv_left + lv_thickness }L{ lv_right } { lv_bottom }| &&
+               |H{ lv_right - lv_thickness }Z" fill="#000"/>\n|.
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD rect.
+
+    result = |<rect x="{ x }" y="{ y }" width="{ w }" height="{ h }" fill="#000"/>\n|.
+
+  ENDMETHOD.
+
+  METHOD num.
+
+    result = |{ val }|.
+    IF result CA `.`.
+      WHILE substring( val = result
+                       off = strlen( result ) - 1
+                       len = 1 ) = `0`.
+        result = substring( val = result
+                            len = strlen( result ) - 1 ).
+      ENDWHILE.
+      IF substring( val = result
+                    off = strlen( result ) - 1
+                    len = 1 ) = `.`.
+        result = substring( val = result
+                            len = strlen( result ) - 1 ).
+      ENDIF.
+    ENDIF.
+
+  ENDMETHOD.
+
+ENDCLASS.

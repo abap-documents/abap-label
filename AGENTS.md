@@ -1,0 +1,293 @@
+# AGENTS.md
+
+Single source of truth for whoever changes this repository: labels for label printers in plain
+ABAP - built in millimetres from text, barcodes, boxes, lines and images, rendered in the
+language of the printer and previewed as SVG, without an add-on, a cloud service or
+middleware. [README.md](README.md) says what the result is, [TODO.md](TODO.md) lists the tasks
+it is built by, in their order. Everything is in English: code, comments, commit messages,
+documentation.
+
+## The classes
+
+| Object | Name | Contents |
+| --- | --- | --- |
+| Facade | `zabaputil_cl_util_label` | `create( )`, the elements, `render( )`, `preview( )`, the types of the model |
+| Render | `zabaputil_cl_util_label_render` | The model in the printer language |
+| Barcodes | `zabaputil_cl_util_label_bcode` | Copy of the barcode class of abap-pdf: the modules of the symbols |
+| Preview | `zabaputil_cl_util_label_svg` | The model as SVG |
+| Context | `zabaputil_cl_util_label_ctx` | Copy of the context class of abap-util/technical-api |
+| Exception | `zabaputil_cx_util_label_error` | Copy of the exception of abap-util/technical-api |
+
+The classes of the later phases (image, template, reader, further languages, sample) are named
+in TODO.md. The names are fixed there; do not invent others. A class name has at most 30
+characters, a table name at most 16. The prefix can be swapped as a whole (`npm run rename`
+checks that every class still lints after the swap `zabaputil_<type>_util_` ->
+`znamespace_<type>_`).
+
+## The printer language
+
+The first printer language is the one README names. **No name in code - repository, package,
+class, method, constant, variable - names the language or its maker**: the code says "the
+printer language". README names both once, as a fact, with the note that they are trademarks
+of their owner and that this project is not affiliated with it.
+
+The commands and their parameters are facts and are taken from the public programming guide
+of the language (the manufacturer's programming guide, volume one, and its online edition at
+docs.zebra.com). **No text of the guide is copied** into code or documentation; comments
+describe a command in this repository's own words. Every command the classes write is listed
+under "Where the commands come from" with the part of the guide it was checked against.
+
+## What it needs: the context class
+
+The classes reach the system only through a context class and raise one exception - both are
+technical-api's, and this repository carries copies:
+
+| Here | Master in technical-api |
+| --- | --- |
+| `zabaputil_cl_util_label_ctx` - trimmed to what the classes here name | `zabaputil_cl_util_util_context` |
+| `zabaputil_cx_util_label_error` | `zabaputil_cx_util_util_error` |
+
+- **The copies are never edited here.** A fix or a method the classes need is made in
+  technical-api (with its test there) and taken over with
+  `node .github/scripts/vendor-context.mjs <technical-api checkout>`: it keeps the members the
+  classes here and their tests name (`zabaputil_cl_util_label_ctx=>name`), the
+  `class_constructor` and everything those name in turn, under the names of this repository.
+  Then move `commit` in `.github/abap-util.json` to the technical-api commit they were taken
+  from.
+- Before writing a system call, look it up in technical-api's `API.md` (UTF-8, XML escaping,
+  numbers, GS1 are there). Run the script again whenever a class here names a new member of
+  the context class - the copy holds only what is named.
+- The workflow `sync` checks the copies against that commit with technical-api's
+  `sync-check` (a change made only here fails) and reports what its `main` has more.
+- Nothing else is a dependency: abapGit installs this repository alone.
+
+### Needed in technical-api
+
+What the classes here need and the context class lacks. Until it is added there (with its
+test) and taken over, it lives in ONE class of this repository, `zabaputil_cl_util_label_sys`,
+one small method per missing call - no system call anywhere else. Each entry names the
+signature it should get in technical-api.
+
+- (none yet)
+
+## The barcode copy
+
+`zabaputil_cl_util_label_bcode` is a renamed copy of `zabaputil_cl_util_pdf_barcode` of
+[abap-pdf](https://github.com/abap-util/abap-pdf), taken at commit `41e59886`, with its unit
+tests. `modules( type val )` returns the matrix of a symbol independent of PDF: one row for
+Code 128 and EAN-13, the rows of a QR code or a Data Matrix; `1` is a dark module.
+
+- **Trimmed**: `draw( )` and `draw_symbol( )` (and their two tests) went - they draw on a PDF
+  page. The messages begin with `Barcode:` instead of `PDF:`. Nothing else was changed; a fix
+  is made in abap-pdf and taken over again, with the commit moved here.
+- Its exception and context are the copies of this repository
+  (`zabaputil_cx_util_label_error`, `zabaputil_cl_util_label_ctx`) - the same masters of
+  technical-api.
+- The tables it holds (the Code 128 patterns, the QR block structure) come from python-barcode
+  and segno; their notices are in `LICENSES-THIRD-PARTY.txt`.
+
+## The work of others
+
+`LICENSES-THIRD-PARTY.txt` lists what of the work of others is **in** this repository, with
+its notice and its licence. **Whoever takes something over adds it there in the same change.**
+What the output is only checked with in a workflow (the SVG renderer, the XML parser) is no
+part of the repository and is not listed there.
+
+- **Copies from siblings** (technical-api, abap-pdf) are renamed copies, never install
+  dependencies.
+- **The programming guide** of the printer language: facts only, no text (see above).
+- **No external rendering service** is called - not from a workflow, not from a test.
+
+## Build & Validation
+
+```bash
+npm ci
+npm run lint                  # Standard ABAP (v750)
+npm run lint:cloud            # ABAP Cloud
+npm run rename                # the prefix swap: zabaputil_<type>_util_ -> znamespace_<type>_, 0 issues
+npm run auto_transpile        # ABAP -> JS
+npm run unit                  # the unit tests in Node.js
+npm test                      # all of the above
+npm run downport              # rewrites src/ to 7.02 syntax - never commit the result
+```
+
+`npm run downport` rewrites `src/` in place: run it on a copy, or restore `src/` with git
+afterwards.
+
+CI on every pull request and push to `main`: the lints for Standard ABAP and ABAP Cloud
+(`ABAP_STANDARD`, `ABAP_CLOUD`), the rename check (`test_rename`), the transpiled unit tests
+twice (`test_unit`: as `main` ships and after the downport, linted at v702) and `sync`.
+`auto_downport` pushes the downport to the branch `702` on every push to `main`, `ABAP_702`
+lints it. Every action is pinned to a commit sha with the tag as a comment.
+
+**The samples.** `ltcl_samples=>samples( )`, a local test class of `zabaputil_cl_util_label`,
+holds the sample labels: the example of README, texts, graphics, the five barcodes, barcodes
+turned, a small label at 24 dots per millimetre. The unit tests check every one; a new sample
+is added there, and nowhere else. `node .github/scripts/label-preview.mjs <folder>` (after
+`npm run auto_transpile`) writes each as `<name>.svg` (the preview) and `<name>.txt` (the
+program for the printer), with `samples.json`.
+
+**The preview in a workflow.** `label_preview` (pull request and push to `main`) writes the
+samples and hands the folder to `.github/preview/svg-check.mjs`: every SVG is parsed by saxes
+6.0.0 (a strict XML parser) and drawn by resvg (`@resvg/resvg-js` 2.6.2) into a PNG of one
+pixel per dot of the printer. Both are pinned with their integrity in
+`.github/preview/package-lock.json` - a tool of the workflow, not a dependency of the classes -
+and run inside the workflow; no rendering service is called. Any error fails the run. Every
+run first gives the check a broken SVG of its own and fails unless it is rejected. The files
+and the pictures are the artifact `label-preview`. To move a tool: change its version in
+`.github/preview/package.json`, run `npm install --package-lock-only` there, and say so in the
+change.
+
+What runs without an SAP system proves that the code parses, lints and runs under the
+transpiler - not that a system activates it, and not that a printer prints the label as the
+preview shows it. Say which checks ran; never claim a system test or a printed label.
+
+## Rules
+
+1. **Releases**: `main` is Standard ABAP from 7.50 on and ABAP Cloud; the branch `702` is
+   generated - never commit to it, never commit downported source to `main`.
+2. **No statement that only one of the two language versions knows. Never `RETURNING`
+   together with `EXPORTING` or `CHANGING`** in one method (`mix_returning`): it does not
+   compile before 7.40.
+3. **No SAP API in the classes** - everything system-specific goes through
+   `zabaputil_cl_util_label_ctx`; a method it lacks goes into `zabaputil_cl_util_label_sys`
+   and under "Needed in technical-api".
+4. **No install dependency** - abapGit installs this repository alone; what is taken over is a
+   renamed copy with its notice in `LICENSES-THIRD-PARTY.txt` in the same change.
+5. **The printer language comes from its public guide** - facts, no text; see "The printer
+   language".
+6. **Trademarks** - no name in code names the language or its maker.
+7. **No external rendering service.**
+8. String literals use backticks; `xsdbool( )`; `NEW #( )`.
+9. Every public method has ABAP Doc and a unit test; the tests compare the exact output.
+10. **One task, one change**, in the order of TODO.md, the task ticked in the same change.
+    Where a task leaves a choice open, take the simplest that meets its "Done when" and write
+    the decision under "Decisions".
+11. Do not widen the scope: what README lists under "Not in scope" stays out.
+12. No file, comment or commit names who wrote it or how; sample data is made up
+    (`ACME GmbH`, `Example AG`).
+
+## Decisions
+
+Choices TODO.md left open, and what was taken.
+
+- **The name of the context copy (0.3)**: `zabaputil_cl_util_label_ctx`. The name the plan
+  first had, `zabaputil_cl_util_label_context`, has 31 characters - one more than a class name
+  may have.
+- **The model (1.1)**: one structure `ty_s_label` with a table of elements `ty_s_element`;
+  one element type for every kind, with the fields its kind uses (a box has no text, a text no
+  rounding). Lengths are `ty_mm`, packed with 2 decimals - a hundredth of a millimetre is finer
+  than a dot of any printer. `dots( )` multiplies and assigns to an integer, which rounds half
+  away from zero; with 2 decimals and 8, 12 or 24 dots per millimetre a half dot never occurs.
+  The facade is `CREATE PRIVATE`: a label is made by `create( )`. The output ends every
+  command group with a line feed (`\n`); the printer ignores line feeds between commands.
+- **Text (1.2)**: the characters the printer language reserves - `^` and `~`, which start a
+  command, and `\`, chosen as the hexadecimal indicator - are written as `\5E`, `\7E`, `\5C`
+  behind `^FH\`; a field without them gets no `^FH`. `\` rather than the default `_`, so that
+  an underscore - frequent in data - stays as it is. Every other character is written as it
+  is, in UTF-8 (`^CI28`). The width of the characters defaults to their height and is always
+  written. The facade checks what it can when an element is added - the position (not left of
+  or above the label), the orientation, the 10 dots of the scalable font - so that `render( )`
+  never raises for a label the facade built.
+- **Box and line (1.3)**: a box without a thickness gets one dot; width and height are raised
+  to the thickness, as the guide asks. No parameter "filled": a thickness of half the shorter
+  side fills the box, as on the printer. Lines are computed in dots: both points are converted,
+  then a horizontal line (the same row of dots) is a box as high as the line is thick, lying
+  below the points; a vertical one a box as wide, right of them; any other a diagonal line in
+  the box of both points, its width and height raised to 3 dots. Right-leaning when one point
+  is right of and above the other.
+- **Code 128 and GS1-128 (1.5)**: mode N with the code sets given in the data - not the
+  automatic mode of the printer, whose choice may differ from the copy's and give a symbol of
+  another width than the preview. `zabaputil_cl_util_label_render=>code128_data( )` makes the
+  copy's choice (C for four digits at the start or behind FNC1, for a run of six, for four
+  at the end; an odd run starts after its first digit) and a test checks for every case that
+  it has as many symbol characters as the copy's modules. The GS1 parsing (the pairs, the
+  element string through `barcode_gs1_build( )` of the context with the check digit) is
+  written again in the render class: the copy keeps it private, and the copy is not changed.
+  No interpretation line, no UCC check digit of the printer (`N,N,N,N`): the text below a
+  barcode is an element of its own, `gs1_text( )` gives it. Data in parentheses with the
+  type CODE128 raises - the copy would read it as GS1 data. Defaults: a module of 0.25 mm
+  (2, 3, 6 dots), bars of 10 mm. The facade checks the data with the copy when the barcode
+  is added, so that `render( )` does not raise.
+- **EAN-13 (1.6)**: the data is condensed and checked by the copy's `ean13( )` (12 digits,
+  or 13 with the right check digit); the model keeps what was given, the printer gets the
+  first 12 and computes the check digit. No interpretation line, as for Code 128.
+- **QR and Data Matrix (1.7)**: the printer is told what the copy computes, so that the
+  printed symbol has the size of the preview. QR: byte mode with manual input, as the copy
+  encodes (byte mode, UTF-8) - automatic input could choose a numeric or alphanumeric mode and
+  a smaller version; the length is the number of bytes of UTF-8 (open question in README: to
+  be checked on a printer). Upright only - the guide fixes the field position of `^BQ`; another
+  orientation raises. Data Matrix: ECC 200, rows and columns forced to the copy's square size;
+  the escape character is given as `_` and an underscore of the data is doubled. Characters
+  above U+007F: the copy encodes them as Latin-1 with an upper shift, the printer gets them
+  in UTF-8 (`^CI28`) - whether it encodes the same is open (to be checked on a printer). The
+  module of a matrix code defaults to 0.5 mm; 1 to 10 dots for QR (the magnification of the
+  guide), 1 dot at least for Data Matrix.
+- **The preview (2.1)**: `zabaputil_cl_util_label_svg=>svg( label )`, and `preview( )` of the
+  facade. The SVG has the size of the label in millimetres (`width="100mm"`) and a `viewBox`
+  in dots of the printer, so that every element is drawn from the same integer dots as the
+  program for the printer - computed again from the model with the same rules, not parsed
+  from the program. A white rectangle as background, everything else black. One element per
+  line. A box is a `rect` with a stroke along the middle of its thickness (inside the box, as
+  the printer draws the frame), or filled when the thickness reaches half the shorter side;
+  its radius is rounding / 8 times half the shorter side, the stroke's half a thickness less.
+  Horizontal and vertical lines are filled `rect`s, diagonals a `path` of a band as wide as the
+  thickness from corner to corner. Numbers without trailing zeros.
+- **Text in the preview (2.2)**: a `text` in a condensed sans-serif of the browser, bold
+  (`Arial Narrow, Liberation Sans Narrow, DejaVu Sans Condensed, sans-serif`), at the height of
+  the field in dots, its baseline at 0.8 of the height below the top of the field. Characters
+  whose width differs from their height are scaled by width / height. The field is turned
+  about its top left corner (`translate` and `rotate`); inverted and bottom up, the text is
+  anchored at its end, so that it lies in the field without knowing its width - no width of
+  the printer's font is approximated. The text is escaped with `c_escape_xml( )` of the
+  context, `xml:space="preserve"` keeps its blanks. README says that the widths are an
+  approximation.
+- **Barcodes in the preview (2.3)**: the modules of the copy - `code128( )` (GS1 data too),
+  `ean13( )`, `qr( )` with the error correction of the element, `datamatrix( )` - drawn in the
+  dots of the printer: one `path` per symbol, a rectangle per run of dark modules in a row; the
+  bars of a linear code as high as the field, the modules of a matrix code square. The field
+  is turned about its top left corner with its width and height known (`turn( )`). No quiet
+  zone is drawn, nor any offset the printer may add to a QR code. A test decoded every path
+  back into the copy's modules once; the unit tests compare the exact SVG.
+- **The preview in a workflow (2.4)**: the renderer is resvg through its npm package - a pinned
+  version with an integrity hash in a lockfile, no download of a binary from a release page;
+  the parser saxes, strict about well-formedness, and the root has to be an `svg` element of
+  the SVG namespace. A PNG has one pixel per dot (the width of the `viewBox`), so the picture
+  shows the dots the printer has. The default module of a QR code is capped at 10 dots - 0.5
+  mm are 12 at 24 dots per millimetre, more than the printer's magnification allows; the
+  sample at 24 dots per millimetre showed it. Out of band, once: every barcode of the drawn
+  samples (`readme`, `barcodes`, `rotated`, `small-24`) was read back with zxing-cpp and gave
+  its data.
+- **Placeholder of task 0.1**: the facade itself, with a constant `product` (a constant called
+  `name` does not transpile - it clashes with the `name` of a JavaScript class).
+
+## Where the commands come from
+
+Each command the classes write, and where in the programming guide it was checked.
+
+- **The frame** (1.1): `^XA` and `^XZ` (start and end of a format), `^CI28` (UTF-8 - the
+  online edition of the guide; the printed volume one of 2005 predates it), `^PW` (print width
+  in dots), `^LL` (label length in dots, before the first field), `^LH0,0` (label home).
+- **Text** (1.2): `^FO` (field origin, the top left corner, in dots), `^A0o,h,w` (font `0`,
+  orientation N R I B, character height and width in dots, 10 to 32000 for the scalable font),
+  `^FH` (field hexadecimal indicator, given as `\`), `^FD` ... `^FS` (field data, field
+  separator).
+- **Box and line** (1.3): `^GBw,h,t,c,r` (graphic box: width and height from the thickness
+  on, thickness from 1 dot, colour B, rounding 0 to 8 - the guide gives the radius as
+  rounding / 8 times half the shorter side), `^GDw,h,t,c,o` (graphic diagonal line: width and
+  height from 3 dots, orientation R right-leaning `/` or L left-leaning `\`).
+- **Code 128 and GS1-128** (1.5): `^BYw` (bar code field default: the module width in dots,
+  1 to 10), `^BCo,h,f,g,e,m` (Code 128: orientation, height in dots, interpretation line,
+  line above, UCC check digit, mode - written `N,N,N,N`), and the invocation codes of the
+  table of Code 128 in the guide: `>;` start in C, `>:` start in B, `>5` change to C, `>6`
+  change to B (in C), `>8` FNC1, `><` the character `>`. The guide's own example of an SSCC
+  in mode N begins `>;>8`.
+- **EAN-13** (1.6): `^BEo,h,f,g` (orientation, height in dots, interpretation line, line
+  above); the field data is the 12 digits - the guide says the printer pads or truncates to
+  12 and computes the check digit itself.
+- **QR and Data Matrix** (1.7): `^BQa,b,c` (QR: field position fixed normal, model 2,
+  magnification 1 to 10 - the module in dots) with the field data `<ecc>M,B<nnnn><data>`
+  (error correction H Q M L, manual input, byte mode with the number of data characters in
+  four digits); `^BXo,h,s,c,r,f,g` (Data Matrix: orientation, the module in dots, quality
+  200, columns and rows - even for ECC 200 -, format not used with 200, the escape character;
+  in quality 200 the escape character written twice is the character itself).
