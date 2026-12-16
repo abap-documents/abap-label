@@ -1,11 +1,7 @@
 # abap-label
 
-Labels for label printers, built purely in ABAP - text, barcodes, boxes, lines and images,
-placed in millimetres, printed in the language of the printer and previewed as SVG.
-
-> **Status: being built.** Steps 1 and 2 are there: the label with text, boxes, lines and the
-> five barcodes, `render( )` and `preview( )`. The rest of this file is the plan;
-> [TODO.md](TODO.md) is the list of tasks it is built by, in their order.
+Labels for label printers, built purely in ABAP - text, barcodes, boxes, lines, ellipses and
+images, placed in millimetres, printed in the language of the printer and previewed as SVG.
 
 ## What it is for
 
@@ -19,22 +15,16 @@ a printer of 12 dots per millimetre as on one of 6, and every position, height a
 width has to be converted. This repository builds the label from millimetres in plain ABAP:
 no add-on, no cloud service, no middleware.
 
-The first printer language is ZPL II, the language of Zebra label printers. Both names are
+The printer language is ZPL II, the language of Zebra label printers. Both names are
 trademarks of their owner; this project is not affiliated with it.
 
-## What it does
+## Installation
 
-- **Build** a label: its size in millimetres, the resolution of the printer (8, 12 or 24 dots
-  per millimetre), and its elements - text, barcode, box, line, image. Positions and sizes are
-  given in millimetres; the library computes the dots.
-- **Render** it: `render( )` returns the label in the printer language as a string. Sending
-  it to the printer - spool, socket, print service - is the caller's.
-- **Preview** it: `preview( )` returns the same label as SVG, to be shown in a browser without
-  a printer.
-- **Barcodes**: Code 128, GS1-128, EAN-13, QR and Data Matrix. The printer prints them with
-  its own barcode commands; the preview draws the same symbol from its modules.
-- **Text**: the fonts built into the printer, the scalable font `0` first; text in UTF-8.
-- **Images**: a monochrome bitmap, sent to the printer as a graphic field.
+Install the repository with [abapGit](https://abapgit.org). `main` runs on ABAP Cloud and on
+Standard ABAP from 7.50 on; for 7.02 to 7.40 install the branch `702`, which is generated from
+`main`. Nothing else is needed: the classes bring what they use of the system with them.
+
+## A label in a few lines
 
 ```abap
 DATA(lo_label) = zabaputil_cl_util_label=>create( width      = 100
@@ -63,53 +53,192 @@ DATA(lv_program) = lo_label->render( ).
 DATA(lv_svg) = lo_label->preview( ).
 ```
 
-## How it is built
+`render( )` returns the program as a string, one command per line:
 
-### One model, two outputs
+```
+^XA
+^CI28
+^PW800
+^LL400
+^LH0,0
+^FO16,16^GB768,368,4,B,0^FS
+^FO40,40^A0N,40,40^FDACME GmbH^FS
+...
+^XZ
+```
 
-The centre is the label as ABAP data: its size, its resolution and the list of its elements,
-all in millimetres. Around it:
+Sending it to the printer - spool, socket, print service - is the caller's. `preview( )`
+returns an SVG of the size of the label, to be shown in a browser.
+`zabaputil_cl_util_label_demo=>label( )` returns a complete sample label - a shipping label
+with every kind of element - to try the classes with.
 
-| Part | Does |
-| --- | --- |
-| Facade | `create( )`, one method per element, `render( )`, `preview( )`; the model |
-| Render | The model in the printer language: millimetres to dots, one field per element |
-| Preview | The model as SVG: the same dots, drawn |
-| Barcodes | The modules of every symbol, for the preview - a renamed copy of the barcode class of [abap-pdf](https://github.com/abap-util/abap-pdf) |
+## The label
 
-The printer encodes the barcodes itself; the preview draws the modules the copy computes. Both
-use the same symbol size, so that what the preview shows takes the room the printed symbol
-takes.
-
-### No SAP API in the classes
-
-What is system-specific goes through a copy of the context class of
-[abap-util/technical-api](https://github.com/abap-util/technical-api), trimmed to what is
-needed. abapGit installs this repository alone.
-
-### Releases
-
-`main` runs on ABAP Cloud and on Standard ABAP from 7.50 on; the branch `702` is generated from
+`zabaputil_cl_util_label=>create( width height resolution )`: the size in millimetres and the
+resolution of the printer - 8, 12 or 24 dots per millimetre (203, 300, 600 dpi). Every position
+and size is given in millimetres (two decimals); the library computes the dots, rounded half
+away from zero. A position is the top left corner of the element; turned elements turn about
 it.
 
-## Checked without an SAP system
+| Method | Prints |
+| --- | --- |
+| `text( x y height text [width] [orientation] [font] [reverse] )` | One line of text |
+| `text_block( x y block_width max_lines height text [width] [align] [spacing] [orientation] [font] [reverse] )` | A text wrapped by the printer into lines of a width, aligned left, centred, right or justified; a line feed starts a new line |
+| `box( x y width height [thickness] [rounding] [color] )` | A frame, filled when the thickness reaches half its shorter side; corners rounded 0 to 8 |
+| `line( x1 y1 x2 y2 [thickness] [color] )` | A horizontal, vertical or diagonal line |
+| `ellipse( x y width height [thickness] [color] )` | An ellipse, a circle when width and height are the same |
+| `barcode( type x y data [height] [module] [orientation] [ecc] [reverse] [readable] )` | A barcode, see below |
+| `image( x y rows )` | A monochrome bitmap, one character per dot: `1` black, `0` white |
+| `copies( n )` | The number of labels the printer prints of this one |
 
-- abaplint at 7.50, as ABAP Cloud and downported to 7.02; the ABAP Unit tests under the
-  transpiler. The tests compare the exact output - the program for the printer and the SVG.
-- **Every SVG the tests write is checked in a workflow**: parsed as XML, then drawn by one
-  renderer at a pinned version; the pictures are kept as an artifact of the run.
+The methods return the label, so that the next one can be called on the result. What a
+method cannot take raises `zabaputil_cx_util_label_error` when the element is added - a
+position outside of the label, a font or a barcode type that does not exist, data a barcode
+cannot hold - so that `render( )` and `preview( )` of a label do not raise. `get( )` returns
+the model: the size, the resolution and the elements as ABAP data.
 
-A green run proves that the output is what the tests expect and that the SVG is well-formed
-and can be drawn - not that a printer prints the label as the preview shows it.
+- **Orientation** (`cs_orientation`): normal, rotated by 90 degrees, inverted, read from the
+  bottom up.
+- **Colour** (`cs_color`): black or white - a white line through a black box.
+- **Reverse**: a text or a barcode printed white where it lies on black.
+
+### Text
+
+The scalable font `0` of the printer takes any height and width from 10 dots on. The bitmap
+fonts `A` to `H` (`cs_font`; `E` is OCR-B, `H` OCR-A) print whole multiples of their size, 1 to
+10 times - the multiple nearest to the size asked for. Text is sent in UTF-8; the characters
+the printer language reserves are written as hexadecimal values.
+
+### Barcodes
+
+The printer prints a barcode with its own barcode commands. The preview draws the same symbol
+from its modules, at the size the printer prints it.
+
+| `cs_barcode` | Data | Module by default |
+| --- | --- | --- |
+| `code128` | Printable ASCII | 0.25 mm |
+| `gs1_128` | GS1 data in parentheses: `(00)34012345000000001`, `(02)04012345000009(37)24(10)LOT42`; a key one digit short gets its check digit | 0.25 mm |
+| `ean13` | 12 digits, or 13 with the right check digit | 0.25 mm |
+| `qr` | Any text, as UTF-8 bytes; error correction `ecc` L, M, Q, H; upright only | 0.5 mm, 10 dots at most |
+| `datamatrix` | Characters up to U+00FF | 0.5 mm |
+
+`height` is the height of the bars of a linear code (10 mm by default), `module` the width of
+a module. `readable` (`cs_readable`) has the printer print the text of a linear code below or
+above its bars; `gs1_text( )` gives the text of GS1 data with its check digits, to place it
+yourself.
+
+### Images
+
+`image( )` takes the rows of a bitmap, one character per dot of the printer - no scaling.
+`zabaputil_cl_util_label_image=>from_bmp( )` reads a BMP file of 1 bit per pixel into such
+rows; the darker colour of its palette is black. The printer gets the bitmap as a compressed
+graphic field.
+
+## Templates
+
+A template is a label with named fields: `{name}` in a text or in the data of a barcode.
+
+```abap
+DATA(lo_template) = zabaputil_cl_util_label=>template( width      = 100
+                                                       height     = 50
+                                                       resolution = 8 ).
+lo_template->text( x = 5 y = 5 height = 5 text = `{name}` ).
+lo_template->barcode( type   = zabaputil_cl_util_label=>cs_barcode-gs1_128
+                      x      = 5
+                      y      = 15
+                      height = 15
+                      data   = `(00){sscc}` ).
+
+DATA(lo_label) = zabaputil_cl_util_label_tmpl=>fill(
+    template = lo_template
+    t_value  = VALUE #( ( name = `name` value = `ACME GmbH` )
+                        ( name = `sscc` value = `34012345000000001` ) ) ).
+```
+
+`fill_structure( template data )` takes the values from the components of a flat structure.
+The filled label is built and checked as a label built by hand; a field without a value raises.
+`{{` and `}}` are the braces themselves. A template is filled before it is rendered or
+previewed; `names( )` lists its fields.
 
 ## What the preview is, and what it is not
 
 - **The fonts are an approximation.** The printer's fonts are its own; the preview writes the
-  text in a similar font of the browser (a condensed sans-serif, bold, for the scalable font
-  `0`). Widths of text differ, and so may the baseline - leave room.
+  text in a similar font of the browser - a condensed sans-serif, bold, for the scalable font
+  `0`, a monospaced font for the bitmap fonts. Widths of text differ, and so may the baseline
+  and the lines a text block is wrapped into - leave room.
 - **Barcodes**: the symbol has the size the printer prints; the pattern of a QR code may
-  differ where the printer chooses another mask.
+  differ where the printer chooses another mask. The text of a barcode is placed below or
+  above the bars as the printer places it about.
+- **White on black** is drawn as the difference to what lies below, as the printer prints it.
 - The preview is for the layout, not for a proof of print.
+
+## How it is built
+
+| Class | Does |
+| --- | --- |
+| `zabaputil_cl_util_label` | The facade and the model: `create( )`, `template( )`, the elements, `render( )`, `preview( )` |
+| `zabaputil_cl_util_label_render` | The model in the printer language |
+| `zabaputil_cl_util_label_svg` | The model as SVG |
+| `zabaputil_cl_util_label_bcode` | The modules of every symbol, for the preview - a renamed copy of the barcode class of [abap-pdf](https://github.com/abap-util/abap-pdf) |
+| `zabaputil_cl_util_label_image` | Bitmaps: checked, packed and compressed; BMP files read |
+| `zabaputil_cl_util_label_tmpl` | Templates filled with data |
+| `zabaputil_cl_util_label_demo` | A sample label |
+| `zabaputil_cl_util_label_ctx`, `zabaputil_cx_util_label_error` | Copies of the context class and the exception of [abap-util/technical-api](https://github.com/abap-util/technical-api): everything system-specific goes through them |
+
+The class names can be moved to another namespace as a whole; `npm run rename` checks that
+every class still lints after the swap.
+
+## Checked without an SAP system
+
+- abaplint at 7.50, as ABAP Cloud and downported to 7.02; the ABAP Unit tests under the
+  transpiler, as `main` ships and after the downport. The tests compare the exact output -
+  the program for the printer and the SVG.
+- **Every sample label of the tests is checked in a workflow**: its SVG parsed as XML, then
+  drawn by one renderer at a pinned version; the pictures are kept as an artifact of the run.
+
+A green run proves that the output is what the tests expect and that the SVG is well-formed
+and can be drawn - not that a system activates the classes, and not that a printer prints the
+label as the preview shows it.
+
+## Not supported
+
+- **Sending the label to the printer**: spool, socket, print service, cloud print.
+- **Converting a colour image** into a monochrome bitmap; image formats other than BMP of
+  1 bit per pixel.
+- **Printer settings** that are not part of a label: calibration, network, media type,
+  darkness, speed.
+- **The fonts of the printer as files**, fonts downloaded to the printer, other code pages
+  than UTF-8.
+- Further barcodes (Code 39, PDF417 and the others the printer knows), a hanging indent in a
+  text block, serial numbers counted by the printer, formats stored in the printer.
+
+## Still to come
+
+[TODO.md](TODO.md) is the list of tasks this repository is built by. Still open: several
+labels in one output from a table of data, reading a program back into the model so that it
+can be previewed, other printer languages.
+
+## Open questions
+
+What the tests cannot answer; each is to be checked on a printer.
+
+- **QR code**: the printer gets the data in byte mode with its length in bytes of UTF-8 - does
+  every printer count the bytes of a UTF-8 text so?
+- **Data Matrix**: the symbol size is given to the printer so that it matches the preview.
+  Older firmware accepts sizes up to 49 by 49 modules only; is that limit still relevant? And
+  does the printer encode a character above U+007F, received in UTF-8, as the preview does
+  (Latin-1 with an upper shift)?
+- **Interpretation line of GS1-128**: the printer gets GS1-128 with the code sets and FNC1
+  given in the data; does its interpretation line show the parentheses of the application
+  identifiers, as the preview does?
+- **Text blocks**: a backslash and a line feed of the text are written as hexadecimal values
+  of the escapes of the block - is the hexadecimal value turned into the character before the
+  block reads its escapes?
+- **Compressed images**: the graphic field is written in the compression scheme the guide
+  describes for downloaded graphics (repeat counts, `,` `!` `:`); its description of the graphic
+  field names only the comma.
+- **Fonts**: which font of the browser comes closest to the scalable font `0`, and is an
+  approximation of its widths worth having to warn when a text runs out of the label?
 
 ## The work of others
 
@@ -122,39 +251,6 @@ and can be drawn - not that a printer prints the label as the preview shows it.
 - What is taken over is listed in `LICENSES-THIRD-PARTY.txt` in the same change.
 - No external rendering service is called: the preview is checked by a renderer run inside the
   workflow.
-
-## Not in scope
-
-- **Sending the label to the printer**: spool, socket, print service, cloud print.
-- **Converting a colour image** into a monochrome bitmap.
-- **Printer settings** that are not part of a label: calibration, network, media type.
-- **The fonts of the printer as files**: the preview uses fonts of the browser.
-
-## Steps
-
-1. **The label and its output**: model, text, box, line, the five barcodes, `render( )`.
-2. **The preview** as SVG for everything of step 1, checked by a renderer in a workflow.
-3. **More of a label**: images, more fonts, text blocks, white on black, ellipses, copies.
-4. **Templates**: a label with named fields, filled with data.
-5. **Several labels in one output**: one label per row of a table of data.
-6. **Reading a label back**: the program of a printer into the model, so that it can be
-   previewed.
-7. **Other printer languages.**
-8. **Documentation.**
-
-## Open questions
-
-- **Fonts**: which font of the browser comes closest to the scalable font `0`, and is an
-  approximation of its widths worth having (to warn when a text runs out of the label)?
-- **QR code**: the printer gets the data in byte mode with its length in bytes of UTF-8 - does
-  every printer count the bytes of a UTF-8 text so? To be checked on a printer.
-- **Data Matrix**: the symbol size is given to the printer so that it matches the preview.
-  Older firmware accepts sizes up to 49 by 49 modules only; is that limit still relevant? And
-  does the printer encode a character above U+007F, received in UTF-8, as the preview does
-  (Latin-1 with an upper shift)?
-- **Other printer languages**: which ones, and how far does the model of step 1 hold for them?
-- **Templates**: fields as placeholders in the model only, or also as formats stored in the
-  printer?
 
 ## License
 

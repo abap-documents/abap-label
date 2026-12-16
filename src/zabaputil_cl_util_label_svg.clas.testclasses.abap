@@ -10,10 +10,17 @@ CLASS ltcl_svg DEFINITION FINAL
     METHODS line_vertical FOR TESTING.
     METHODS line_right_leaning FOR TESTING.
     METHODS line_left_leaning FOR TESTING.
+    METHODS image FOR TESTING.
     METHODS text_plain FOR TESTING.
     METHODS text_rotated FOR TESTING.
     METHODS text_reserved FOR TESTING.
     METHODS text_umlauts FOR TESTING.
+    METHODS text_bitmap_font FOR TESTING.
+    METHODS text_block FOR TESTING.
+    METHODS text_block_overflow FOR TESTING.
+    METHODS white_on_black FOR TESTING.
+    METHODS ellipse FOR TESTING.
+    METHODS readable FOR TESTING.
     METHODS barcode_code128 FOR TESTING.
     METHODS barcode_gs1_128 FOR TESTING.
     METHODS barcode_ean13 FOR TESTING.
@@ -170,6 +177,175 @@ CLASS ltcl_svg IMPLEMENTATION.
               |M66 54h6v6h-6zM0 60h6v6h-6zM24 60h6v6h-6zM42 60h12v6h-12zM60 60h6v6h-6zM0 66h72v6h-72z| &&
               |" fill="#000"/>\n|
         act = elements( lo_label ) ).
+
+  ENDMETHOD.
+
+  METHOD image.
+
+    " one dot per character, a rectangle per run of black in a row
+    DATA(lo_label) = label_8( ).
+    lo_label->image( x    = 5
+                     y    = 5
+                     rows = VALUE #( ( `1111111111` )
+                                     ( `1000000001` )
+                                     ( `0110000000` ) ) ).
+
+    cl_abap_unit_assert=>assert_equals(
+        exp = |<path transform="translate(40,40)" d="M0 0h10v1h-10zM0 1h1v1h-1zM9 1h1v1h-1zM1 2h2v1h-2z" fill="#000"/>\n|
+        act = elements( lo_label ) ).
+
+  ENDMETHOD.
+
+  METHOD text_bitmap_font.
+
+    " font A twice: 18 x 10 dots, in a monospaced font of the browser, its
+    " characters scaled from 0.6 of the height (10.8) to 10
+    DATA(lo_label) = label_8( ).
+    lo_label->text( x      = 5
+                    y      = 5
+                    height = '2.25'
+                    text   = `Bin 04`
+                    font   = zabaputil_cl_util_label=>cs_font-a ).
+
+    cl_abap_unit_assert=>assert_equals(
+        exp = |<text transform="translate(40,40) scale(0.9259,1)" y="14.4" | &&
+              |font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-weight="normal" font-size="18" | &&
+              |xml:space="preserve">Bin 04</text>\n|
+        act = elements( lo_label ) ).
+
+  ENDMETHOD.
+
+  METHOD text_block.
+
+    " 240 dots at 13.2 a character: 18 characters to a line, centred;
+    " justified, all lines but the last of a paragraph stretched
+    DATA(lo_label) = label_8( ).
+    lo_label->text_block( x           = 5
+                          y           = 5
+                          block_width = 30
+                          max_lines   = 3
+                          height      = 3
+                          align       = zabaputil_cl_util_label=>cs_align-center
+                          text        = `ACME GmbH, Müllerstraße 1, 12345 Example City` ).
+    lo_label->text_block( x           = 5
+                          y           = 25
+                          block_width = 30
+                          max_lines   = 3
+                          height      = 3
+                          spacing     = 1
+                          align       = zabaputil_cl_util_label=>cs_align-justified
+                          text        = |Keep dry and away from heat.\nTop| ).
+
+    cl_abap_unit_assert=>assert_equals(
+        exp = |<text transform="translate(40,40)" text-anchor="middle" { c_font } font-size="24" xml:space="preserve">| &&
+              |<tspan x="120" y="19.2">ACME GmbH,</tspan>| &&
+              |<tspan x="120" y="43.2">Müllerstraße 1,</tspan>| &&
+              |<tspan x="120" y="67.2">12345 Example City</tspan></text>\n| &&
+              |<text transform="translate(40,200)" { c_font } font-size="24" xml:space="preserve">| &&
+              |<tspan x="0" y="19.2" textLength="240" lengthAdjust="spacing">Keep dry and away</tspan>| &&
+              |<tspan x="0" y="51.2">from heat.</tspan>| &&
+              |<tspan x="0" y="83.2">Top</tspan></text>\n|
+        act = elements( lo_label ) ).
+
+  ENDMETHOD.
+
+  METHOD text_block_overflow.
+
+    " two lines at most: the third is printed over the second; a word
+    " longer than a line is cut
+    DATA(lo_label) = label_8( ).
+    lo_label->text_block( x           = 0
+                          y           = 0
+                          block_width = 10
+                          max_lines   = 2
+                          height      = 3
+                          text        = `Ab Cd Ef Gh Ijklmnopq` ).
+
+    cl_abap_unit_assert=>assert_equals(
+        exp = |<text transform="translate(0,0)" { c_font } font-size="24" xml:space="preserve">| &&
+              |<tspan x="0" y="19.2">Ab Cd</tspan>| &&
+              |<tspan x="0" y="43.2">Ef Gh</tspan>| &&
+              |<tspan x="0" y="43.2">Ijklmn</tspan>| &&
+              |<tspan x="0" y="43.2">opq</tspan></text>\n|
+        act = elements( lo_label ) ).
+
+  ENDMETHOD.
+
+  METHOD white_on_black.
+
+    " in reverse: white, the difference to what lies below; white elements
+    " in white
+    DATA(lo_label) = label_8( ).
+    lo_label->box( x = 5 y = 5 width = 40 height = 10 thickness = 5 ).
+    lo_label->text( x = 6 y = 6 height = 4 text = `SALE` reverse = abap_true ).
+    lo_label->line( x1 = 5 y1 = 12 x2 = 45 y2 = 12 thickness = '0.5' color = `w` ).
+    lo_label->box( x = 30 y = 30 width = 10 height = 10 thickness = 1
+                   color = zabaputil_cl_util_label=>cs_color-white ).
+    lo_label->barcode( type    = zabaputil_cl_util_label=>cs_barcode-ean13
+                       x       = 5
+                       y       = 30
+                       data    = `400638133393`
+                       reverse = abap_true ).
+
+    DATA(lv_svg) = elements( lo_label ).
+    SPLIT lv_svg AT |\n| INTO TABLE DATA(lt_line).
+    cl_abap_unit_assert=>assert_equals( exp = `<rect x="40" y="40" width="320" height="80" fill="#000"/>`
+                                        act = lt_line[ 1 ] ).
+    cl_abap_unit_assert=>assert_equals(
+        exp = |<text fill="#fff" style="mix-blend-mode:difference" transform="translate(48,48)" y="25.6" | &&
+              |{ c_font } font-size="32" xml:space="preserve">SALE</text>|
+        act = lt_line[ 2 ] ).
+    cl_abap_unit_assert=>assert_equals( exp = `<rect x="40" y="96" width="320" height="4" fill="#fff"/>`
+                                        act = lt_line[ 3 ] ).
+    cl_abap_unit_assert=>assert_equals(
+        exp = `<rect x="244" y="244" width="72" height="72" fill="none" stroke="#fff" stroke-width="8"/>`
+        act = lt_line[ 4 ] ).
+    cl_abap_unit_assert=>assert_char_cp(
+        exp = `<path transform="translate(40,240)" d="M0 0h2v80h-2z*" fill="##fff" style="mix-blend-mode:difference"/>`
+        act = lt_line[ 5 ] ).
+
+  ENDMETHOD.
+
+  METHOD ellipse.
+
+    " a ring inside its box, the stroke along the middle of the thickness;
+    " filled when the thickness reaches half the shorter side
+    DATA(lo_label) = label_8( ).
+    lo_label->ellipse( x = 5 y = 5 width = 30 height = 15 thickness = '0.5' ).
+    lo_label->ellipse( x = 75 y = 5 width = 10 height = 10 thickness = 5 color = `W` ).
+
+    cl_abap_unit_assert=>assert_equals(
+        exp = |<ellipse cx="160" cy="100" rx="118" ry="58" fill="none" stroke="#000" stroke-width="4"/>\n| &&
+              |<ellipse cx="640" cy="80" rx="40" ry="40" fill="#fff"/>\n|
+        act = elements( lo_label ) ).
+
+  ENDMETHOD.
+
+  METHOD readable.
+
+    " below: the text under the bars, a gap of two dots; above: the bars
+    " moved down by the text and the gap; the EAN-13 with its check digit
+    DATA(lo_label) = label_8( ).
+    lo_label->barcode( type     = zabaputil_cl_util_label=>cs_barcode-code128
+                       x        = 5
+                       y        = 5
+                       data     = `4711`
+                       readable = zabaputil_cl_util_label=>cs_readable-below ).
+    lo_label->barcode( type     = zabaputil_cl_util_label=>cs_barcode-ean13
+                       x        = 50
+                       y        = 5
+                       data     = `400638133393`
+                       readable = zabaputil_cl_util_label=>cs_readable-above ).
+
+    SPLIT elements( lo_label ) AT |\n| INTO TABLE DATA(lt_line).
+    cl_abap_unit_assert=>assert_char_cp(
+        exp = |<g transform="translate(40,40)"><path d="M0 0h4v80h-4z*" fill="##000"/>| &&
+              |<text x="57" y="98" text-anchor="middle" { c_font } font-size="20" fill="##000">4711</text></g>|
+        act = lt_line[ 1 ] ).
+    cl_abap_unit_assert=>assert_char_cp(
+        exp = |<g transform="translate(400,40)"><path transform="translate(0,22)" d="M0 0h2v80h-2z*" fill="##000"/>| &&
+              |<text x="95" y="16" text-anchor="middle" { c_font } font-size="20" fill="##000">4006381333931</text></g>|
+        act = lt_line[ 2 ] ).
 
   ENDMETHOD.
 

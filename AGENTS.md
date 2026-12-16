@@ -15,6 +15,9 @@ documentation.
 | Render | `zabaputil_cl_util_label_render` | The model in the printer language |
 | Barcodes | `zabaputil_cl_util_label_bcode` | Copy of the barcode class of abap-pdf: the modules of the symbols |
 | Preview | `zabaputil_cl_util_label_svg` | The model as SVG |
+| Image | `zabaputil_cl_util_label_image` | A monochrome bitmap: checked, packed into a graphic field |
+| Template | `zabaputil_cl_util_label_tmpl` | A label with named fields, filled with data |
+| Sample | `zabaputil_cl_util_label_demo` | A complete sample label to try the classes with |
 | Context | `zabaputil_cl_util_label_ctx` | Copy of the context class of abap-util/technical-api |
 | Exception | `zabaputil_cx_util_label_error` | Copy of the exception of abap-util/technical-api |
 
@@ -258,6 +261,97 @@ Choices TODO.md left open, and what was taken.
   sample at 24 dots per millimetre showed it. Out of band, once: every barcode of the drawn
   samples (`readme`, `barcodes`, `rotated`, `small-24`) was read back with zxing-cpp and gave
   its data.
+- **Images (3.1)**: `image( x y rows )` takes the bitmap as rows of `0` and `1`, one character
+  per dot of the printer - no scaling, so that what the caller gives is what the printer
+  prints. `zabaputil_cl_util_label_image` checks the rows (at least one, of one length, 0 and
+  1 only) and packs them: eight dots to a byte, the first dot in the highest bit, a row filled
+  with white to whole bytes. The model keeps the rows (`t_row` of the element). The preview
+  draws a rectangle per run of black dots in a row.
+- **A bitmap file (3.2)**: `zabaputil_cl_util_label_image=>from_bmp( )` reads the BMP format
+  of Windows as far as a monochrome image needs it: the file header, an information header of
+  40 bytes or more, 1 bit per pixel, no compression, rows bottom up or (a negative height) top
+  down, each stored in whole groups of four bytes. Black is the darker of the two colours of
+  the palette (the lower sum of red, green and blue), whichever index it has. Any other depth
+  or a compression raises; converting a colour image stays out of scope. Pure byte arithmetic
+  on the `xstring` - no system call.
+- **Compression (3.3)**: the graphic field is always written compressed - never longer than
+  the plain hexadecimal. A row equal to the one before is `:`; a run of 0 or F to the end of a
+  row is `,` or `!`; any other run of three digits or more is its count and the digit (two
+  digits stay as they are - no shorter with a count); counts above 400 repeat `z`. The scheme
+  is described for `~DG`; that `^GF` takes all of it (not only the comma its own description
+  names) is common practice and listed as an open question in README. A unit test writes the
+  compressed form out again, as the printer reads it, and compares it with the plain
+  hexadecimal.
+- **Fonts (3.4)**: `text( ... font )`, one of `cs_font`; the scalable font `0` stays the
+  default. A bitmap font prints whole multiples of its matrix, so the size asked for in
+  millimetres is turned into the nearest multiple (1 to 10, rounded half up) by
+  `font_dots( )` of the facade - render and preview both take the size from there. A width
+  not given is the same multiple as the height (not the height, which would widen the
+  characters). The 10-dot minimum holds for the scalable font only. The preview draws a
+  bitmap font in a monospaced font of the browser, normal weight, its characters taken as 0.6
+  of their height wide and scaled to the width of the matrix.
+- **Text blocks (3.5)**: `text_block( )` is a text with four more fields in the model
+  (`block_width`, `max_lines`, `align`, `spacing`; `max_lines` 0 means no block - the name
+  `lines` would hide the built-in function in the method). In the field data of a block the
+  backslash has a meaning of its own, so a backslash of the text is written as `\\` and a line
+  feed as `\&` - both as the hexadecimal value `\5C` of the indicator, because `^FH` is
+  applied before the block reads its escapes (as the guide says of `^BX`; for `^FB` an open
+  question). No hanging indent. The preview wraps the words greedily into lines of as many
+  characters as the block width holds - a character of the scalable font taken as 0.55 of
+  its width, of a bitmap font as wide as its matrix -, cuts a word longer than a line, draws
+  lines beyond the last over the last one, centres or right-aligns with `text-anchor`, and
+  stretches the lines of a justified block (all but the last of a paragraph) with
+  `textLength`. One `text` element with a `tspan` per line.
+- **White on black (3.6)**: `reverse` on `text( )`, `text_block( )` and `barcode( )` writes
+  `^FR` behind the field origin of the field - in one place, the loop of `render( )`. `color`
+  on `box( )` and `line( )` (`cs_color`, black by default) is the colour parameter of the
+  graphic commands. The preview draws a white element in white and a reversed field white
+  with `mix-blend-mode:difference` - the difference of white and what lies below is the
+  reverse of it, as the printer does; the background is white, so the reversed field is black
+  where nothing lies below.
+- **Ellipse and circle (3.7)**: one method `ellipse( )`; a width equal to the height (in dots)
+  is written as the graphic circle, any other as the graphic ellipse. The thickness is two
+  dots at least (the least the guide accepts), the size 3 to 4095 dots (else it raises). The
+  preview draws the ring inside the box like the frame of a box - a stroke along the middle
+  of the thickness -, or a filled ellipse when the thickness reaches half the shorter side.
+- **Copies (3.8)**: `copies( n )` of the facade, `copies` of the model; `^PQn` before the
+  end of the format, only when n is more than one (one is the default of the printer). The
+  preview shows one label.
+- **Interpretation line (3.9)**: `readable` of `barcode( )` - `cs_readable` none, below,
+  above - for the linear codes only (a matrix code raises). The font of the line is written
+  before the barcode: the scalable font at `readable_height` (2.5 mm, 10 dots at least), so
+  that printer and preview agree on its size instead of relying on the printer's default font.
+  The preview centres the text below the bars with a gap of two dots, or above them with the
+  bars moved down by the text and the gap - an approximation of where the printer puts it -,
+  in one `g` with the bars. The text drawn is the data, GS1 data in parentheses with its check
+  digits (`gs1_text( )`), the 13 digits of an EAN-13. What the printer prints for GS1-128 in
+  mode N (the invocation codes are not printed, but are the parentheses?) is an open question
+  of README.
+- **Templates (4.1)**: a template is a label of the facade made by `template( )` instead of
+  `create( )` - the same methods build it, and the model is the same. In a template the data
+  of a barcode is not checked when it is added (it holds placeholders; the type is), and
+  `render( )` and `preview( )` raise. `zabaputil_cl_util_label_tmpl=>fill( template t_value )`
+  builds a new label element by element through the facade with the placeholders of texts
+  and barcode data filled - so a filled template is checked exactly as a label built by hand.
+  `fill( )` takes name / value pairs; a second method `fill_structure( )` takes a flat
+  structure (its components by `rtti_get_t_attri_by_any( )` of the context, a value as a
+  string template writes it) - two methods rather than one of a generic type, which would
+  have to guess between a table of pairs and a structure. Names are compared in upper case;
+  `{{` and `}}` are the braces; a placeholder without a value, an unclosed `{` and a lone `}`
+  raise. `names( )` lists the placeholders. Images have no placeholders.
+- **A filled template is a label (4.2)**: a unit test fills a template of every kind of
+  element (texts, a block in reverse, a bitmap font, box, line, ellipse, image, GS1-128 with
+  its text, QR, Data Matrix turned, copies) and compares program, preview and model with
+  those of the same label built by hand. The sample `template` is a filled pallet label.
+- **README (8.1)**: the plan is replaced by the documentation of what exists - installation,
+  the label and its methods, barcodes, fonts, images, templates, what the preview
+  approximates, the classes, what is checked, what is not supported, what is still to come,
+  the questions only a printer can answer. Both examples of README run as unit tests
+  (`readme_example` of the facade and of the template class).
+- **The sample label (8.2)**: `zabaputil_cl_util_label_demo=>label( )` is a shipping label
+  of 100 x 150 mm at 8 dots per millimetre with every kind of element; its logo, a bitmap built
+  in the class, is `logo( )`. It is also the sample `demo` of `ltcl_samples`, so the workflow
+  `label_preview` draws it.
 - **Placeholder of task 0.1**: the facade itself, with a constant `product` (a constant called
   `name` does not transpile - it clashes with the `name` of a JavaScript class).
 
@@ -291,3 +385,30 @@ Each command the classes write, and where in the programming guide it was checke
   four digits); `^BXo,h,s,c,r,f,g` (Data Matrix: orientation, the module in dots, quality
   200, columns and rows - even for ECC 200 -, format not used with 200, the escape character;
   in quality 200 the escape character written twice is the character itself).
+- **Images** (3.1): `^GFa,b,c,d,data` (graphic field: `A` for ASCII hexadecimal, the byte
+  count - for the ASCII form the same as the next -, the graphic field count, the bytes per
+  row, then two hexadecimal digits per byte).
+- **Compression** (3.3): the alternative data compression scheme of the guide (chapter on
+  advanced techniques, written for `~DG` and `~DB`): G to Y the counts 1 to 19, g to z the
+  counts 20 to 400 in steps of 20, several added up (`vMB` are 327 digits B); `,` fills a
+  row with 0, `!` with 1 (F), `:` repeats the row before. The description of `^GF` itself
+  names the comma for its ASCII data.
+- **Fonts** (3.4): `^Afo,h,w` with the bitmap fonts A to H; their character matrices per
+  resolution from the table "Font Matrices" of the guide (8 dots per millimetre: A 9 x 5,
+  B 11 x 7, C and D 18 x 10, E 28 x 15, F 26 x 13, G 60 x 40, H 21 x 13; 12 and 24: E 42 x
+  20, H 34 x 22, the rest the same); a bitmap font is magnified by whole multiples (the
+  guide: 2 to 10 times the standard size, and 1 the size itself).
+- **Text blocks** (3.5): `^FBa,b,c,d,e` (field block: the width of the lines in dots, the
+  number of lines at most - text beyond it is printed over the last line -, dots added or
+  taken away between the lines, the justification L C R J - with J the last line left -, the
+  hanging indent); in the field data of a block `\&` is a line break and `\\` a backslash.
+- **White on black** (3.6): `^FR` (field reverse print: the field in the reverse of its
+  background, for one field only) and the colour W (white) of `^GB` and `^GD`.
+- **Ellipse and circle** (3.7): `^GEw,h,t,c` (graphic ellipse: width and height 3 to 4095
+  dots, thickness 2 to 4095, colour) and `^GCd,t,c` (graphic circle: diameter 3 to 4095,
+  thickness extending inward from the outline, colour).
+- **Copies** (3.8): `^PQq` (print quantity: the total number of labels, 1 to 99,999,999; the
+  pause, replicate and override parameters left at their defaults).
+- **Interpretation line** (3.9): the parameters f (print interpretation line) and g (above the
+  code) of `^BC` and `^BE`; the guide: the line can be printed in any font by placing the font
+  command before the bar code command.

@@ -23,6 +23,8 @@ CLASS zabaputil_cl_util_label DEFINITION
         box     TYPE string VALUE `BOX`,
         line    TYPE string VALUE `LINE`,
         barcode TYPE string VALUE `BARCODE`,
+        image   TYPE string VALUE `IMAGE`,
+        ellipse TYPE string VALUE `ELLIPSE`,
       END OF cs_kind.
 
     "! The orientations of a field: normal, rotated by 90 degrees
@@ -44,6 +46,50 @@ CLASS zabaputil_cl_util_label DEFINITION
         qr         TYPE string VALUE `QR`,
         datamatrix TYPE string VALUE `DATAMATRIX`,
       END OF cs_barcode.
+
+    "! The fonts built into the printer: the scalable font 0 and the bitmap
+    "! fonts A to H (C and D are the same; E is OCR-B, H OCR-A)
+    CONSTANTS:
+      BEGIN OF cs_font,
+        scalable TYPE string VALUE `0`,
+        a        TYPE string VALUE `A`,
+        b        TYPE string VALUE `B`,
+        c        TYPE string VALUE `C`,
+        d        TYPE string VALUE `D`,
+        e        TYPE string VALUE `E`,
+        f        TYPE string VALUE `F`,
+        g        TYPE string VALUE `G`,
+        h        TYPE string VALUE `H`,
+      END OF cs_font.
+
+    "! The alignments of the lines of a text block
+    CONSTANTS:
+      BEGIN OF cs_align,
+        left      TYPE string VALUE `L`,
+        center    TYPE string VALUE `C`,
+        right     TYPE string VALUE `R`,
+        justified TYPE string VALUE `J`,
+      END OF cs_align.
+
+    "! The colours of a box, a line, an ellipse
+    CONSTANTS:
+      BEGIN OF cs_color,
+        black TYPE string VALUE `B`,
+        white TYPE string VALUE `W`,
+      END OF cs_color.
+
+    "! Where the printer prints the text of a linear barcode: nowhere,
+    "! below the bars, above them
+    CONSTANTS:
+      BEGIN OF cs_readable,
+        none  TYPE string VALUE `N`,
+        below TYPE string VALUE `B`,
+        above TYPE string VALUE `A`,
+      END OF cs_readable.
+
+    "! The height of the characters of the text of a barcode, in millimetres
+    "! (10 dots at least)
+    CONSTANTS readable_height TYPE ty_mm VALUE '2.5'.
 
     "! The resolutions of the printers, in dots per millimetre
     CONSTANTS:
@@ -85,8 +131,33 @@ CLASS zabaputil_cl_util_label DEFINITION
         module      TYPE ty_mm,
         "! the error correction of a QR code: L, M, Q, H
         ecc         TYPE string,
+        "! the rows of an image from the top, `1` a black dot
+        t_row       TYPE string_table,
+        "! the font of a text, one of cs_font; initial: the scalable font
+        font        TYPE string,
+        "! a text block: the width of its lines, in millimetres
+        block_width TYPE ty_mm,
+        "! a text block: the number of its lines at most; 0: no block
+        max_lines   TYPE i,
+        "! a text block: one of cs_align
+        align       TYPE string,
+        "! a text block: space added between its lines, in millimetres
+        spacing     TYPE ty_mm,
+        "! a text or a barcode printed in reverse: white where it is on black
+        reverse     TYPE abap_bool,
+        "! the colour of a box, a line, an ellipse: one of cs_color; initial black
+        color       TYPE string,
+        "! the text of a linear barcode: one of cs_readable; initial none
+        readable    TYPE string,
       END OF ty_s_element.
     TYPES ty_t_element TYPE STANDARD TABLE OF ty_s_element WITH EMPTY KEY.
+    TYPES:
+      "! The size of the characters of a text in dots, as the printer gets it
+      BEGIN OF ty_s_font_dots,
+        height TYPE i,
+        width  TYPE i,
+      END OF ty_s_font_dots.
+
     TYPES:
       "! The label
       BEGIN OF ty_s_label,
@@ -98,6 +169,8 @@ CLASS zabaputil_cl_util_label DEFINITION
         resolution TYPE i,
         "! the elements, in the order they were added
         t_element  TYPE ty_t_element,
+        "! the number of labels to print; initial: one
+        copies     TYPE i,
       END OF ty_s_label.
 
     "! A new label without elements. Raises for a size that is not
@@ -106,6 +179,21 @@ CLASS zabaputil_cl_util_label DEFINITION
     "! @parameter height     | the height in millimetres
     "! @parameter resolution | dots per millimetre: 8, 12 or 24
     CLASS-METHODS create
+      IMPORTING
+        width         TYPE ty_mm
+        height        TYPE ty_mm
+        resolution    TYPE i
+      RETURNING
+        VALUE(result) TYPE REF TO zabaputil_cl_util_label.
+
+    "! A new template: a label whose texts and barcode data may hold
+    "! placeholders {name}, filled by zabaputil_cl_util_label_tmpl=>fill( ).
+    "! The data of its barcodes is checked when it is filled, not before;
+    "! render( ) and preview( ) of a template raise - fill it first
+    "! @parameter width      | the width in millimetres
+    "! @parameter height     | the height in millimetres
+    "! @parameter resolution | dots per millimetre: 8, 12 or 24
+    CLASS-METHODS template
       IMPORTING
         width         TYPE ty_mm
         height        TYPE ty_mm
@@ -123,16 +211,20 @@ CLASS zabaputil_cl_util_label DEFINITION
       RETURNING
         VALUE(result) TYPE i.
 
-    "! One line of text in the scalable font of the printer. Raises for a
-    "! position left of or above the label, for characters lower or
-    "! narrower than the printer draws (10 dots) and for an unknown
-    "! orientation
+    "! One line of text in a font of the printer. The scalable font 0 takes
+    "! any size from 10 dots on; a bitmap font prints its characters 1 to 10
+    "! times their size - the multiple nearest to the size asked for (see
+    "! font_dots( )). Raises for a position left of or above the label, for
+    "! characters of the scalable font lower or narrower than 10 dots and
+    "! for an unknown font or orientation
     "! @parameter x           | the left edge of the field, in millimetres
     "! @parameter y           | the top edge of the field, in millimetres
     "! @parameter height      | the height of the characters, in millimetres
     "! @parameter text        | the text
-    "! @parameter width       | the width of the characters; initial: the height
+    "! @parameter width       | the width of the characters; initial: the height for the scalable font, the multiple of the height for a bitmap font
     "! @parameter orientation | one of cs_orientation, normal by default
+    "! @parameter font        | one of cs_font, the scalable font by default
+    "! @parameter reverse     | printed in reverse: white on black, black on white
     METHODS text
       IMPORTING
         x             TYPE ty_mm
@@ -141,8 +233,57 @@ CLASS zabaputil_cl_util_label DEFINITION
         !text         TYPE clike
         width         TYPE ty_mm OPTIONAL
         orientation   TYPE clike DEFAULT cs_orientation-normal
+        font          TYPE clike DEFAULT cs_font-scalable
+        reverse       TYPE abap_bool DEFAULT abap_false
       RETURNING
         VALUE(result) TYPE REF TO zabaputil_cl_util_label.
+
+    "! A text in a block: its words wrapped into lines of a width, at most
+    "! a number of lines - the printer prints what does not fit over the
+    "! last line -, aligned left, centred, right or justified. A line feed
+    "! in the text starts a new line. Otherwise as text( )
+    "! @parameter x           | the left edge of the block, in millimetres
+    "! @parameter y           | the top edge of the block, in millimetres
+    "! @parameter block_width | the width of the lines, in millimetres
+    "! @parameter max_lines   | the number of lines at most, 1 to 9999
+    "! @parameter height      | the height of the characters, in millimetres
+    "! @parameter text        | the text
+    "! @parameter width       | the width of the characters, as for text( )
+    "! @parameter align       | one of cs_align, left by default
+    "! @parameter spacing     | space added between the lines, in millimetres; negative takes it away
+    "! @parameter orientation | one of cs_orientation, normal by default
+    "! @parameter font        | one of cs_font, the scalable font by default
+    "! @parameter reverse     | printed in reverse: white on black, black on white
+    METHODS text_block
+      IMPORTING
+        x             TYPE ty_mm
+        y             TYPE ty_mm
+        block_width   TYPE ty_mm
+        max_lines     TYPE i
+        height        TYPE ty_mm
+        !text         TYPE clike
+        width         TYPE ty_mm OPTIONAL
+        align         TYPE clike DEFAULT cs_align-left
+        spacing       TYPE ty_mm OPTIONAL
+        orientation   TYPE clike DEFAULT cs_orientation-normal
+        font          TYPE clike DEFAULT cs_font-scalable
+        reverse       TYPE abap_bool DEFAULT abap_false
+      RETURNING
+        VALUE(result) TYPE REF TO zabaputil_cl_util_label.
+
+    "! The size of the characters of a text in dots, as the printer gets
+    "! it: for the scalable font the height and width asked for; for a
+    "! bitmap font the multiple (1 to 10) of its character matrix nearest to
+    "! them - its matrix at this resolution as the guide gives it - the width
+    "! the same multiple as the height when none is asked for
+    "! @parameter element    | a text
+    "! @parameter resolution | dots per millimetre
+    CLASS-METHODS font_dots
+      IMPORTING
+        element       TYPE ty_s_element
+        resolution    TYPE i
+      RETURNING
+        VALUE(result) TYPE ty_s_font_dots.
 
     "! A box: a frame of a thickness, filled when the thickness reaches
     "! half of its shorter side; its corners rounded from 0 (none) to 8
@@ -154,6 +295,7 @@ CLASS zabaputil_cl_util_label DEFINITION
     "! @parameter height    | the height, in millimetres
     "! @parameter thickness | the thickness of the frame; one dot at least
     "! @parameter rounding  | 0 to 8
+    "! @parameter color     | one of cs_color, black by default
     METHODS box
       IMPORTING
         x             TYPE ty_mm
@@ -162,6 +304,7 @@ CLASS zabaputil_cl_util_label DEFINITION
         height        TYPE ty_mm
         thickness     TYPE ty_mm OPTIONAL
         rounding      TYPE i DEFAULT 0
+        color         TYPE clike DEFAULT cs_color-black
       RETURNING
         VALUE(result) TYPE REF TO zabaputil_cl_util_label.
 
@@ -173,6 +316,7 @@ CLASS zabaputil_cl_util_label DEFINITION
     "! @parameter x2        | the second point, in millimetres
     "! @parameter y2        | the second point, in millimetres
     "! @parameter thickness | the thickness; one dot at least
+    "! @parameter color     | one of cs_color, black by default
     METHODS line
       IMPORTING
         x1            TYPE ty_mm
@@ -180,6 +324,28 @@ CLASS zabaputil_cl_util_label DEFINITION
         x2            TYPE ty_mm
         y2            TYPE ty_mm
         thickness     TYPE ty_mm OPTIONAL
+        color         TYPE clike DEFAULT cs_color-black
+      RETURNING
+        VALUE(result) TYPE REF TO zabaputil_cl_util_label.
+
+    "! An ellipse in the box of a width and a height - a circle when both
+    "! are the same: a ring of a thickness inside the box, filled when the
+    "! thickness reaches half of the shorter side. Raises for a size of
+    "! less than 3 or more than 4095 dots
+    "! @parameter x         | the left edge of its box, in millimetres
+    "! @parameter y         | the top edge of its box, in millimetres
+    "! @parameter width     | the width, in millimetres
+    "! @parameter height    | the height, in millimetres
+    "! @parameter thickness | the thickness of the ring; two dots at least
+    "! @parameter color     | one of cs_color, black by default
+    METHODS ellipse
+      IMPORTING
+        x             TYPE ty_mm
+        y             TYPE ty_mm
+        width         TYPE ty_mm
+        height        TYPE ty_mm
+        thickness     TYPE ty_mm OPTIONAL
+        color         TYPE clike DEFAULT cs_color-black
       RETURNING
         VALUE(result) TYPE REF TO zabaputil_cl_util_label.
 
@@ -189,8 +355,10 @@ CLASS zabaputil_cl_util_label DEFINITION
     "! EAN-13 12 digits, or 13 with the right check digit; QR any text,
     "! written as UTF-8 bytes, upright only; Data Matrix characters up to
     "! U+00FF.
-    "! No text is printed with the bars: gs1_text( ) is the text to put
-    "! below them as an element of its own. Raises for data the symbol
+    "! The printer prints the text of a linear barcode below or above its
+    "! bars when readable asks for it, in the scalable font at
+    "! readable_height; else gs1_text( ) is the text to put below them as an
+    "! element of its own. Raises for data the symbol
     "! cannot hold, a module of less than 1 or more than 10 dots and an
     "! unknown type or orientation
     "! @parameter type        | one of cs_barcode
@@ -201,6 +369,8 @@ CLASS zabaputil_cl_util_label DEFINITION
     "! @parameter module      | the width of a module, in millimetres; initial: 0.25 for a linear code, 0.5 for a matrix code (a QR code 10 dots at most)
     "! @parameter orientation | one of cs_orientation, normal by default
     "! @parameter ecc         | the error correction of a QR code: L, M, Q, H
+    "! @parameter reverse     | printed in reverse: white on black, black on white
+    "! @parameter readable    | one of cs_readable: the printer prints the text of a linear barcode below or above it
     METHODS barcode
       IMPORTING
         !type         TYPE clike
@@ -211,6 +381,22 @@ CLASS zabaputil_cl_util_label DEFINITION
         module        TYPE ty_mm OPTIONAL
         orientation   TYPE clike DEFAULT cs_orientation-normal
         ecc           TYPE clike DEFAULT `M`
+        reverse       TYPE abap_bool DEFAULT abap_false
+        readable      TYPE clike DEFAULT cs_readable-none
+      RETURNING
+        VALUE(result) TYPE REF TO zabaputil_cl_util_label.
+
+    "! A monochrome bitmap, one character per dot of the printer: its rows
+    "! from the top, `1` black, `0` white. Raises unless all rows are of the
+    "! same length and hold 0 and 1 only
+    "! @parameter x    | the left edge, in millimetres
+    "! @parameter y    | the top edge, in millimetres
+    "! @parameter rows | the rows from the top
+    METHODS image
+      IMPORTING
+        x             TYPE ty_mm
+        y             TYPE ty_mm
+        !rows         TYPE string_table
       RETURNING
         VALUE(result) TYPE REF TO zabaputil_cl_util_label.
 
@@ -229,6 +415,20 @@ CLASS zabaputil_cl_util_label DEFINITION
       RETURNING
         VALUE(result) TYPE string.
 
+    "! The number of labels the printer prints of this one. Raises for less
+    "! than 1 or more than 99,999,999
+    "! @parameter val | the number of labels
+    METHODS copies
+      IMPORTING
+        val           TYPE i
+      RETURNING
+        VALUE(result) TYPE REF TO zabaputil_cl_util_label.
+
+    "! Whether this is a template, made by template( )
+    METHODS is_template
+      RETURNING
+        VALUE(result) TYPE abap_bool.
+
     "! The model of the label
     METHODS get
       RETURNING
@@ -243,6 +443,10 @@ CLASS zabaputil_cl_util_label DEFINITION
   PRIVATE SECTION.
 
     DATA ms_label TYPE ty_s_label.
+    DATA mv_template TYPE abap_bool.
+
+    "! Raises for a template: it is filled before it is rendered
+    METHODS check_filled.
 
     "! Raises for a position left of or above the label
     METHODS check_position
@@ -252,6 +456,30 @@ CLASS zabaputil_cl_util_label DEFINITION
 
     "! The orientation in upper case; raises for one not in cs_orientation
     CLASS-METHODS check_orientation
+      IMPORTING
+        val           TYPE clike
+      RETURNING
+        VALUE(result) TYPE string.
+
+    "! The character matrix of a bitmap font at a resolution, in dots
+    CLASS-METHODS matrix
+      IMPORTING
+        font       TYPE string
+        resolution TYPE i
+      EXPORTING
+        height     TYPE i
+        width      TYPE i.
+
+    "! The multiple of a matrix nearest to a size, 1 to 10
+    CLASS-METHODS multiple
+      IMPORTING
+        size          TYPE i
+        base          TYPE i
+      RETURNING
+        VALUE(result) TYPE i.
+
+    "! The colour in upper case; raises for one not in cs_color
+    CLASS-METHODS check_color
       IMPORTING
         val           TYPE clike
       RETURNING
@@ -290,6 +518,31 @@ CLASS zabaputil_cl_util_label IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD template.
+
+    result = create( width      = width
+                     height     = height
+                     resolution = resolution ).
+    result->mv_template = abap_true.
+
+  ENDMETHOD.
+
+  METHOD is_template.
+
+    result = mv_template.
+
+  ENDMETHOD.
+
+  METHOD check_filled.
+
+    IF mv_template = abap_true.
+      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+        EXPORTING
+          val = `Label: this is a template - fill it with zabaputil_cl_util_label_tmpl=>fill( ) first`.
+    ENDIF.
+
+  ENDMETHOD.
+
   METHOD dots.
 
     " the assignment of a packed number to an integer rounds half away
@@ -311,16 +564,24 @@ CLASS zabaputil_cl_util_label IMPLEMENTATION.
     ls_element-width       = width.
     ls_element-text        = text.
     ls_element-orientation = check_orientation( orientation ).
-    IF ls_element-width IS INITIAL.
-      ls_element-width = height.
+    ls_element-font        = to_upper( font ).
+    ls_element-reverse     = reverse.
+    IF ls_element-font = cs_font-scalable.
+      IF ls_element-width IS INITIAL.
+        ls_element-width = height.
+      ENDIF.
+      " the scalable font takes heights and widths from 10 dots on
+      check_dots( mm   = ls_element-height
+                  min  = 10
+                  what = `the height of a text` ).
+      check_dots( mm   = ls_element-width
+                  min  = 10
+                  what = `the width of the characters of a text` ).
+    ELSEIF strlen( ls_element-font ) <> 1 OR ls_element-font CN `ABCDEFGH`.
+      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+        EXPORTING
+          val = |Label: the font "{ font }" is none of 0, A to H|.
     ENDIF.
-    " the scalable font takes heights and widths from 10 dots on
-    check_dots( mm   = ls_element-height
-                min  = 10
-                what = `the height of a text` ).
-    check_dots( mm   = ls_element-width
-                min  = 10
-                what = `the width of the characters of a text` ).
 
     INSERT ls_element INTO TABLE ms_label-t_element.
     result = me.
@@ -353,7 +614,8 @@ CLASS zabaputil_cl_util_label IMPLEMENTATION.
                     width     = width
                     height    = height
                     thickness = thickness
-                    rounding  = rounding ) INTO TABLE ms_label-t_element.
+                    rounding  = rounding
+                    color     = check_color( color ) ) INTO TABLE ms_label-t_element.
     result = me.
 
   ENDMETHOD.
@@ -375,7 +637,42 @@ CLASS zabaputil_cl_util_label IMPLEMENTATION.
                     y         = y1
                     x2        = x2
                     y2        = y2
-                    thickness = thickness ) INTO TABLE ms_label-t_element.
+                    thickness = thickness
+                    color     = check_color( color ) ) INTO TABLE ms_label-t_element.
+    result = me.
+
+  ENDMETHOD.
+
+  METHOD ellipse.
+
+    check_position( x = x
+                    y = y ).
+    check_dots( mm   = width
+                min  = 3
+                what = `the width of an ellipse` ).
+    check_dots( mm   = height
+                min  = 3
+                what = `the height of an ellipse` ).
+    IF dots( mm         = width
+             resolution = ms_label-resolution ) > 4095 OR dots( mm         = height
+                                                                resolution = ms_label-resolution ) > 4095.
+      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+        EXPORTING
+          val = `Label: an ellipse of more than 4095 dots`.
+    ENDIF.
+    IF thickness < 0.
+      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+        EXPORTING
+          val = |Label: the thickness { thickness } mm is negative|.
+    ENDIF.
+
+    INSERT VALUE #( kind      = cs_kind-ellipse
+                    x         = x
+                    y         = y
+                    width     = width
+                    height    = height
+                    thickness = thickness
+                    color     = check_color( color ) ) INTO TABLE ms_label-t_element.
     result = me.
 
   ENDMETHOD.
@@ -394,8 +691,36 @@ CLASS zabaputil_cl_util_label IMPLEMENTATION.
     ls_element-height      = height.
     ls_element-module      = module.
     ls_element-orientation = check_orientation( orientation ).
+    ls_element-reverse     = reverse.
+    ls_element-readable    = to_upper( readable ).
+    IF ls_element-readable = cs_readable-none.
+      CLEAR ls_element-readable.
+    ELSEIF ls_element-readable <> cs_readable-below AND ls_element-readable <> cs_readable-above.
+      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+        EXPORTING
+          val = |Label: the text of a barcode "{ readable }" is none of N, B, A|.
+    ELSEIF ls_element-barcode = cs_barcode-qr OR ls_element-barcode = cs_barcode-datamatrix.
+      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+        EXPORTING
+          val = `Label: the printer prints a text with a linear barcode only`.
+    ENDIF.
 
-    CASE ls_element-barcode.
+    " a template checks the type; its data holds placeholders until it is
+    " filled
+    IF mv_template = abap_true.
+      IF ls_element-barcode <> cs_barcode-code128 AND ls_element-barcode <> cs_barcode-gs1_128
+          AND ls_element-barcode <> cs_barcode-ean13 AND ls_element-barcode <> cs_barcode-qr
+          AND ls_element-barcode <> cs_barcode-datamatrix.
+        RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+          EXPORTING
+            val = |Label: the barcode type "{ type }" is none of CODE128, GS1_128, EAN13, QR, DATAMATRIX|.
+      ENDIF.
+      IF ls_element-barcode = cs_barcode-qr.
+        ls_element-ecc = to_upper( ecc ).
+      ENDIF.
+    ENDIF.
+
+    CASE COND string( WHEN mv_template = abap_false THEN ls_element-barcode ).
       WHEN cs_barcode-code128.
         " the copy reads data in parentheses as GS1 data
         IF strlen( ls_element-text ) > 0 AND ls_element-text(1) = `(`.
@@ -427,6 +752,8 @@ CLASS zabaputil_cl_util_label IMPLEMENTATION.
                                            ecc = ls_element-ecc ).
       WHEN cs_barcode-datamatrix.
         zabaputil_cl_util_label_bcode=>datamatrix( ls_element-text ).
+      WHEN ``.
+        " a template: checked when it is filled
       WHEN OTHERS.
         RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
           EXPORTING
@@ -466,9 +793,137 @@ CLASS zabaputil_cl_util_label IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD image.
+
+    check_position( x = x
+                    y = y ).
+    zabaputil_cl_util_label_image=>check( rows ).
+
+    INSERT VALUE #( kind  = cs_kind-image
+                    x     = x
+                    y     = y
+                    t_row = rows ) INTO TABLE ms_label-t_element.
+    result = me.
+
+  ENDMETHOD.
+
   METHOD gs1_text.
 
     result = zabaputil_cl_util_label_bcode=>gs1_text( data ).
+
+  ENDMETHOD.
+
+  METHOD text_block.
+
+    IF max_lines < 1 OR max_lines > 9999.
+      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+        EXPORTING
+          val = |Label: { max_lines } lines - a text block has 1 to 9999|.
+    ENDIF.
+    DATA(lv_align) = to_upper( align ).
+    IF lv_align <> cs_align-left AND lv_align <> cs_align-center
+        AND lv_align <> cs_align-right AND lv_align <> cs_align-justified.
+      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+        EXPORTING
+          val = |Label: the alignment "{ align }" is none of L, C, R, J|.
+    ENDIF.
+    check_dots( mm   = block_width
+                min  = 1
+                what = `the width of a text block` ).
+
+    text( x           = x
+          y           = y
+          height      = height
+          text        = text
+          width       = width
+          orientation = orientation
+          font        = font
+          reverse     = reverse ).
+    " the text just added becomes a block
+    DATA(lv_index) = lines( ms_label-t_element ).
+    ASSIGN ms_label-t_element[ lv_index ] TO FIELD-SYMBOL(<ls_element>).
+    <ls_element>-block_width = block_width.
+    <ls_element>-max_lines   = max_lines.
+    <ls_element>-align       = lv_align.
+    <ls_element>-spacing     = spacing.
+    result = me.
+
+  ENDMETHOD.
+
+  METHOD font_dots.
+
+    DATA lv_height TYPE i.
+    DATA lv_width  TYPE i.
+
+    result-height = dots( mm         = element-height
+                          resolution = resolution ).
+    result-width = dots( mm         = element-width
+                         resolution = resolution ).
+    IF element-font IS INITIAL OR element-font = cs_font-scalable.
+      RETURN.
+    ENDIF.
+
+    matrix( EXPORTING font       = element-font
+                      resolution = resolution
+            IMPORTING height     = lv_height
+                      width      = lv_width ).
+    DATA(lv_times) = multiple( size = result-height
+                               base = lv_height ).
+    result-height = lv_times * lv_height.
+    IF element-width IS NOT INITIAL.
+      lv_times = multiple( size = result-width
+                           base = lv_width ).
+    ENDIF.
+    result-width = lv_times * lv_width.
+
+  ENDMETHOD.
+
+  METHOD matrix.
+
+    " height x width in dots: the same at every resolution but for E and H
+    CASE font.
+      WHEN cs_font-a.
+        height = 9.
+        width = 5.
+      WHEN cs_font-b.
+        height = 11.
+        width = 7.
+      WHEN cs_font-c OR cs_font-d.
+        height = 18.
+        width = 10.
+      WHEN cs_font-e.
+        IF resolution = cs_resolution-dpmm8.
+          height = 28.
+          width = 15.
+        ELSE.
+          height = 42.
+          width = 20.
+        ENDIF.
+      WHEN cs_font-f.
+        height = 26.
+        width = 13.
+      WHEN cs_font-g.
+        height = 60.
+        width = 40.
+      WHEN cs_font-h.
+        IF resolution = cs_resolution-dpmm8.
+          height = 21.
+          width = 13.
+        ELSE.
+          height = 34.
+          width = 22.
+        ENDIF.
+    ENDCASE.
+
+  ENDMETHOD.
+
+  METHOD multiple.
+
+    " rounded half up, 1 to 10
+    result = ( 2 * size + base ) DIV ( 2 * base ).
+    result = nmax( val1 = 1
+                   val2 = nmin( val1 = 10
+                                val2 = result ) ).
 
   ENDMETHOD.
 
@@ -494,6 +949,17 @@ CLASS zabaputil_cl_util_label IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD check_color.
+
+    result = to_upper( val ).
+    IF result <> cs_color-black AND result <> cs_color-white.
+      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+        EXPORTING
+          val = |Label: the colour "{ val }" is none of B, W|.
+    ENDIF.
+
+  ENDMETHOD.
+
   METHOD check_dots.
 
     DATA(lv_dots) = dots( mm         = mm
@@ -506,6 +972,18 @@ CLASS zabaputil_cl_util_label IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD copies.
+
+    IF val < 1 OR val > 99999999.
+      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+        EXPORTING
+          val = |Label: { val } copies - 1 to 99,999,999|.
+    ENDIF.
+    ms_label-copies = val.
+    result = me.
+
+  ENDMETHOD.
+
   METHOD get.
 
     result = ms_label.
@@ -514,12 +992,14 @@ CLASS zabaputil_cl_util_label IMPLEMENTATION.
 
   METHOD render.
 
+    check_filled( ).
     result = zabaputil_cl_util_label_render=>render( ms_label ).
 
   ENDMETHOD.
 
   METHOD preview.
 
+    check_filled( ).
     result = zabaputil_cl_util_label_svg=>svg( ms_label ).
 
   ENDMETHOD.

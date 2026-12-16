@@ -17,6 +17,20 @@ CLASS ltcl_label DEFINITION FINAL
     METHODS text_too_small FOR TESTING.
     METHODS text_orientation_unknown FOR TESTING.
     METHODS text_outside FOR TESTING.
+    METHODS font_bitmap FOR TESTING.
+    METHODS font_resolution FOR TESTING.
+    METHODS font_unknown FOR TESTING.
+    METHODS text_block FOR TESTING.
+    METHODS text_block_escapes FOR TESTING.
+    METHODS text_block_refused FOR TESTING.
+    METHODS white_on_black FOR TESTING.
+    METHODS color_unknown FOR TESTING.
+    METHODS ellipse FOR TESTING.
+    METHODS ellipse_refused FOR TESTING.
+    METHODS copies FOR TESTING.
+    METHODS copies_refused FOR TESTING.
+    METHODS readable FOR TESTING.
+    METHODS readable_refused FOR TESTING.
     METHODS box_frame FOR TESTING.
     METHODS box_filled FOR TESTING.
     METHODS box_rounded FOR TESTING.
@@ -43,6 +57,8 @@ CLASS ltcl_label DEFINITION FINAL
     METHODS datamatrix_reserved FOR TESTING.
     METHODS datamatrix_refused FOR TESTING.
     METHODS readme_example FOR TESTING.
+    METHODS image FOR TESTING.
+    METHODS image_refused FOR TESTING.
     METHODS barcode_type_unknown FOR TESTING.
 
     "! The fields of the output: what lies between the frame and its end
@@ -278,6 +294,273 @@ CLASS ltcl_label IMPLEMENTATION.
         cl_abap_unit_assert=>fail( `a text left of the label` ).
       CATCH zabaputil_cx_util_label_error.
         RETURN.
+    ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD font_bitmap.
+
+    " A is 9 x 5 dots: 2.25 mm are 18 dots, twice the matrix, the width the
+    " same multiple; G is 60 x 40: 7.5 mm once, a width of 10 mm twice
+    DATA(lo_label) = label_8( ).
+    lo_label->text( x      = 5
+                    y      = 5
+                    height = '2.25'
+                    text   = `Bin 04`
+                    font   = zabaputil_cl_util_label=>cs_font-a ).
+    lo_label->text( x      = 5
+                    y      = 10
+                    height = '7.5'
+                    width  = 10
+                    text   = `XL`
+                    font   = `g` ).
+    " a size below the matrix prints it once
+    lo_label->text( x      = 5
+                    y      = 20
+                    height = '0.5'
+                    text   = `tiny`
+                    font   = zabaputil_cl_util_label=>cs_font-d ).
+
+    cl_abap_unit_assert=>assert_equals( exp = |^FO40,40^AAN,18,10^FDBin 04^FS\n| &&
+                                              |^FO40,80^AGN,60,80^FDXL^FS\n| &&
+                                              |^FO40,160^ADN,18,10^FDtiny^FS\n|
+                                        act = fields( lo_label ) ).
+
+  ENDMETHOD.
+
+  METHOD font_resolution.
+
+    " E and H have other matrices from 12 dots per millimetre on: 42 x 20
+    " and 34 x 22
+    DATA(lo_label) = zabaputil_cl_util_label=>create( width      = 100
+                                                      height     = 50
+                                                      resolution = 12 ).
+    lo_label->text( x      = 1
+                    y      = 1
+                    height = '3.5'
+                    text   = `OCR-B`
+                    font   = zabaputil_cl_util_label=>cs_font-e ).
+    lo_label->text( x           = 1
+                    y           = 10
+                    height      = 6
+                    text        = `OCR-A`
+                    font        = zabaputil_cl_util_label=>cs_font-h
+                    orientation = zabaputil_cl_util_label=>cs_orientation-rotated ).
+
+    cl_abap_unit_assert=>assert_equals( exp = |^FO12,12^AEN,42,20^FDOCR-B^FS\n| &&
+                                              |^FO12,120^AHR,68,44^FDOCR-A^FS\n|
+                                        act = fields( lo_label ) ).
+
+  ENDMETHOD.
+
+  METHOD font_unknown.
+
+    TRY.
+        label_8( )->text( x      = 0
+                          y      = 0
+                          height = 3
+                          text   = `x`
+                          font   = `Z` ).
+        cl_abap_unit_assert=>fail( `the font Z` ).
+      CATCH zabaputil_cx_util_label_error ##NO_HANDLER.
+    ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD text_block.
+
+    " 30 mm wide, three lines, centred; 1 mm between the lines, justified
+    DATA(lo_label) = label_8( ).
+    lo_label->text_block( x           = 5
+                          y           = 5
+                          block_width = 30
+                          max_lines   = 3
+                          height      = 3
+                          align       = zabaputil_cl_util_label=>cs_align-center
+                          text        = `ACME GmbH, Müllerstraße 1, 12345 Example City` ).
+    lo_label->text_block( x           = 50
+                          y           = 5
+                          block_width = 40
+                          max_lines   = 4
+                          height      = 3
+                          spacing     = 1
+                          align       = `j`
+                          font        = zabaputil_cl_util_label=>cs_font-d
+                          text        = `Keep dry.` ).
+
+    cl_abap_unit_assert=>assert_equals( exp = |^FO40,40^A0N,24,24^FB240,3,0,C,0| &&
+                                              |^FDACME GmbH, Müllerstraße 1, 12345 Example City^FS\n| &&
+                                              |^FO400,40^ADN,18,10^FB320,4,8,J,0^FDKeep dry.^FS\n|
+                                        act = fields( lo_label ) ).
+
+  ENDMETHOD.
+
+  METHOD text_block_escapes.
+
+    " in a block a backslash is written twice and a line feed as \& - both
+    " as hexadecimal values of the backslash
+    DATA(lo_label) = label_8( ).
+    lo_label->text_block( x           = 0
+                          y           = 0
+                          block_width = 50
+                          max_lines   = 2
+                          height      = 3
+                          text        = |C:\\temp\n^ok| ).
+
+    cl_abap_unit_assert=>assert_equals( exp = |^FO0,0^A0N,24,24^FB400,2,0,L,0^FH\\^FDC:\\5C\\5Ctemp\\5C&\\5Eok^FS\n|
+                                        act = fields( lo_label ) ).
+
+  ENDMETHOD.
+
+  METHOD text_block_refused.
+
+    " no lines; an alignment X
+    TRY.
+        label_8( )->text_block( x           = 0
+                                y           = 0
+                                block_width = 50
+                                max_lines   = 0
+                                height      = 3
+                                text        = `x` ).
+        cl_abap_unit_assert=>fail( `a block of no lines` ).
+      CATCH zabaputil_cx_util_label_error ##NO_HANDLER.
+    ENDTRY.
+    TRY.
+        label_8( )->text_block( x           = 0
+                                y           = 0
+                                block_width = 50
+                                max_lines   = 2
+                                height      = 3
+                                align       = `X`
+                                text        = `x` ).
+        cl_abap_unit_assert=>fail( `the alignment X` ).
+      CATCH zabaputil_cx_util_label_error ##NO_HANDLER.
+    ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD white_on_black.
+
+    " a black box, a text printed in reverse on it, a white line through it;
+    " a white box, a barcode printed in reverse
+    DATA(lo_label) = label_8( ).
+    lo_label->box( x = 5 y = 5 width = 40 height = 10 thickness = 5 ).
+    lo_label->text( x = 6 y = 6 height = 4 text = `SALE` reverse = abap_true ).
+    lo_label->line( x1 = 5 y1 = 12 x2 = 45 y2 = 12 thickness = '0.5' color = `w` ).
+    lo_label->box( x = 30 y = 30 width = 10 height = 10 thickness = 1
+                   color = zabaputil_cl_util_label=>cs_color-white ).
+    lo_label->barcode( type    = zabaputil_cl_util_label=>cs_barcode-code128
+                       x       = 5
+                       y       = 30
+                       data    = `4711`
+                       reverse = abap_true ).
+
+    cl_abap_unit_assert=>assert_equals( exp = |^FO40,40^GB320,80,40,B,0^FS\n| &&
+                                              |^FO48,48^FR^A0N,32,32^FDSALE^FS\n| &&
+                                              |^FO40,96^GB320,4,4,W,0^FS\n| &&
+                                              |^FO240,240^GB80,80,8,W,0^FS\n| &&
+                                              |^FO40,240^FR^BY2^BCN,80,N,N,N,N^FD>;4711^FS\n|
+                                        act = fields( lo_label ) ).
+
+  ENDMETHOD.
+
+  METHOD color_unknown.
+
+    TRY.
+        label_8( )->box( x = 0 y = 0 width = 5 height = 5 color = `R` ).
+        cl_abap_unit_assert=>fail( `the colour R` ).
+      CATCH zabaputil_cx_util_label_error ##NO_HANDLER.
+    ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD ellipse.
+
+    " an ellipse, a circle (the same width and height), a thin ring of two
+    " dots, a white disc
+    DATA(lo_label) = label_8( ).
+    lo_label->ellipse( x = 5 y = 5 width = 30 height = 15 thickness = '0.5' ).
+    lo_label->ellipse( x = 40 y = 5 width = 15 height = 15 thickness = 1 ).
+    lo_label->ellipse( x = 60 y = 5 width = 10 height = 5 ).
+    lo_label->ellipse( x = 75 y = 5 width = 10 height = 10 thickness = 5 color = `W` ).
+
+    cl_abap_unit_assert=>assert_equals( exp = |^FO40,40^GE240,120,4,B^FS\n| &&
+                                              |^FO320,40^GC120,8,B^FS\n| &&
+                                              |^FO480,40^GE80,40,2,B^FS\n| &&
+                                              |^FO600,40^GC80,40,W^FS\n|
+                                        act = fields( lo_label ) ).
+
+  ENDMETHOD.
+
+  METHOD ellipse_refused.
+
+    " less than 3 dots
+    TRY.
+        label_8( )->ellipse( x = 0 y = 0 width = '0.25' height = 5 ).
+        cl_abap_unit_assert=>fail( `an ellipse of 2 dots` ).
+      CATCH zabaputil_cx_util_label_error ##NO_HANDLER.
+    ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD copies.
+
+    " three labels: the print quantity before the end of the format; one is
+    " the printer's default and is not written
+    DATA(lo_label) = label_8( ).
+    lo_label->text( x = 5 y = 5 height = 5 text = `ACME GmbH` ).
+
+    cl_abap_unit_assert=>assert_equals(
+        exp = |^XA\n^CI28\n^PW800\n^LL400\n^LH0,0\n^FO40,40^A0N,40,40^FDACME GmbH^FS\n^PQ3\n^XZ\n|
+        act = lo_label->copies( 3 )->render( ) ).
+    cl_abap_unit_assert=>assert_equals(
+        exp = |^XA\n^CI28\n^PW800\n^LL400\n^LH0,0\n^FO40,40^A0N,40,40^FDACME GmbH^FS\n^XZ\n|
+        act = lo_label->copies( 1 )->render( ) ).
+
+  ENDMETHOD.
+
+  METHOD copies_refused.
+
+    TRY.
+        label_8( )->copies( 0 ).
+        cl_abap_unit_assert=>fail( `no copies` ).
+      CATCH zabaputil_cx_util_label_error ##NO_HANDLER.
+    ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD readable.
+
+    " the text below and above the bars, in the scalable font at 2.5 mm
+    DATA(lo_label) = label_8( ).
+    lo_label->barcode( type     = zabaputil_cl_util_label=>cs_barcode-code128
+                       x        = 5
+                       y        = 5
+                       data     = `4711`
+                       readable = zabaputil_cl_util_label=>cs_readable-below ).
+    lo_label->barcode( type     = zabaputil_cl_util_label=>cs_barcode-ean13
+                       x        = 50
+                       y        = 5
+                       data     = `400638133393`
+                       readable = `a` ).
+
+    cl_abap_unit_assert=>assert_equals( exp = |^FO40,40^A0N,20,20^BY2^BCN,80,Y,N,N,N^FD>;4711^FS\n| &&
+                                              |^FO400,40^A0N,20,20^BY2^BEN,80,Y,Y^FD400638133393^FS\n|
+                                        act = fields( lo_label ) ).
+
+  ENDMETHOD.
+
+  METHOD readable_refused.
+
+    " no text with a matrix code
+    TRY.
+        label_8( )->barcode( type     = zabaputil_cl_util_label=>cs_barcode-qr
+                             x        = 0
+                             y        = 0
+                             data     = `4711`
+                             readable = zabaputil_cl_util_label=>cs_readable-below ).
+        cl_abap_unit_assert=>fail( `a text with a QR code` ).
+      CATCH zabaputil_cx_util_label_error ##NO_HANDLER.
     ENDTRY.
 
   ENDMETHOD.
@@ -769,6 +1052,34 @@ CLASS ltcl_label IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD image.
+
+    " ten dots wide: two bytes a row, six bytes in all - FFC0 8040 FFC0,
+    " compressed: white to the end of a row a comma, a repeated row a colon
+    DATA(lo_label) = label_8( ).
+    lo_label->image( x    = 5
+                     y    = 5
+                     rows = VALUE #( ( `1111111111` )
+                                     ( `1000000001` )
+                                     ( `1111111111` ) ) ).
+
+    cl_abap_unit_assert=>assert_equals( exp = |^FO40,40^GFA,6,6,2,FFC,804,FFC,^FS\n|
+                                        act = fields( lo_label ) ).
+
+  ENDMETHOD.
+
+  METHOD image_refused.
+
+    TRY.
+        label_8( )->image( x    = 0
+                           y    = 0
+                           rows = VALUE #( ( `11` ) ( `1` ) ) ).
+        cl_abap_unit_assert=>fail( `rows of different lengths` ).
+      CATCH zabaputil_cx_util_label_error ##NO_HANDLER.
+    ENDTRY.
+
+  ENDMETHOD.
+
   METHOD readme_example.
 
     " the example of README.md, as it stands there
@@ -878,6 +1189,18 @@ CLASS ltcl_samples DEFINITION FINAL
       RETURNING
         VALUE(result) TYPE REF TO zabaputil_cl_util_label.
 
+    CLASS-METHODS image
+      RETURNING
+        VALUE(result) TYPE REF TO zabaputil_cl_util_label.
+
+    CLASS-METHODS blocks
+      RETURNING
+        VALUE(result) TYPE REF TO zabaputil_cl_util_label.
+
+    CLASS-METHODS filled
+      RETURNING
+        VALUE(result) TYPE REF TO zabaputil_cl_util_label.
+
 ENDCLASS.
 
 
@@ -890,7 +1213,11 @@ CLASS ltcl_samples IMPLEMENTATION.
                       ( name = `graphics` label = graphics( ) )
                       ( name = `barcodes` label = barcodes( ) )
                       ( name = `rotated`  label = rotated( ) )
-                      ( name = `small-24` label = small_24( ) ) ).
+                      ( name = `small-24` label = small_24( ) )
+                      ( name = `image`    label = image( ) )
+                      ( name = `blocks`   label = blocks( ) )
+                      ( name = `template` label = filled( ) )
+                      ( name = `demo`     label = zabaputil_cl_util_label_demo=>label( ) ) ).
 
   ENDMETHOD.
 
@@ -995,6 +1322,8 @@ CLASS ltcl_samples IMPLEMENTATION.
     result->text( x = 20 y = 18 height = 4 width = 6 text = `wide` ).
     result->text( x = 20 y = 25 height = 3 text = `<A & "B"> 5^2 ~ C:\temp` ).
     result->text( x = 20 y = 31 height = 3 text = `Müllerstraße · Øresund · Łódź` ).
+    result->text( x = 20 y = 37 height = '2.25' text = `font A twice: Bin 04-12-3` font = `A` ).
+    result->text( x = 20 y = 42 height = '3.5' text = `font E: 4006381333931` font = `E` ).
     result->text( x           = 15
                   y           = 4
                   height      = 3
@@ -1029,6 +1358,14 @@ CLASS ltcl_samples IMPLEMENTATION.
     result->line( x1 = 50 y1 = 26 x2 = 50 y2 = 44 thickness = '0.5' ).
     result->line( x1 = 6 y1 = 44 x2 = 40 y2 = 28 thickness = 1 ).
     result->line( x1 = 60 y1 = 28 x2 = 94 y2 = 44 thickness = 1 ).
+    result->ellipse( x = 56 y = 30 width = 18 height = 12 thickness = '0.5' ).
+    result->ellipse( x = 78 y = 30 width = 12 height = 12 thickness = 6 ).
+    " white on black: a text and a barcode printed in reverse, a white line
+    result->box( x = 6 y = 30 width = 40 height = 12 thickness = 6 ).
+    result->text( x = 8 y = 31 height = 4 text = `SALE -20%` reverse = abap_true ).
+    result->line( x1 = 6 y1 = 36 x2 = 46 y2 = 36 thickness = '0.3' color = `W` ).
+    result->barcode( type = zabaputil_cl_util_label=>cs_barcode-code128 x = 8 y = 37 height = 4 data = `4711`
+                     reverse = abap_true ).
 
   ENDMETHOD.
 
@@ -1053,6 +1390,11 @@ CLASS ltcl_samples IMPLEMENTATION.
     result->barcode( type = zabaputil_cl_util_label=>cs_barcode-datamatrix x = 100 y = 30 module = '0.75'
                      data = `ACME 4711 LOT42` ).
     result->text( x = 100 y = 44 height = 3 text = `Data Matrix` ).
+    " the text printed by the printer, below and above the bars
+    result->barcode( type = zabaputil_cl_util_label=>cs_barcode-code128 x = 60 y = 50 data = `BIN-04-12-3`
+                     readable = zabaputil_cl_util_label=>cs_readable-below ).
+    result->barcode( type = zabaputil_cl_util_label=>cs_barcode-ean13 x = 100 y = 65 height = 15
+                     data = `400638133393` readable = zabaputil_cl_util_label=>cs_readable-above ).
 
   ENDMETHOD.
 
@@ -1096,6 +1438,81 @@ CLASS ltcl_samples IMPLEMENTATION.
                      data = `041203` ).
     result->barcode( type = zabaputil_cl_util_label=>cs_barcode-qr x = 27 y = 4 ecc = `L`
                      data = `041203` ).
+
+  ENDMETHOD.
+
+  METHOD image.
+
+    " a bitmap of 40 x 40 dots: a frame, a diagonal and a filled square
+    DATA lt_row TYPE string_table.
+    DATA lv_row TYPE string.
+
+    DO 40 TIMES.
+      DATA(lv_y) = sy-index - 1.
+      CLEAR lv_row.
+      DO 40 TIMES.
+        DATA(lv_x) = sy-index - 1.
+        IF lv_x < 2 OR lv_x > 37 OR lv_y < 2 OR lv_y > 37 OR lv_x = lv_y
+            OR ( lv_x BETWEEN 24 AND 33 AND lv_y BETWEEN 6 AND 15 ).
+          lv_row = lv_row && `1`.
+        ELSE.
+          lv_row = lv_row && `0`.
+        ENDIF.
+      ENDDO.
+      INSERT lv_row INTO TABLE lt_row.
+    ENDDO.
+
+    result = zabaputil_cl_util_label=>create( width      = 50
+                                              height     = 25
+                                              resolution = 8 ).
+    result->image( x = 2 y = 2 rows = lt_row ).
+    result->text( x = 10 y = 3 height = 4 text = `ACME GmbH` ).
+
+  ENDMETHOD.
+
+  METHOD blocks.
+
+    " the four alignments in boxes of the width of their blocks
+    DATA(lv_text) = `Keep dry and away from heat. Store at 5 to 25 °C. Example AG, Müllerstraße 1`.
+
+    result = zabaputil_cl_util_label=>create( width      = 100
+                                              height     = 60
+                                              resolution = 12 ).
+    result->box( x = 4 y = 4 width = 44 height = 24 ).
+    result->text_block( x = 5 y = 5 block_width = 42 max_lines = 5 height = 3 text = lv_text ).
+    result->box( x = 52 y = 4 width = 44 height = 24 ).
+    result->text_block( x = 53 y = 5 block_width = 42 max_lines = 5 height = 3 text = lv_text
+                        align = zabaputil_cl_util_label=>cs_align-center ).
+    result->box( x = 4 y = 32 width = 44 height = 24 ).
+    result->text_block( x = 5 y = 33 block_width = 42 max_lines = 5 height = 3 text = lv_text
+                        align = zabaputil_cl_util_label=>cs_align-right ).
+    result->box( x = 52 y = 32 width = 44 height = 24 ).
+    result->text_block( x = 53 y = 33 block_width = 42 max_lines = 5 height = 3 text = lv_text
+                        align = zabaputil_cl_util_label=>cs_align-justified ).
+
+  ENDMETHOD.
+
+  METHOD filled.
+
+    " a template of a pallet label, filled
+    DATA(lo_template) = zabaputil_cl_util_label=>template( width      = 100
+                                                           height     = 60
+                                                           resolution = 8 ).
+    lo_template->box( x = 1 y = 1 width = 98 height = 58 thickness = '0.5' ).
+    lo_template->text( x = 4 y = 4 height = 3 text = `FROM` ).
+    lo_template->text_block( x = 4 y = 8 block_width = 44 max_lines = 3 height = 3 text = `{from}` ).
+    lo_template->text( x = 52 y = 4 height = 3 text = `TO` ).
+    lo_template->text_block( x = 52 y = 8 block_width = 44 max_lines = 3 height = 3 text = `{to}` ).
+    lo_template->line( x1 = 1 y1 = 20 x2 = 99 y2 = 20 thickness = '0.3' ).
+    lo_template->text( x = 4 y = 23 height = 3 text = `SSCC` ).
+    lo_template->barcode( type = zabaputil_cl_util_label=>cs_barcode-gs1_128 x = 4 y = 28 height = 20
+                          data = `(00){sscc}` readable = zabaputil_cl_util_label=>cs_readable-below ).
+
+    result = zabaputil_cl_util_label_tmpl=>fill(
+        template = lo_template
+        t_value  = VALUE #( ( name = `from` value = `ACME GmbH, Industriestraße 5, 12345 Example City` )
+                            ( name = `to`   value = |Example AG\nMüllerstraße 1\n54321 Sample Town| )
+                            ( name = `sscc` value = `34012345000000001` ) ) ).
 
   ENDMETHOD.
 

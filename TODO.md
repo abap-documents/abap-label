@@ -172,30 +172,30 @@ Where the code has to name the language, it says "the printer language" (rule 6)
 
 ## 3 - More of a label
 
-- [ ] **3.1 Images.** `image( x y rows )`: a monochrome bitmap, its rows from the top, `1` a
+- [x] **3.1 Images.** `image( x y rows )`: a monochrome bitmap, its rows from the top, `1` a
   black dot, one character per dot of the printer - sent as a graphic field in ASCII
   hexadecimal; the preview draws its dots. `zabaputil_cl_util_label_image` packs the rows.
-- [ ] **3.2 A bitmap file.** `zabaputil_cl_util_label_image=>from_bmp( )` reads a BMP of 1 bit
+- [x] **3.2 A bitmap file.** `zabaputil_cl_util_label_image=>from_bmp( )` reads a BMP of 1 bit
   per pixel into the rows of 3.1. Other formats and colour images stay out (README).
-- [ ] **3.3 Compression.** The graphic field in the compressed ASCII form the guide describes;
+- [x] **3.3 Compression.** The graphic field in the compressed ASCII form the guide describes;
   the output is shorter and prints the same dots (a test decompresses it).
-- [ ] **3.4 More fonts.** The bitmap fonts built into the printer, each with its size; the
+- [x] **3.4 More fonts.** The bitmap fonts built into the printer, each with its size; the
   preview maps each to a font of the browser.
-- [ ] **3.5 Text blocks.** A text in a block of a width and a number of lines, aligned left,
+- [x] **3.5 Text blocks.** A text in a block of a width and a number of lines, aligned left,
   right, centred or justified; the preview wraps it with its approximated widths.
-- [ ] **3.6 White on black.** Reverse printing of a field, and white boxes and lines.
-- [ ] **3.7 Ellipse and circle.**
-- [ ] **3.8 Copies.** The number of copies of a label.
-- [ ] **3.9 Interpretation line.** The text of a barcode printed by the printer below or above
+- [x] **3.6 White on black.** Reverse printing of a field, and white boxes and lines.
+- [x] **3.7 Ellipse and circle.**
+- [x] **3.8 Copies.** The number of copies of a label.
+- [x] **3.9 Interpretation line.** The text of a barcode printed by the printer below or above
   it, and drawn by the preview.
 
 ## 4 - Templates
 
-- [ ] **4.1 Named fields.** `zabaputil_cl_util_label_tmpl`: a label whose texts and barcode
+- [x] **4.1 Named fields.** `zabaputil_cl_util_label_tmpl`: a label whose texts and barcode
   data hold placeholders `{name}`; `fill( )` takes the values as name / value pairs or as a
   structure and returns the filled label. A placeholder without a value raises; `{{` and `}}`
   are the braces themselves.
-- [ ] **4.2** `render( )` and `preview( )` of a filled template are those of a label built by
+- [x] **4.2** `render( )` and `preview( )` of a filled template are those of a label built by
   hand with the same values - a test builds both.
 
 ## 5 - Several labels in one output
@@ -225,7 +225,7 @@ Where the code has to name the language, it says "the printer language" (rule 6)
 
 ## 8 - Documentation
 
-- [ ] **8.1 README.** Replace the plan by the documentation of what exists: building a label,
+- [x] **8.1 README.** Replace the plan by the documentation of what exists: building a label,
   rendering, the preview and what it approximates, what is not supported.
-- [ ] **8.2 A sample label.** `zabaputil_cl_util_label_demo=>label( )` returns a complete label
+- [x] **8.2 A sample label.** `zabaputil_cl_util_label_demo=>label( )` returns a complete label
   to try the classes with.

@@ -64,9 +64,12 @@ CLASS zabaputil_cl_util_label_render DEFINITION
     "! The field data of a text: the characters the printer language
     "! reserves (^ ~ and the hexadecimal indicator \) as hexadecimal values,
     "! and the command that announces them when there is one
+    "! In a text block the backslash is an escape of its own: a backslash
+    "! of the text is written twice, a line feed as backslash and ampersand
     CLASS-METHODS field_data
       IMPORTING
         val           TYPE string
+        block         TYPE abap_bool DEFAULT abap_false
       RETURNING
         VALUE(result) TYPE string.
 
@@ -88,6 +91,44 @@ CLASS zabaputil_cl_util_label_render DEFINITION
       IMPORTING
         element       TYPE zabaputil_cl_util_label=>ty_s_element
         resolution    TYPE i
+      RETURNING
+        VALUE(result) TYPE string.
+
+    CLASS-METHODS image
+      IMPORTING
+        element       TYPE zabaputil_cl_util_label=>ty_s_element
+        resolution    TYPE i
+      RETURNING
+        VALUE(result) TYPE string.
+
+    CLASS-METHODS ellipse
+      IMPORTING
+        element       TYPE zabaputil_cl_util_label=>ty_s_element
+        resolution    TYPE i
+      RETURNING
+        VALUE(result) TYPE string.
+
+    "! The interpretation line of a barcode: printed, and above the bars -
+    "! N,N, Y,N or Y,Y
+    CLASS-METHODS readable
+      IMPORTING
+        element       TYPE zabaputil_cl_util_label=>ty_s_element
+      RETURNING
+        VALUE(result) TYPE string.
+
+    "! The font of the interpretation line, when the barcode has one: the
+    "! scalable font at zabaputil_cl_util_label=>readable_height
+    CLASS-METHODS readable_font
+      IMPORTING
+        element       TYPE zabaputil_cl_util_label=>ty_s_element
+        resolution    TYPE i
+      RETURNING
+        VALUE(result) TYPE string.
+
+    "! The colour of an element: B or W
+    CLASS-METHODS color
+      IMPORTING
+        element       TYPE zabaputil_cl_util_label=>ty_s_element
       RETURNING
         VALUE(result) TYPE string.
 
@@ -121,21 +162,43 @@ CLASS zabaputil_cl_util_label_render IMPLEMENTATION.
              |^LH0,0\n|.
 
     LOOP AT label-t_element INTO DATA(ls_element).
+      DATA(lv_field) = ``.
       CASE ls_element-kind.
         WHEN zabaputil_cl_util_label=>cs_kind-text.
-          result = result && text( element    = ls_element
-                                   resolution = label-resolution ).
+          lv_field = text( element    = ls_element
+                           resolution = label-resolution ).
         WHEN zabaputil_cl_util_label=>cs_kind-box.
-          result = result && box( element    = ls_element
-                                  resolution = label-resolution ).
+          lv_field = box( element    = ls_element
+                          resolution = label-resolution ).
         WHEN zabaputil_cl_util_label=>cs_kind-line.
-          result = result && line( element    = ls_element
-                                   resolution = label-resolution ).
+          lv_field = line( element    = ls_element
+                           resolution = label-resolution ).
         WHEN zabaputil_cl_util_label=>cs_kind-barcode.
-          result = result && barcode( element    = ls_element
-                                      resolution = label-resolution ).
+          lv_field = barcode( element    = ls_element
+                              resolution = label-resolution ).
+        WHEN zabaputil_cl_util_label=>cs_kind-image.
+          lv_field = image( element    = ls_element
+                            resolution = label-resolution ).
+        WHEN zabaputil_cl_util_label=>cs_kind-ellipse.
+          lv_field = ellipse( element    = ls_element
+                              resolution = label-resolution ).
       ENDCASE.
+      " printed in reverse: the field reverse command behind the origin
+      IF ls_element-reverse = abap_true.
+        DATA(lv_origin) = find( val = lv_field
+                                sub = `^`
+                                occ = 2 ).
+        lv_field = substring( val = lv_field
+                              len = lv_origin ) && `^FR` && substring( val = lv_field
+                                                                     off = lv_origin ).
+      ENDIF.
+      result = result && lv_field.
     ENDLOOP.
+
+    " the print quantity, when it is more than one
+    IF label-copies > 1.
+      result = |{ result }^PQ{ label-copies }\n|.
+    ENDIF.
 
     result = |{ result }^XZ\n|.
 
@@ -143,16 +206,31 @@ CLASS zabaputil_cl_util_label_render IMPLEMENTATION.
 
   METHOD text.
 
-    " the scalable font 0: orientation, height and width of the characters
+    " the font: its name, orientation, height and width of the characters
+    DATA(ls_size) = zabaputil_cl_util_label=>font_dots( element    = element
+                                                        resolution = resolution ).
+    DATA(lv_font) = element-font.
+    IF lv_font IS INITIAL.
+      lv_font = zabaputil_cl_util_label=>cs_font-scalable.
+    ENDIF.
+
     result = origin( x          = element-x
                      y          = element-y
                      resolution = resolution ) &&
-             |^A0{ element-orientation },| &&
-             |{ zabaputil_cl_util_label=>dots( mm         = element-height
-                                               resolution = resolution ) },| &&
-             |{ zabaputil_cl_util_label=>dots( mm         = element-width
-                                               resolution = resolution ) }| &&
-             field_data( element-text ) && |\n|.
+             |^A{ lv_font }{ element-orientation },{ ls_size-height },{ ls_size-width }|.
+    IF element-max_lines > 0.
+      " the field block: width of the lines, lines at most, space between
+      " them, alignment, no hanging indent
+      result = result && |^FB{ zabaputil_cl_util_label=>dots( mm         = element-block_width
+                                                             resolution = resolution ) },| &&
+               |{ element-max_lines },{ zabaputil_cl_util_label=>dots( mm         = element-spacing
+                                                                  resolution = resolution ) },| &&
+               |{ element-align },0| &&
+               field_data( val   = element-text
+                           block = abap_true ) && |\n|.
+    ELSE.
+      result = result && field_data( element-text ) && |\n|.
+    ENDIF.
 
   ENDMETHOD.
 
@@ -173,7 +251,7 @@ CLASS zabaputil_cl_util_label_render IMPLEMENTATION.
     result = origin( x          = element-x
                      y          = element-y
                      resolution = resolution ) &&
-             |^GB{ lv_width },{ lv_height },{ lv_thickness },B,{ element-rounding }^FS\n|.
+             |^GB{ lv_width },{ lv_height },{ lv_thickness },{ color( element ) },{ element-rounding }^FS\n|.
 
   ENDMETHOD.
 
@@ -203,11 +281,11 @@ CLASS zabaputil_cl_util_label_render IMPLEMENTATION.
     IF lv_height = 0.
       " horizontal: a box as high as the line is thick
       result = result && |^GB{ nmax( val1 = lv_width
-                                     val2 = lv_thickness ) },{ lv_thickness },{ lv_thickness },B,0^FS\n|.
+                                     val2 = lv_thickness ) },{ lv_thickness },{ lv_thickness },{ color( element ) },0^FS\n|.
     ELSEIF lv_width = 0.
       " vertical: a box as wide as the line is thick
       result = result && |^GB{ lv_thickness },{ nmax( val1 = lv_height
-                                                      val2 = lv_thickness ) },{ lv_thickness },B,0^FS\n|.
+                                                      val2 = lv_thickness ) },{ lv_thickness },{ color( element ) },0^FS\n|.
     ELSE.
       " a diagonal: right-leaning (/) when one point is right of and above
       " the other, else left-leaning; its box 3 dots at least
@@ -218,7 +296,7 @@ CLASS zabaputil_cl_util_label_render IMPLEMENTATION.
       ENDIF.
       result = result && |^GD{ nmax( val1 = lv_width
                                      val2 = 3 ) },{ nmax( val1 = lv_height
-                                                          val2 = 3 ) },{ lv_thickness },B,{ lv_orientation }^FS\n|.
+                                                          val2 = 3 ) },{ lv_thickness },{ color( element ) },{ lv_orientation }^FS\n|.
     ENDIF.
 
   ENDMETHOD.
@@ -236,18 +314,20 @@ CLASS zabaputil_cl_util_label_render IMPLEMENTATION.
 
     CASE element-barcode.
       WHEN zabaputil_cl_util_label=>cs_barcode-code128 OR zabaputil_cl_util_label=>cs_barcode-gs1_128.
-        " the module width, then Code 128: orientation, height, no
-        " interpretation line (neither below nor above), no UCC check
-        " digit, no mode - the code sets are given in the data
-        result = result && |^BY{ lv_module }| &&
-                 |^BC{ element-orientation },{ lv_height },N,N,N,N| &&
+        " the font of the interpretation line when there is one, the module
+        " width, then Code 128: orientation, height, the interpretation line
+        " and whether above, no UCC check digit, no mode - the code sets are
+        " given in the data
+        result = result && readable_font( element    = element
+                                          resolution = resolution ) && |^BY{ lv_module }| &&
+                 |^BC{ element-orientation },{ lv_height },{ readable( element ) },N,N| &&
                  field_data( code128_data( element-text ) ) && |\n|.
       WHEN zabaputil_cl_util_label=>cs_barcode-ean13.
-        " the module width, then EAN-13: orientation, height, no
-        " interpretation line; the printer takes the 12 digits and adds
-        " the check digit itself
-        result = result && |^BY{ lv_module }| &&
-                 |^BE{ element-orientation },{ lv_height },N,N| &&
+        " as Code 128; the printer takes the 12 digits and adds the check
+        " digit itself
+        result = result && readable_font( element    = element
+                                          resolution = resolution ) && |^BY{ lv_module }| &&
+                 |^BE{ element-orientation },{ lv_height },{ readable( element ) }| &&
                  |^FD{ substring( val = element-text
                                   len = 12 ) }^FS\n|.
       WHEN zabaputil_cl_util_label=>cs_barcode-qr.
@@ -426,6 +506,79 @@ CLASS zabaputil_cl_util_label_render IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD image.
+
+    " the graphic field in ASCII hexadecimal, compressed: the number of
+    " bytes twice (for the ASCII form both are those of the image), the
+    " bytes of a row
+    DATA(lv_bytes) = zabaputil_cl_util_label_image=>bytes_per_row( element-t_row ).
+    DATA(lv_total) = lv_bytes * lines( element-t_row ).
+
+    result = origin( x          = element-x
+                     y          = element-y
+                     resolution = resolution ) &&
+             |^GFA,{ lv_total },{ lv_total },{ lv_bytes },| &&
+             zabaputil_cl_util_label_image=>compress( element-t_row ) && |^FS\n|.
+
+  ENDMETHOD.
+
+  METHOD ellipse.
+
+    " the graphic circle when width and height are the same, else the
+    " graphic ellipse; the thickness two dots at least
+    DATA(lv_width) = zabaputil_cl_util_label=>dots( mm         = element-width
+                                                    resolution = resolution ).
+    DATA(lv_height) = zabaputil_cl_util_label=>dots( mm         = element-height
+                                                     resolution = resolution ).
+    DATA(lv_thickness) = nmax( val1 = 2
+                               val2 = zabaputil_cl_util_label=>dots( mm         = element-thickness
+                                                                     resolution = resolution ) ).
+
+    result = origin( x          = element-x
+                     y          = element-y
+                     resolution = resolution ).
+    IF lv_width = lv_height.
+      result = result && |^GC{ lv_width },{ lv_thickness },{ color( element ) }^FS\n|.
+    ELSE.
+      result = result && |^GE{ lv_width },{ lv_height },{ lv_thickness },{ color( element ) }^FS\n|.
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD readable.
+
+    CASE element-readable.
+      WHEN zabaputil_cl_util_label=>cs_readable-below.
+        result = `Y,N`.
+      WHEN zabaputil_cl_util_label=>cs_readable-above.
+        result = `Y,Y`.
+      WHEN OTHERS.
+        result = `N,N`.
+    ENDCASE.
+
+  ENDMETHOD.
+
+  METHOD readable_font.
+
+    IF element-readable IS INITIAL.
+      RETURN.
+    ENDIF.
+    DATA(lv_height) = nmax( val1 = 10
+                            val2 = zabaputil_cl_util_label=>dots( mm         = zabaputil_cl_util_label=>readable_height
+                                                                  resolution = resolution ) ).
+    result = |^A0{ element-orientation },{ lv_height },{ lv_height }|.
+
+  ENDMETHOD.
+
+  METHOD color.
+
+    result = element-color.
+    IF result IS INITIAL.
+      result = zabaputil_cl_util_label=>cs_color-black.
+    ENDIF.
+
+  ENDMETHOD.
+
   METHOD origin.
 
     result = |^FO{ zabaputil_cl_util_label=>dots( mm         = x
@@ -443,6 +596,17 @@ CLASS zabaputil_cl_util_label_render IMPLEMENTATION.
                       sub  = `\`
                       with = `\5C`
                       occ  = 0 ).
+    IF block = abap_true.
+      " for the block, as hexadecimal values too: \\ a backslash, \& a line feed
+      result = replace( val  = result
+                        sub  = `\5C`
+                        with = `\5C\5C`
+                        occ  = 0 ).
+      result = replace( val  = result
+                        sub  = |\n|
+                        with = `\5C&`
+                        occ  = 0 ).
+    ENDIF.
     result = replace( val  = result
                       sub  = `^`
                       with = `\5E`

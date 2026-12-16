@@ -27,6 +27,17 @@ CLASS zabaputil_cl_util_label_svg DEFINITION
     "! condensed sans-serif, bold
     CONSTANTS c_font TYPE string VALUE `Arial Narrow, Liberation Sans Narrow, DejaVu Sans Condensed, sans-serif`.
 
+    "! The fonts of the browser for the bitmap fonts of the printer: a
+    "! monospaced font, whose characters are about 0.6 of their height wide
+    CONSTANTS c_font_bitmap TYPE string VALUE `DejaVu Sans Mono, Liberation Mono, monospace`.
+
+    "! How wide a character of the scalable font is taken to be when a
+    "! block is wrapped, in parts of the width of the characters
+    CONSTANTS c_advance TYPE ty_number VALUE '0.55'.
+
+    "! The paint of a field printed in reverse
+    CONSTANTS c_reverse TYPE string VALUE ` fill="#fff" style="mix-blend-mode:difference"`.
+
     "! Where the baseline of a text lies, from the top of its field, in
     "! parts of the height of the characters
     CONSTANTS c_baseline TYPE ty_number VALUE '0.8'.
@@ -52,6 +63,27 @@ CLASS zabaputil_cl_util_label_svg DEFINITION
       RETURNING
         VALUE(result) TYPE string.
 
+    CLASS-METHODS image
+      IMPORTING
+        element       TYPE zabaputil_cl_util_label=>ty_s_element
+        resolution    TYPE i
+      RETURNING
+        VALUE(result) TYPE string.
+
+    CLASS-METHODS ellipse
+      IMPORTING
+        element       TYPE zabaputil_cl_util_label=>ty_s_element
+        resolution    TYPE i
+      RETURNING
+        VALUE(result) TYPE string.
+
+    "! The text the printer prints with a barcode
+    CLASS-METHODS readable_text
+      IMPORTING
+        element       TYPE zabaputil_cl_util_label=>ty_s_element
+      RETURNING
+        VALUE(result) TYPE string.
+
     "! The dark modules of a row as a path: a rectangle per run of them
     "! @parameter row    | the modules, 1 dark
     "! @parameter y      | the top of the row, in dots
@@ -63,6 +95,15 @@ CLASS zabaputil_cl_util_label_svg DEFINITION
         y             TYPE i
         module        TYPE i
         height        TYPE i
+      RETURNING
+        VALUE(result) TYPE string.
+
+    "! A text block: its lines wrapped as the printer would wrap them,
+    "! with widths of characters that are an approximation
+    CLASS-METHODS block
+      IMPORTING
+        element       TYPE zabaputil_cl_util_label=>ty_s_element
+        resolution    TYPE i
       RETURNING
         VALUE(result) TYPE string.
 
@@ -121,20 +162,49 @@ CLASS zabaputil_cl_util_label_svg IMPLEMENTATION.
              |<rect width="{ lv_width }" height="{ lv_height }" fill="#fff"/>\n|.
 
     LOOP AT label-t_element INTO DATA(ls_element).
+      DATA(lv_element) = ``.
       CASE ls_element-kind.
         WHEN zabaputil_cl_util_label=>cs_kind-text.
-          result = result && text( element    = ls_element
-                                   resolution = label-resolution ).
+          lv_element = text( element    = ls_element
+                             resolution = label-resolution ).
         WHEN zabaputil_cl_util_label=>cs_kind-box.
-          result = result && box( element    = ls_element
-                                  resolution = label-resolution ).
+          lv_element = box( element    = ls_element
+                            resolution = label-resolution ).
         WHEN zabaputil_cl_util_label=>cs_kind-line.
-          result = result && line( element    = ls_element
-                                   resolution = label-resolution ).
+          lv_element = line( element    = ls_element
+                             resolution = label-resolution ).
         WHEN zabaputil_cl_util_label=>cs_kind-barcode.
-          result = result && barcode( element    = ls_element
-                                      resolution = label-resolution ).
+          lv_element = barcode( element    = ls_element
+                                resolution = label-resolution ).
+        WHEN zabaputil_cl_util_label=>cs_kind-image.
+          lv_element = image( element    = ls_element
+                              resolution = label-resolution ).
+        WHEN zabaputil_cl_util_label=>cs_kind-ellipse.
+          lv_element = ellipse( element    = ls_element
+                                resolution = label-resolution ).
       ENDCASE.
+      IF ls_element-color = zabaputil_cl_util_label=>cs_color-white.
+        " white: its fill and its stroke
+        lv_element = replace( val  = lv_element
+                              sub  = `"#000"`
+                              with = `"#fff"`
+                              occ  = 0 ).
+      ENDIF.
+      IF ls_element-reverse = abap_true.
+        " printed in reverse: white where the label is black and black where
+        " it is white - the difference of white and what lies below
+        IF lv_element CS ` fill="#000"`.
+          lv_element = replace( val  = lv_element
+                                sub  = ` fill="#000"`
+                                with = c_reverse
+                                occ  = 0 ).
+        ELSE.
+          " a text: the paint behind its tag name
+          lv_element = `<text` && c_reverse && substring( val = lv_element
+                                                         off = 5 ).
+        ENDIF.
+      ENDIF.
+      result = result && lv_element.
     ENDLOOP.
 
     result = |{ result }</svg>\n|.
@@ -144,6 +214,13 @@ CLASS zabaputil_cl_util_label_svg IMPLEMENTATION.
   METHOD text.
 
     DATA lv_transform TYPE string.
+
+    IF element-max_lines > 0.
+      result = block( element    = element
+                      resolution = resolution ).
+      RETURN.
+    ENDIF.
+
     DATA lv_anchor    TYPE string.
     DATA lv_scale     TYPE ty_number.
 
@@ -151,10 +228,24 @@ CLASS zabaputil_cl_util_label_svg IMPLEMENTATION.
                                                 resolution = resolution ).
     DATA(lv_y) = zabaputil_cl_util_label=>dots( mm         = element-y
                                                 resolution = resolution ).
-    DATA(lv_height) = zabaputil_cl_util_label=>dots( mm         = element-height
-                                                     resolution = resolution ).
-    DATA(lv_width) = zabaputil_cl_util_label=>dots( mm         = element-width
-                                                    resolution = resolution ).
+    DATA lv_family TYPE string.
+    DATA lv_weight TYPE string.
+    DATA lv_wide   TYPE ty_number.
+
+    " the size the printer gets
+    DATA(ls_size) = zabaputil_cl_util_label=>font_dots( element    = element
+                                                        resolution = resolution ).
+    DATA(lv_height) = ls_size-height.
+    DATA(lv_width) = ls_size-width.
+    IF element-font IS INITIAL OR element-font = zabaputil_cl_util_label=>cs_font-scalable.
+      lv_family = c_font.
+      lv_weight = `bold`.
+      lv_wide = lv_height.
+    ELSE.
+      lv_family = c_font_bitmap.
+      lv_weight = `normal`.
+      lv_wide = lv_height * '0.6'.
+    ENDIF.
 
     " the field turned about its top left corner: the text reads from that
     " corner on (normal, rotated) or ends at it (inverted, bottom up), so
@@ -171,15 +262,127 @@ CLASS zabaputil_cl_util_label_svg IMPLEMENTATION.
       WHEN OTHERS.
         lv_transform = |translate({ lv_x },{ lv_y })|.
     ENDCASE.
-    " characters narrower or wider than high
-    IF lv_width <> lv_height.
-      lv_scale = lv_width / lv_height.
+    " characters narrower or wider than the font of the browser draws them
+    IF lv_width <> lv_wide.
+      lv_scale = lv_width / lv_wide.
       lv_transform = |{ lv_transform } scale({ num( lv_scale ) },1)|.
     ENDIF.
 
     result = |<text transform="{ lv_transform }" y="{ num( lv_height * c_baseline ) }"{ lv_anchor } | &&
-             |font-family="{ c_font }" font-weight="bold" font-size="{ lv_height }" xml:space="preserve">| &&
+             |font-family="{ lv_family }" font-weight="{ lv_weight }" font-size="{ lv_height }" xml:space="preserve">| &&
              |{ zabaputil_cl_util_label_ctx=>c_escape_xml( element-text ) }</text>\n|.
+
+  ENDMETHOD.
+
+  METHOD block.
+
+    TYPES:
+      BEGIN OF ty_s_line,
+        text TYPE string,
+        last TYPE abap_bool,
+      END OF ty_s_line.
+    DATA lt_line    TYPE STANDARD TABLE OF ty_s_line WITH EMPTY KEY.
+    DATA lv_family  TYPE string.
+    DATA lv_weight  TYPE string.
+    DATA lv_wide    TYPE ty_number.
+    DATA lv_advance TYPE ty_number.
+    DATA lv_scale   TYPE ty_number.
+    DATA lv_current TYPE string.
+    DATA lv_anchor  TYPE string.
+    DATA lv_x       TYPE ty_number.
+    DATA lv_spans   TYPE string.
+
+    DATA(ls_size) = zabaputil_cl_util_label=>font_dots( element    = element
+                                                        resolution = resolution ).
+    IF element-font IS INITIAL OR element-font = zabaputil_cl_util_label=>cs_font-scalable.
+      lv_family = c_font.
+      lv_weight = `bold`.
+      lv_wide = ls_size-height.
+      lv_advance = ls_size-width * c_advance.
+    ELSE.
+      lv_family = c_font_bitmap.
+      lv_weight = `normal`.
+      lv_wide = ls_size-height * '0.6'.
+      lv_advance = ls_size-width.
+    ENDIF.
+    lv_scale = 1.
+    IF ls_size-width <> lv_wide.
+      lv_scale = ls_size-width / lv_wide.
+    ENDIF.
+
+    DATA(lv_block) = zabaputil_cl_util_label=>dots( mm         = element-block_width
+                                                    resolution = resolution ).
+    DATA(lv_pitch) = ls_size-height + zabaputil_cl_util_label=>dots( mm         = element-spacing
+                                                                     resolution = resolution ).
+    DATA(lv_chars) = nmax( val1 = 1
+                           val2 = CONV i( floor( lv_block / lv_advance ) ) ).
+
+    " the words wrapped into lines of so many characters; a word longer
+    " than a line is cut, as the printer cuts it; a line feed ends a line
+    SPLIT element-text AT |\n| INTO TABLE DATA(lt_paragraph).
+    LOOP AT lt_paragraph INTO DATA(lv_paragraph).
+      CLEAR lv_current.
+      SPLIT lv_paragraph AT ` ` INTO TABLE DATA(lt_word).
+      LOOP AT lt_word INTO DATA(lv_word) WHERE table_line IS NOT INITIAL.
+        WHILE strlen( lv_word ) > lv_chars.
+          IF lv_current IS NOT INITIAL.
+            INSERT VALUE #( text = lv_current ) INTO TABLE lt_line.
+            CLEAR lv_current.
+          ENDIF.
+          INSERT VALUE #( text = substring( val = lv_word
+                                            len = lv_chars ) ) INTO TABLE lt_line.
+          lv_word = substring( val = lv_word
+                               off = lv_chars ).
+        ENDWHILE.
+        IF lv_current IS INITIAL.
+          lv_current = lv_word.
+        ELSEIF strlen( lv_current ) + 1 + strlen( lv_word ) <= lv_chars.
+          lv_current = |{ lv_current } { lv_word }|.
+        ELSE.
+          INSERT VALUE #( text = lv_current ) INTO TABLE lt_line.
+          lv_current = lv_word.
+        ENDIF.
+      ENDLOOP.
+      INSERT VALUE #( text = lv_current
+                      last = abap_true ) INTO TABLE lt_line.
+    ENDLOOP.
+
+    " the alignment; x in the scaled coordinates of the text
+    CASE element-align.
+      WHEN zabaputil_cl_util_label=>cs_align-center.
+        lv_anchor = ` text-anchor="middle"`.
+        lv_x = lv_block / 2 / lv_scale.
+      WHEN zabaputil_cl_util_label=>cs_align-right.
+        lv_anchor = ` text-anchor="end"`.
+        lv_x = lv_block / lv_scale.
+    ENDCASE.
+
+    " the lines beyond the last are printed over it
+    LOOP AT lt_line INTO DATA(ls_line).
+      DATA(lv_row) = nmin( val1 = sy-tabix
+                           val2 = element-max_lines ) - 1.
+      DATA(lv_length) = ``.
+      IF element-align = zabaputil_cl_util_label=>cs_align-justified AND ls_line-last = abap_false
+          AND ls_line-text CA ` `.
+        lv_length = | textLength="{ num( lv_block / lv_scale ) }" lengthAdjust="spacing"|.
+      ENDIF.
+      lv_spans = lv_spans && |<tspan x="{ num( lv_x ) }" y="{ num( lv_row * lv_pitch + ls_size-height * c_baseline ) }"| &&
+                 |{ lv_length }>{ zabaputil_cl_util_label_ctx=>c_escape_xml( ls_line-text ) }</tspan>|.
+    ENDLOOP.
+
+    DATA(lv_transform) = turn( x           = zabaputil_cl_util_label=>dots( mm         = element-x
+                                                                            resolution = resolution )
+                               y           = zabaputil_cl_util_label=>dots( mm         = element-y
+                                                                            resolution = resolution )
+                               width       = lv_block
+                               height      = element-max_lines * lv_pitch
+                               orientation = element-orientation ).
+    IF lv_scale <> 1.
+      lv_transform = |{ lv_transform } scale({ num( lv_scale ) },1)|.
+    ENDIF.
+
+    result = |<text transform="{ lv_transform }"{ lv_anchor } font-family="{ lv_family }" font-weight="{ lv_weight }" | &&
+             |font-size="{ ls_size-height }" xml:space="preserve">{ lv_spans }</text>\n|.
 
   ENDMETHOD.
 
@@ -232,11 +435,114 @@ CLASS zabaputil_cl_util_label_svg IMPLEMENTATION.
       ENDLOOP.
     ENDIF.
 
-    result = |<path transform="{ turn( x           = lv_x
-                                       y           = lv_y
-                                       width       = lv_width
-                                       height      = lv_height
-                                       orientation = element-orientation ) }" d="{ lv_path }" fill="#000"/>\n|.
+    IF element-readable IS INITIAL.
+      result = |<path transform="{ turn( x           = lv_x
+                                         y           = lv_y
+                                         width       = lv_width
+                                         height      = lv_height
+                                         orientation = element-orientation ) }" d="{ lv_path }" fill="#000"/>\n|.
+      RETURN.
+    ENDIF.
+
+    " the text of the barcode, centred below or above the bars, a gap of
+    " two dots between; above, the bars move down by the text and the gap
+    DATA(lv_text) = nmax( val1 = 10
+                          val2 = zabaputil_cl_util_label=>dots( mm         = zabaputil_cl_util_label=>readable_height
+                                                                resolution = resolution ) ).
+    DATA(lv_line) = |<text x="{ num( lv_width / 2 ) }" y="{ num( COND #( WHEN element-readable = zabaputil_cl_util_label=>cs_readable-above
+                                                                   THEN lv_text * c_baseline
+                                                                   ELSE lv_height + 2 + lv_text * c_baseline ) ) }" | &&
+                    |text-anchor="middle" font-family="{ c_font }" font-weight="bold" font-size="{ lv_text }" fill="#000">| &&
+                    |{ zabaputil_cl_util_label_ctx=>c_escape_xml( readable_text( element ) ) }</text>|.
+    IF element-readable = zabaputil_cl_util_label=>cs_readable-above.
+      lv_path = |<path transform="translate(0,{ lv_text + 2 })" d="{ lv_path }" fill="#000"/>|.
+    ELSE.
+      lv_path = |<path d="{ lv_path }" fill="#000"/>|.
+    ENDIF.
+    result = |<g transform="{ turn( x           = lv_x
+                                    y           = lv_y
+                                    width       = lv_width
+                                    height      = lv_height + 2 + lv_text
+                                    orientation = element-orientation ) }">{ lv_path }{ lv_line }</g>\n|.
+
+  ENDMETHOD.
+
+  METHOD readable_text.
+
+    " what the printer prints: the data, GS1 data in parentheses with its
+    " check digits, the 13 digits of an EAN-13
+    CASE element-barcode.
+      WHEN zabaputil_cl_util_label=>cs_barcode-gs1_128.
+        result = zabaputil_cl_util_label=>gs1_text( element-text ).
+      WHEN zabaputil_cl_util_label=>cs_barcode-ean13.
+        result = substring( val = element-text
+                            len = 12 ).
+        result = result && zabaputil_cl_util_label_ctx=>barcode_gs1_calc_check_digit( result ).
+      WHEN OTHERS.
+        result = element-text.
+    ENDCASE.
+
+  ENDMETHOD.
+
+  METHOD image.
+
+    DATA lv_path TYPE string.
+
+    " one dot of the printer per character, a rectangle per run of black
+    LOOP AT element-t_row INTO DATA(lv_row).
+      lv_path = lv_path && runs( row    = lv_row
+                                 y      = sy-tabix - 1
+                                 module = 1
+                                 height = 1 ).
+    ENDLOOP.
+    IF lv_path IS INITIAL.
+      " all white: nothing to draw, but still one element per line
+      lv_path = `M0 0`.
+    ENDIF.
+
+    result = |<path transform="translate({ zabaputil_cl_util_label=>dots( mm         = element-x
+                                                                          resolution = resolution ) },| &&
+             |{ zabaputil_cl_util_label=>dots( mm         = element-y
+                                               resolution = resolution ) })" d="{ lv_path }" fill="#000"/>\n|.
+
+  ENDMETHOD.
+
+  METHOD ellipse.
+
+    DATA lv_cx TYPE ty_number.
+    DATA lv_cy TYPE ty_number.
+    DATA lv_rx TYPE ty_number.
+    DATA lv_ry TYPE ty_number.
+
+    DATA(lv_x) = zabaputil_cl_util_label=>dots( mm         = element-x
+                                                resolution = resolution ).
+    DATA(lv_y) = zabaputil_cl_util_label=>dots( mm         = element-y
+                                                resolution = resolution ).
+    DATA(lv_width) = zabaputil_cl_util_label=>dots( mm         = element-width
+                                                    resolution = resolution ).
+    DATA(lv_height) = zabaputil_cl_util_label=>dots( mm         = element-height
+                                                     resolution = resolution ).
+    DATA(lv_thickness) = nmax( val1 = 2
+                               val2 = zabaputil_cl_util_label=>dots( mm         = element-thickness
+                                                                     resolution = resolution ) ).
+    lv_cx = lv_x + lv_width / 2.
+    lv_cy = lv_y + lv_height / 2.
+
+    IF 2 * lv_thickness >= nmin( val1 = lv_width
+                                 val2 = lv_height ).
+      " filled
+      lv_rx = lv_width / 2.
+      lv_ry = lv_height / 2.
+      result = |<ellipse cx="{ num( lv_cx ) }" cy="{ num( lv_cy ) }" rx="{ num( lv_rx ) }" ry="{ num( lv_ry ) }" | &&
+               |fill="#000"/>\n|.
+      RETURN.
+    ENDIF.
+
+    " a ring inside the box: the stroke along the middle of the thickness
+    lv_rx = ( lv_width - lv_thickness ) / 2.
+    lv_ry = ( lv_height - lv_thickness ) / 2.
+    result = |<ellipse cx="{ num( lv_cx ) }" cy="{ num( lv_cy ) }" rx="{ num( lv_rx ) }" ry="{ num( lv_ry ) }" | &&
+             |fill="none" stroke="#000" stroke-width="{ lv_thickness }"/>\n|.
 
   ENDMETHOD.
 
