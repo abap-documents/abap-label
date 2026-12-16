@@ -3,7 +3,8 @@
 Labels for label printers, built purely in ABAP - text, barcodes, boxes, lines and images,
 placed in millimetres, printed in the language of the printer and previewed as SVG.
 
-> **Status: plan.** Nothing is built yet. This file says what the project is going to be;
+> **Status: being built.** Steps 1 and 2 are there: the label with text, boxes, lines and the
+> five barcodes, `render( )` and `preview( )`. The rest of this file is the plan;
 > [TODO.md](TODO.md) is the list of tasks it is built by, in their order.
 
 ## What it is for
