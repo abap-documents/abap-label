@@ -33,16 +33,166 @@ CLASS zabaputil_cl_util_label_image DEFINITION
       RETURNING
         VALUE(result) TYPE string.
 
+    "! The rows of a BMP file of one bit per pixel, uncompressed, stored
+    "! bottom up or top down: a pixel of the darker of the two colours of
+    "! the palette is black. Raises for anything else - another depth, a
+    "! compression, a file cut short
+    "! @parameter bmp | the bytes of the file
+    CLASS-METHODS from_bmp
+      IMPORTING
+        bmp           TYPE xstring
+      RETURNING
+        VALUE(result) TYPE string_table.
+
   PROTECTED SECTION.
   PRIVATE SECTION.
 
+    TYPES ty_number TYPE p LENGTH 16 DECIMALS 0.
+
     CONSTANTS c_digits TYPE string VALUE `0123456789ABCDEF`.
+
+    "! An unsigned number of the file, little endian
+    CLASS-METHODS number
+      IMPORTING
+        bmp           TYPE xstring
+        off           TYPE i
+        len           TYPE i
+      RETURNING
+        VALUE(result) TYPE ty_number.
+
+    "! A byte of the file
+    CLASS-METHODS byte
+      IMPORTING
+        bmp           TYPE xstring
+        off           TYPE i
+      RETURNING
+        VALUE(result) TYPE i.
 
 ENDCLASS.
 
 
 
 CLASS zabaputil_cl_util_label_image IMPLEMENTATION.
+
+  METHOD from_bmp.
+
+    DATA lv_height TYPE ty_number.
+    DATA lv_row    TYPE string.
+    DATA lv_stored TYPE i.
+    DATA lv_black  TYPE i.
+
+    " the file header (14 bytes) and the information header (40 at least)
+    IF xstrlen( bmp ) < 62 OR bmp(2) <> '424D'.
+      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+        EXPORTING
+          val = `Image: this is no BMP file`.
+    ENDIF.
+    DATA(lv_data) = CONV i( number( bmp = bmp
+                                    off = 10
+                                    len = 4 ) ).
+    DATA(lv_header) = CONV i( number( bmp = bmp
+                                      off = 14
+                                      len = 4 ) ).
+    DATA(lv_width) = CONV i( number( bmp = bmp
+                                     off = 18
+                                     len = 4 ) ).
+    lv_height = number( bmp = bmp
+                        off = 22
+                        len = 4 ).
+    DATA(lv_depth) = number( bmp = bmp
+                             off = 28
+                             len = 2 ).
+    DATA(lv_compression) = number( bmp = bmp
+                                   off = 30
+                                   len = 4 ).
+    IF lv_depth <> 1 OR lv_compression <> 0.
+      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+        EXPORTING
+          val = |Image: the BMP has { lv_depth } bits per pixel, compression { lv_compression } - | &&
+                |1 bit per pixel without compression is read|.
+    ENDIF.
+
+    " a negative height: the rows are stored from the top
+    DATA(lv_top_down) = xsdbool( lv_height >= 2147483648 ).
+    IF lv_top_down = abap_true.
+      lv_height = 4294967296 - lv_height.
+    ENDIF.
+    DATA(lv_rows) = CONV i( lv_height ).
+    IF lv_width <= 0 OR lv_rows <= 0.
+      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+        EXPORTING
+          val = `Image: the BMP has no pixels`.
+    ENDIF.
+
+    " the palette behind the headers, blue, green, red and a byte unused:
+    " the darker colour is black
+    DATA(lv_palette) = 14 + lv_header.
+    IF xstrlen( bmp ) < lv_palette + 8.
+      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+        EXPORTING
+          val = `Image: the BMP has no palette`.
+    ENDIF.
+    DATA(lv_light0) = byte( bmp = bmp off = lv_palette ) + byte( bmp = bmp off = lv_palette + 1 )
+                      + byte( bmp = bmp off = lv_palette + 2 ).
+    DATA(lv_light1) = byte( bmp = bmp off = lv_palette + 4 ) + byte( bmp = bmp off = lv_palette + 5 )
+                      + byte( bmp = bmp off = lv_palette + 6 ).
+    IF lv_light1 < lv_light0.
+      lv_black = 1.
+    ENDIF.
+
+    " a stored row has whole groups of four bytes
+    DATA(lv_stride) = ( lv_width + 31 ) DIV 32 * 4.
+    IF xstrlen( bmp ) < lv_data + lv_stride * lv_rows.
+      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+        EXPORTING
+          val = `Image: the BMP is cut short`.
+    ENDIF.
+
+    DO lv_rows TIMES.
+      DATA(lv_y) = sy-index - 1.
+      IF lv_top_down = abap_true.
+        lv_stored = lv_y.
+      ELSE.
+        lv_stored = lv_rows - 1 - lv_y.
+      ENDIF.
+      DATA(lv_start) = lv_data + lv_stored * lv_stride.
+      CLEAR lv_row.
+      DO lv_width TIMES.
+        DATA(lv_x) = sy-index - 1.
+        DATA(lv_byte) = byte( bmp = bmp
+                              off = lv_start + lv_x DIV 8 ).
+        " the first pixel in the highest bit
+        DATA(lv_bit) = lv_byte DIV ipow( base = 2
+                                         exp  = 7 - lv_x MOD 8 ) MOD 2.
+        IF lv_bit = lv_black.
+          lv_row = lv_row && `1`.
+        ELSE.
+          lv_row = lv_row && `0`.
+        ENDIF.
+      ENDDO.
+      INSERT lv_row INTO TABLE result.
+    ENDDO.
+
+  ENDMETHOD.
+
+  METHOD number.
+
+    DO len TIMES.
+      result = result + byte( bmp = bmp
+                              off = off + sy-index - 1 ) * ipow( base = 256
+                                                                 exp  = sy-index - 1 ).
+    ENDDO.
+
+  ENDMETHOD.
+
+  METHOD byte.
+
+    DATA lv_byte TYPE x LENGTH 1.
+
+    lv_byte = bmp+off(1).
+    result = lv_byte.
+
+  ENDMETHOD.
 
   METHOD check.
 

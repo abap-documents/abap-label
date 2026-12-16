@@ -265,6 +265,13 @@ Choices TODO.md left open, and what was taken.
   1 only) and packs them: eight dots to a byte, the first dot in the highest bit, a row filled
   with white to whole bytes. The model keeps the rows (`t_row` of the element). The preview
   draws a rectangle per run of black dots in a row.
+- **A bitmap file (3.2)**: `zabaputil_cl_util_label_image=>from_bmp( )` reads the BMP format
+  of Windows as far as a monochrome image needs it: the file header, an information header of
+  40 bytes or more, 1 bit per pixel, no compression, rows bottom up or (a negative height) top
+  down, each stored in whole groups of four bytes. Black is the darker of the two colours of
+  the palette (the lower sum of red, green and blue), whichever index it has. Any other depth
+  or a compression raises; converting a colour image stays out of scope. Pure byte arithmetic
+  on the `xstring` - no system call.
 - **Placeholder of task 0.1**: the facade itself, with a constant `product` (a constant called
   `name` does not transpile - it clashes with the `name` of a JavaScript class).
 
