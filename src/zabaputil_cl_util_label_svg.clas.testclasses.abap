@@ -15,6 +15,7 @@ CLASS ltcl_svg DEFINITION FINAL
     METHODS text_rotated FOR TESTING.
     METHODS text_reserved FOR TESTING.
     METHODS text_umlauts FOR TESTING.
+    METHODS text_bitmap_font FOR TESTING.
     METHODS barcode_code128 FOR TESTING.
     METHODS barcode_gs1_128 FOR TESTING.
     METHODS barcode_ean13 FOR TESTING.
@@ -186,6 +187,25 @@ CLASS ltcl_svg IMPLEMENTATION.
 
     cl_abap_unit_assert=>assert_equals(
         exp = |<path transform="translate(40,40)" d="M0 0h10v1h-10zM0 1h1v1h-1zM9 1h1v1h-1zM1 2h2v1h-2z" fill="#000"/>\n|
+        act = elements( lo_label ) ).
+
+  ENDMETHOD.
+
+  METHOD text_bitmap_font.
+
+    " font A twice: 18 x 10 dots, in a monospaced font of the browser, its
+    " characters scaled from 0.6 of the height (10.8) to 10
+    DATA(lo_label) = label_8( ).
+    lo_label->text( x      = 5
+                    y      = 5
+                    height = '2.25'
+                    text   = `Bin 04`
+                    font   = zabaputil_cl_util_label=>cs_font-a ).
+
+    cl_abap_unit_assert=>assert_equals(
+        exp = |<text transform="translate(40,40) scale(0.9259,1)" y="14.4" | &&
+              |font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-weight="normal" font-size="18" | &&
+              |xml:space="preserve">Bin 04</text>\n|
         act = elements( lo_label ) ).
 
   ENDMETHOD.

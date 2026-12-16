@@ -27,6 +27,10 @@ CLASS zabaputil_cl_util_label_svg DEFINITION
     "! condensed sans-serif, bold
     CONSTANTS c_font TYPE string VALUE `Arial Narrow, Liberation Sans Narrow, DejaVu Sans Condensed, sans-serif`.
 
+    "! The fonts of the browser for the bitmap fonts of the printer: a
+    "! monospaced font, whose characters are about 0.6 of their height wide
+    CONSTANTS c_font_bitmap TYPE string VALUE `DejaVu Sans Mono, Liberation Mono, monospace`.
+
     "! Where the baseline of a text lies, from the top of its field, in
     "! parts of the height of the characters
     CONSTANTS c_baseline TYPE ty_number VALUE '0.8'.
@@ -161,10 +165,24 @@ CLASS zabaputil_cl_util_label_svg IMPLEMENTATION.
                                                 resolution = resolution ).
     DATA(lv_y) = zabaputil_cl_util_label=>dots( mm         = element-y
                                                 resolution = resolution ).
-    DATA(lv_height) = zabaputil_cl_util_label=>dots( mm         = element-height
-                                                     resolution = resolution ).
-    DATA(lv_width) = zabaputil_cl_util_label=>dots( mm         = element-width
-                                                    resolution = resolution ).
+    DATA lv_family TYPE string.
+    DATA lv_weight TYPE string.
+    DATA lv_wide   TYPE ty_number.
+
+    " the size the printer gets
+    DATA(ls_size) = zabaputil_cl_util_label=>font_dots( element    = element
+                                                        resolution = resolution ).
+    DATA(lv_height) = ls_size-height.
+    DATA(lv_width) = ls_size-width.
+    IF element-font IS INITIAL OR element-font = zabaputil_cl_util_label=>cs_font-scalable.
+      lv_family = c_font.
+      lv_weight = `bold`.
+      lv_wide = lv_height.
+    ELSE.
+      lv_family = c_font_bitmap.
+      lv_weight = `normal`.
+      lv_wide = lv_height * '0.6'.
+    ENDIF.
 
     " the field turned about its top left corner: the text reads from that
     " corner on (normal, rotated) or ends at it (inverted, bottom up), so
@@ -181,14 +199,14 @@ CLASS zabaputil_cl_util_label_svg IMPLEMENTATION.
       WHEN OTHERS.
         lv_transform = |translate({ lv_x },{ lv_y })|.
     ENDCASE.
-    " characters narrower or wider than high
-    IF lv_width <> lv_height.
-      lv_scale = lv_width / lv_height.
+    " characters narrower or wider than the font of the browser draws them
+    IF lv_width <> lv_wide.
+      lv_scale = lv_width / lv_wide.
       lv_transform = |{ lv_transform } scale({ num( lv_scale ) },1)|.
     ENDIF.
 
     result = |<text transform="{ lv_transform }" y="{ num( lv_height * c_baseline ) }"{ lv_anchor } | &&
-             |font-family="{ c_font }" font-weight="bold" font-size="{ lv_height }" xml:space="preserve">| &&
+             |font-family="{ lv_family }" font-weight="{ lv_weight }" font-size="{ lv_height }" xml:space="preserve">| &&
              |{ zabaputil_cl_util_label_ctx=>c_escape_xml( element-text ) }</text>\n|.
 
   ENDMETHOD.

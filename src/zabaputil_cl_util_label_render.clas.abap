@@ -153,15 +153,18 @@ CLASS zabaputil_cl_util_label_render IMPLEMENTATION.
 
   METHOD text.
 
-    " the scalable font 0: orientation, height and width of the characters
+    " the font: its name, orientation, height and width of the characters
+    DATA(ls_size) = zabaputil_cl_util_label=>font_dots( element    = element
+                                                        resolution = resolution ).
+    DATA(lv_font) = element-font.
+    IF lv_font IS INITIAL.
+      lv_font = zabaputil_cl_util_label=>cs_font-scalable.
+    ENDIF.
+
     result = origin( x          = element-x
                      y          = element-y
                      resolution = resolution ) &&
-             |^A0{ element-orientation },| &&
-             |{ zabaputil_cl_util_label=>dots( mm         = element-height
-                                               resolution = resolution ) },| &&
-             |{ zabaputil_cl_util_label=>dots( mm         = element-width
-                                               resolution = resolution ) }| &&
+             |^A{ lv_font }{ element-orientation },{ ls_size-height },{ ls_size-width }| &&
              field_data( element-text ) && |\n|.
 
   ENDMETHOD.

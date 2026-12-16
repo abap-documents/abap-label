@@ -280,6 +280,14 @@ Choices TODO.md left open, and what was taken.
   names) is common practice and listed as an open question in README. A unit test writes the
   compressed form out again, as the printer reads it, and compares it with the plain
   hexadecimal.
+- **Fonts (3.4)**: `text( ... font )`, one of `cs_font`; the scalable font `0` stays the
+  default. A bitmap font prints whole multiples of its matrix, so the size asked for in
+  millimetres is turned into the nearest multiple (1 to 10, rounded half up) by
+  `font_dots( )` of the facade - render and preview both take the size from there. A width
+  not given is the same multiple as the height (not the height, which would widen the
+  characters). The 10-dot minimum holds for the scalable font only. The preview draws a
+  bitmap font in a monospaced font of the browser, normal weight, its characters taken as 0.6
+  of their height wide and scaled to the width of the matrix.
 - **Placeholder of task 0.1**: the facade itself, with a constant `product` (a constant called
   `name` does not transpile - it clashes with the `name` of a JavaScript class).
 
@@ -321,3 +329,8 @@ Each command the classes write, and where in the programming guide it was checke
   counts 20 to 400 in steps of 20, several added up (`vMB` are 327 digits B); `,` fills a
   row with 0, `!` with 1 (F), `:` repeats the row before. The description of `^GF` itself
   names the comma for its ASCII data.
+- **Fonts** (3.4): `^Afo,h,w` with the bitmap fonts A to H; their character matrices per
+  resolution from the table "Font Matrices" of the guide (8 dots per millimetre: A 9 x 5,
+  B 11 x 7, C and D 18 x 10, E 28 x 15, F 26 x 13, G 60 x 40, H 21 x 13; 12 and 24: E 42 x
+  20, H 34 x 22, the rest the same); a bitmap font is magnified by whole multiples (the
+  guide: 2 to 10 times the standard size, and 1 the size itself).

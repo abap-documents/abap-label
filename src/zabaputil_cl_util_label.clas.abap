@@ -46,6 +46,21 @@ CLASS zabaputil_cl_util_label DEFINITION
         datamatrix TYPE string VALUE `DATAMATRIX`,
       END OF cs_barcode.
 
+    "! The fonts built into the printer: the scalable font 0 and the bitmap
+    "! fonts A to H (C and D are the same; E is OCR-B, H OCR-A)
+    CONSTANTS:
+      BEGIN OF cs_font,
+        scalable TYPE string VALUE `0`,
+        a        TYPE string VALUE `A`,
+        b        TYPE string VALUE `B`,
+        c        TYPE string VALUE `C`,
+        d        TYPE string VALUE `D`,
+        e        TYPE string VALUE `E`,
+        f        TYPE string VALUE `F`,
+        g        TYPE string VALUE `G`,
+        h        TYPE string VALUE `H`,
+      END OF cs_font.
+
     "! The resolutions of the printers, in dots per millimetre
     CONSTANTS:
       BEGIN OF cs_resolution,
@@ -88,8 +103,17 @@ CLASS zabaputil_cl_util_label DEFINITION
         ecc         TYPE string,
         "! the rows of an image from the top, `1` a black dot
         t_row       TYPE string_table,
+        "! the font of a text, one of cs_font; initial: the scalable font
+        font        TYPE string,
       END OF ty_s_element.
     TYPES ty_t_element TYPE STANDARD TABLE OF ty_s_element WITH EMPTY KEY.
+    TYPES:
+      "! The size of the characters of a text in dots, as the printer gets it
+      BEGIN OF ty_s_font_dots,
+        height TYPE i,
+        width  TYPE i,
+      END OF ty_s_font_dots.
+
     TYPES:
       "! The label
       BEGIN OF ty_s_label,
@@ -126,16 +150,19 @@ CLASS zabaputil_cl_util_label DEFINITION
       RETURNING
         VALUE(result) TYPE i.
 
-    "! One line of text in the scalable font of the printer. Raises for a
-    "! position left of or above the label, for characters lower or
-    "! narrower than the printer draws (10 dots) and for an unknown
-    "! orientation
+    "! One line of text in a font of the printer. The scalable font 0 takes
+    "! any size from 10 dots on; a bitmap font prints its characters 1 to 10
+    "! times their size - the multiple nearest to the size asked for (see
+    "! font_dots( )). Raises for a position left of or above the label, for
+    "! characters of the scalable font lower or narrower than 10 dots and
+    "! for an unknown font or orientation
     "! @parameter x           | the left edge of the field, in millimetres
     "! @parameter y           | the top edge of the field, in millimetres
     "! @parameter height      | the height of the characters, in millimetres
     "! @parameter text        | the text
-    "! @parameter width       | the width of the characters; initial: the height
+    "! @parameter width       | the width of the characters; initial: the height for the scalable font, the multiple of the height for a bitmap font
     "! @parameter orientation | one of cs_orientation, normal by default
+    "! @parameter font        | one of cs_font, the scalable font by default
     METHODS text
       IMPORTING
         x             TYPE ty_mm
@@ -144,8 +171,23 @@ CLASS zabaputil_cl_util_label DEFINITION
         !text         TYPE clike
         width         TYPE ty_mm OPTIONAL
         orientation   TYPE clike DEFAULT cs_orientation-normal
+        font          TYPE clike DEFAULT cs_font-scalable
       RETURNING
         VALUE(result) TYPE REF TO zabaputil_cl_util_label.
+
+    "! The size of the characters of a text in dots, as the printer gets
+    "! it: for the scalable font the height and width asked for; for a
+    "! bitmap font the multiple (1 to 10) of its character matrix nearest to
+    "! them - its matrix at this resolution as the guide gives it - the width
+    "! the same multiple as the height when none is asked for
+    "! @parameter element    | a text
+    "! @parameter resolution | dots per millimetre
+    CLASS-METHODS font_dots
+      IMPORTING
+        element       TYPE ty_s_element
+        resolution    TYPE i
+      RETURNING
+        VALUE(result) TYPE ty_s_font_dots.
 
     "! A box: a frame of a thickness, filled when the thickness reaches
     "! half of its shorter side; its corners rounded from 0 (none) to 8
@@ -274,6 +316,23 @@ CLASS zabaputil_cl_util_label DEFINITION
       RETURNING
         VALUE(result) TYPE string.
 
+    "! The character matrix of a bitmap font at a resolution, in dots
+    CLASS-METHODS matrix
+      IMPORTING
+        font       TYPE string
+        resolution TYPE i
+      EXPORTING
+        height     TYPE i
+        width      TYPE i.
+
+    "! The multiple of a matrix nearest to a size, 1 to 10
+    CLASS-METHODS multiple
+      IMPORTING
+        size          TYPE i
+        base          TYPE i
+      RETURNING
+        VALUE(result) TYPE i.
+
     "! Raises when a length is less than a number of dots
     METHODS check_dots
       IMPORTING
@@ -328,16 +387,23 @@ CLASS zabaputil_cl_util_label IMPLEMENTATION.
     ls_element-width       = width.
     ls_element-text        = text.
     ls_element-orientation = check_orientation( orientation ).
-    IF ls_element-width IS INITIAL.
-      ls_element-width = height.
+    ls_element-font        = to_upper( font ).
+    IF ls_element-font = cs_font-scalable.
+      IF ls_element-width IS INITIAL.
+        ls_element-width = height.
+      ENDIF.
+      " the scalable font takes heights and widths from 10 dots on
+      check_dots( mm   = ls_element-height
+                  min  = 10
+                  what = `the height of a text` ).
+      check_dots( mm   = ls_element-width
+                  min  = 10
+                  what = `the width of the characters of a text` ).
+    ELSEIF strlen( ls_element-font ) <> 1 OR ls_element-font CN `ABCDEFGH`.
+      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+        EXPORTING
+          val = |Label: the font "{ font }" is none of 0, A to H|.
     ENDIF.
-    " the scalable font takes heights and widths from 10 dots on
-    check_dots( mm   = ls_element-height
-                min  = 10
-                what = `the height of a text` ).
-    check_dots( mm   = ls_element-width
-                min  = 10
-                what = `the width of the characters of a text` ).
 
     INSERT ls_element INTO TABLE ms_label-t_element.
     result = me.
@@ -500,6 +566,83 @@ CLASS zabaputil_cl_util_label IMPLEMENTATION.
   METHOD gs1_text.
 
     result = zabaputil_cl_util_label_bcode=>gs1_text( data ).
+
+  ENDMETHOD.
+
+  METHOD font_dots.
+
+    DATA lv_height TYPE i.
+    DATA lv_width  TYPE i.
+
+    result-height = dots( mm         = element-height
+                          resolution = resolution ).
+    result-width = dots( mm         = element-width
+                         resolution = resolution ).
+    IF element-font IS INITIAL OR element-font = cs_font-scalable.
+      RETURN.
+    ENDIF.
+
+    matrix( EXPORTING font       = element-font
+                      resolution = resolution
+            IMPORTING height     = lv_height
+                      width      = lv_width ).
+    DATA(lv_times) = multiple( size = result-height
+                               base = lv_height ).
+    result-height = lv_times * lv_height.
+    IF element-width IS NOT INITIAL.
+      lv_times = multiple( size = result-width
+                           base = lv_width ).
+    ENDIF.
+    result-width = lv_times * lv_width.
+
+  ENDMETHOD.
+
+  METHOD matrix.
+
+    " height x width in dots: the same at every resolution but for E and H
+    CASE font.
+      WHEN cs_font-a.
+        height = 9.
+        width = 5.
+      WHEN cs_font-b.
+        height = 11.
+        width = 7.
+      WHEN cs_font-c OR cs_font-d.
+        height = 18.
+        width = 10.
+      WHEN cs_font-e.
+        IF resolution = cs_resolution-dpmm8.
+          height = 28.
+          width = 15.
+        ELSE.
+          height = 42.
+          width = 20.
+        ENDIF.
+      WHEN cs_font-f.
+        height = 26.
+        width = 13.
+      WHEN cs_font-g.
+        height = 60.
+        width = 40.
+      WHEN cs_font-h.
+        IF resolution = cs_resolution-dpmm8.
+          height = 21.
+          width = 13.
+        ELSE.
+          height = 34.
+          width = 22.
+        ENDIF.
+    ENDCASE.
+
+  ENDMETHOD.
+
+  METHOD multiple.
+
+    " rounded half up, 1 to 10
+    result = ( 2 * size + base ) DIV ( 2 * base ).
+    result = nmax( val1 = 1
+                   val2 = nmin( val1 = 10
+                                val2 = result ) ).
 
   ENDMETHOD.
 

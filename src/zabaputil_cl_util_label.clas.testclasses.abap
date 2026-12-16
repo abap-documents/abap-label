@@ -17,6 +17,9 @@ CLASS ltcl_label DEFINITION FINAL
     METHODS text_too_small FOR TESTING.
     METHODS text_orientation_unknown FOR TESTING.
     METHODS text_outside FOR TESTING.
+    METHODS font_bitmap FOR TESTING.
+    METHODS font_resolution FOR TESTING.
+    METHODS font_unknown FOR TESTING.
     METHODS box_frame FOR TESTING.
     METHODS box_filled FOR TESTING.
     METHODS box_rounded FOR TESTING.
@@ -280,6 +283,75 @@ CLASS ltcl_label IMPLEMENTATION.
         cl_abap_unit_assert=>fail( `a text left of the label` ).
       CATCH zabaputil_cx_util_label_error.
         RETURN.
+    ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD font_bitmap.
+
+    " A is 9 x 5 dots: 2.25 mm are 18 dots, twice the matrix, the width the
+    " same multiple; G is 60 x 40: 7.5 mm once, a width of 10 mm twice
+    DATA(lo_label) = label_8( ).
+    lo_label->text( x      = 5
+                    y      = 5
+                    height = '2.25'
+                    text   = `Bin 04`
+                    font   = zabaputil_cl_util_label=>cs_font-a ).
+    lo_label->text( x      = 5
+                    y      = 10
+                    height = '7.5'
+                    width  = 10
+                    text   = `XL`
+                    font   = `g` ).
+    " a size below the matrix prints it once
+    lo_label->text( x      = 5
+                    y      = 20
+                    height = '0.5'
+                    text   = `tiny`
+                    font   = zabaputil_cl_util_label=>cs_font-d ).
+
+    cl_abap_unit_assert=>assert_equals( exp = |^FO40,40^AAN,18,10^FDBin 04^FS\n| &&
+                                              |^FO40,80^AGN,60,80^FDXL^FS\n| &&
+                                              |^FO40,160^ADN,18,10^FDtiny^FS\n|
+                                        act = fields( lo_label ) ).
+
+  ENDMETHOD.
+
+  METHOD font_resolution.
+
+    " E and H have other matrices from 12 dots per millimetre on: 42 x 20
+    " and 34 x 22
+    DATA(lo_label) = zabaputil_cl_util_label=>create( width      = 100
+                                                      height     = 50
+                                                      resolution = 12 ).
+    lo_label->text( x      = 1
+                    y      = 1
+                    height = '3.5'
+                    text   = `OCR-B`
+                    font   = zabaputil_cl_util_label=>cs_font-e ).
+    lo_label->text( x           = 1
+                    y           = 10
+                    height      = 6
+                    text        = `OCR-A`
+                    font        = zabaputil_cl_util_label=>cs_font-h
+                    orientation = zabaputil_cl_util_label=>cs_orientation-rotated ).
+
+    cl_abap_unit_assert=>assert_equals( exp = |^FO12,12^AEN,42,20^FDOCR-B^FS\n| &&
+                                              |^FO12,120^AHR,68,44^FDOCR-A^FS\n|
+                                        act = fields( lo_label ) ).
+
+  ENDMETHOD.
+
+  METHOD font_unknown.
+
+    TRY.
+        label_8( )->text( x      = 0
+                          y      = 0
+                          height = 3
+                          text   = `x`
+                          font   = `Z` ).
+        cl_abap_unit_assert=>fail( `the font Z` ).
+      CATCH zabaputil_cx_util_label_error ##NO_HANDLER.
     ENDTRY.
 
   ENDMETHOD.
@@ -1030,6 +1102,8 @@ CLASS ltcl_samples IMPLEMENTATION.
     result->text( x = 20 y = 18 height = 4 width = 6 text = `wide` ).
     result->text( x = 20 y = 25 height = 3 text = `<A & "B"> 5^2 ~ C:\temp` ).
     result->text( x = 20 y = 31 height = 3 text = `Müllerstraße · Øresund · Łódź` ).
+    result->text( x = 20 y = 37 height = '2.25' text = `font A twice: Bin 04-12-3` font = `A` ).
+    result->text( x = 20 y = 42 height = '3.5' text = `font E: 4006381333931` font = `E` ).
     result->text( x           = 15
                   y           = 4
                   height      = 3

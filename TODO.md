@@ -179,7 +179,7 @@ Where the code has to name the language, it says "the printer language" (rule 6)
   per pixel into the rows of 3.1. Other formats and colour images stay out (README).
 - [x] **3.3 Compression.** The graphic field in the compressed ASCII form the guide describes;
   the output is shorter and prints the same dots (a test decompresses it).
-- [ ] **3.4 More fonts.** The bitmap fonts built into the printer, each with its size; the
+- [x] **3.4 More fonts.** The bitmap fonts built into the printer, each with its size; the
   preview maps each to a font of the browser.
 - [ ] **3.5 Text blocks.** A text in a block of a width and a number of lines, aligned left,
   right, centred or justified; the preview wraps it with its approximated widths.
