@@ -144,7 +144,7 @@ Where the code has to name the language, it says "the printer language" (rule 6)
   in dots, and the number of rows and columns of the symbol the copy computes, so that printer
   and preview agree on the size.
   *Done when:* tests compare the output of both, with reserved characters and umlauts.
-- [ ] **1.8 The README example.** The example of README runs as a unit test and its output is
+- [x] **1.8 The README example.** The example of README runs as a unit test and its output is
   compared.
 
 ## 2 - The preview

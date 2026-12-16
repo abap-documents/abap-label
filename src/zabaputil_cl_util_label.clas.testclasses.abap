@@ -41,6 +41,7 @@ CLASS ltcl_label DEFINITION FINAL
     METHODS datamatrix FOR TESTING.
     METHODS datamatrix_reserved FOR TESTING.
     METHODS datamatrix_refused FOR TESTING.
+    METHODS readme_example FOR TESTING.
     METHODS barcode_type_unknown FOR TESTING.
 
     "! The fields of the output: what lies between the frame and its end
@@ -748,6 +749,48 @@ CLASS ltcl_label IMPLEMENTATION.
         cl_abap_unit_assert=>fail( `Ł in a Data Matrix` ).
       CATCH zabaputil_cx_util_label_error ##NO_HANDLER.
     ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD readme_example.
+
+    " the example of README.md, as it stands there
+    DATA(lo_label) = zabaputil_cl_util_label=>create( width      = 100
+                                                      height     = 50
+                                                      resolution = 8 ).
+
+    lo_label->box( x = 2 y = 2 width = 96 height = 46 thickness = '0.5' ).
+    lo_label->text( x = 5 y = 5 height = 5 text = `ACME GmbH` ).
+    lo_label->text( x = 5 y = 12 height = 3 text = `Bin 04-12-3 · Müllerstraße` ).
+    lo_label->line( x1 = 2 y1 = 18 x2 = 98 y2 = 18 thickness = '0.3' ).
+    lo_label->barcode( type   = zabaputil_cl_util_label=>cs_barcode-gs1_128
+                       x      = 5
+                       y      = 22
+                       height = 15
+                       data   = `(00)34012345000000001` ).
+    lo_label->barcode( type   = zabaputil_cl_util_label=>cs_barcode-qr
+                       x      = 75
+                       y      = 22
+                       module = '0.5'
+                       data   = `https://example.com/p/4711` ).
+
+    " the program for the printer
+    DATA(lv_program) = lo_label->render( ).
+
+    cl_abap_unit_assert=>assert_equals(
+        exp = |^XA\n| &&
+              |^CI28\n| &&
+              |^PW800\n| &&
+              |^LL400\n| &&
+              |^LH0,0\n| &&
+              |^FO16,16^GB768,368,4,B,0^FS\n| &&
+              |^FO40,40^A0N,40,40^FDACME GmbH^FS\n| &&
+              |^FO40,96^A0N,24,24^FDBin 04-12-3 · Müllerstraße^FS\n| &&
+              |^FO16,144^GB768,2,2,B,0^FS\n| &&
+              |^FO40,176^BY2^BCN,120,N,N,N,N^FD>;>800340123450000000017^FS\n| &&
+              |^FO600,176^BQN,2,4^FDMM,B0026https://example.com/p/4711^FS\n| &&
+              |^XZ\n|
+        act = lv_program ).
 
   ENDMETHOD.
 
