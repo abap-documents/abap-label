@@ -97,7 +97,7 @@ Where the code has to name the language, it says "the printer language" (rule 6)
 
 ## 1 - The label and its output
 
-- [ ] **1.1 The model and the frame.** In `zabaputil_cl_util_label`: `create( width height
+- [x] **1.1 The model and the frame.** In `zabaputil_cl_util_label`: `create( width height
   resolution )` returns a label; `width` and `height` in millimetres, `resolution` in dots per
   millimetre, one of 8, 12, 24 - any other raises. The model `ty_s_label` (size, resolution,
   the table of elements `ty_t_element`) and `get( )` to read it. `dots( mm resolution )`

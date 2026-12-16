@@ -140,6 +140,13 @@ Choices TODO.md left open, and what was taken.
 - **The name of the context copy (0.3)**: `zabaputil_cl_util_label_ctx`. The name the plan
   first had, `zabaputil_cl_util_label_context`, has 31 characters - one more than a class name
   may have.
+- **The model (1.1)**: one structure `ty_s_label` with a table of elements `ty_s_element`;
+  one element type for every kind, with the fields its kind uses (a box has no text, a text no
+  rounding). Lengths are `ty_mm`, packed with 2 decimals - a hundredth of a millimetre is finer
+  than a dot of any printer. `dots( )` multiplies and assigns to an integer, which rounds half
+  away from zero; with 2 decimals and 8, 12 or 24 dots per millimetre a half dot never occurs.
+  The facade is `CREATE PRIVATE`: a label is made by `create( )`. The output ends every
+  command group with a line feed (`\n`); the printer ignores line feeds between commands.
 - **Placeholder of task 0.1**: the facade itself, with a constant `product` (a constant called
   `name` does not transpile - it clashes with the `name` of a JavaScript class).
 
@@ -147,4 +154,6 @@ Choices TODO.md left open, and what was taken.
 
 Each command the classes write, and where in the programming guide it was checked.
 
-- (none yet)
+- **The frame** (1.1): `^XA` and `^XZ` (start and end of a format), `^CI28` (UTF-8 - the
+  online edition of the guide; the printed volume one of 2005 predates it), `^PW` (print width
+  in dots), `^LL` (label length in dots, before the first field), `^LH0,0` (label home).
