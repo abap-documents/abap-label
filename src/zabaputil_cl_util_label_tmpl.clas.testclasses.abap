@@ -10,6 +10,14 @@ CLASS ltcl_tmpl DEFINITION FINAL
     METHODS brace_alone FOR TESTING.
     METHODS barcode_checked_when_filled FOR TESTING.
     METHODS template_not_rendered FOR TESTING.
+    METHODS same_as_by_hand FOR TESTING.
+
+    "! A label of every kind of element, with the values put in or the
+    "! placeholders kept
+    CLASS-METHODS every_kind
+      IMPORTING
+        !label TYPE REF TO zabaputil_cl_util_label
+        filled TYPE abap_bool.
 
     "! A template of a pallet label: a name, an SSCC as GS1-128 and as text
     CLASS-METHODS pallet
@@ -147,6 +155,61 @@ CLASS ltcl_tmpl IMPLEMENTATION.
         cl_abap_unit_assert=>fail( `letters as an EAN-13` ).
       CATCH zabaputil_cx_util_label_error ##NO_HANDLER.
     ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD every_kind.
+
+    label->box( x = 1 y = 1 width = 98 height = 58 thickness = '0.5' rounding = 2 ).
+    label->text( x = 4 y = 4 height = 5
+                 text = COND #( WHEN filled = abap_true THEN `ACME GmbH` ELSE `{name}` ) ).
+    label->text( x = 4 y = 11 height = '2.25' font = `A`
+                 text = COND #( WHEN filled = abap_true THEN `Bin 04-12-3 {not a field}` ELSE `Bin {bin} {{not a field}}` ) ).
+    label->text_block( x = 60 y = 4 block_width = 35 max_lines = 3 height = 3 align = `R` reverse = abap_true
+                       text = COND #( WHEN filled = abap_true THEN `Example AG, Müllerstraße 1` ELSE `{to}` ) ).
+    label->line( x1 = 1 y1 = 16 x2 = 99 y2 = 16 thickness = '0.3' color = `B` ).
+    label->ellipse( x = 80 y = 18 width = 15 height = 10 ).
+    label->image( x = 80 y = 30 rows = VALUE #( ( `1111` ) ( `1001` ) ( `1111` ) ) ).
+    label->barcode( type = zabaputil_cl_util_label=>cs_barcode-gs1_128 x = 4 y = 20 height = 12
+                    readable = `B`
+                    data = COND #( WHEN filled = abap_true THEN `(00)34012345000000001` ELSE `(00){sscc}` ) ).
+    label->barcode( type = zabaputil_cl_util_label=>cs_barcode-qr x = 60 y = 20 ecc = `Q`
+                    data = COND #( WHEN filled = abap_true THEN `https://example.com/p/4711` ELSE `https://example.com/p/{item}` ) ).
+    label->barcode( type = zabaputil_cl_util_label=>cs_barcode-datamatrix x = 60 y = 40 orientation = `R`
+                    data = COND #( WHEN filled = abap_true THEN `4711` ELSE `{item}` ) ).
+    label->copies( 2 ).
+
+  ENDMETHOD.
+
+  METHOD same_as_by_hand.
+
+    " a template of every kind of element, filled, gives what a label built
+    " by hand with the same values gives - the program and the preview
+    DATA(lo_template) = zabaputil_cl_util_label=>template( width      = 100
+                                                           height     = 60
+                                                           resolution = 12 ).
+    every_kind( label  = lo_template
+                filled = abap_false ).
+    DATA(lo_by_hand) = zabaputil_cl_util_label=>create( width      = 100
+                                                        height     = 60
+                                                        resolution = 12 ).
+    every_kind( label  = lo_by_hand
+                filled = abap_true ).
+
+    DATA(lo_filled) = zabaputil_cl_util_label_tmpl=>fill(
+        template = lo_template
+        t_value  = VALUE #( ( name = `name` value = `ACME GmbH` )
+                            ( name = `bin`  value = `04-12-3` )
+                            ( name = `to`   value = `Example AG, Müllerstraße 1` )
+                            ( name = `sscc` value = `34012345000000001` )
+                            ( name = `item` value = `4711` ) ) ).
+
+    cl_abap_unit_assert=>assert_equals( exp = lo_by_hand->render( )
+                                        act = lo_filled->render( ) ).
+    cl_abap_unit_assert=>assert_equals( exp = lo_by_hand->preview( )
+                                        act = lo_filled->preview( ) ).
+    cl_abap_unit_assert=>assert_equals( exp = lo_by_hand->get( )
+                                        act = lo_filled->get( ) ).
 
   ENDMETHOD.
 

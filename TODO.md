@@ -195,7 +195,7 @@ Where the code has to name the language, it says "the printer language" (rule 6)
   data hold placeholders `{name}`; `fill( )` takes the values as name / value pairs or as a
   structure and returns the filled label. A placeholder without a value raises; `{{` and `}}`
   are the braces themselves.
-- [ ] **4.2** `render( )` and `preview( )` of a filled template are those of a label built by
+- [x] **4.2** `render( )` and `preview( )` of a filled template are those of a label built by
   hand with the same values - a test builds both.
 
 ## 5 - Several labels in one output

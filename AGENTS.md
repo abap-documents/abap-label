@@ -338,6 +338,10 @@ Choices TODO.md left open, and what was taken.
   have to guess between a table of pairs and a structure. Names are compared in upper case;
   `{{` and `}}` are the braces; a placeholder without a value, an unclosed `{` and a lone `}`
   raise. `names( )` lists the placeholders. Images have no placeholders.
+- **A filled template is a label (4.2)**: a unit test fills a template of every kind of
+  element (texts, a block in reverse, a bitmap font, box, line, ellipse, image, GS1-128 with
+  its text, QR, Data Matrix turned, copies) and compares program, preview and model with
+  those of the same label built by hand. The sample `template` is a filled pallet label.
 - **Placeholder of task 0.1**: the facade itself, with a constant `product` (a constant called
   `name` does not transpile - it clashes with the `name` of a JavaScript class).
 

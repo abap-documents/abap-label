@@ -1197,6 +1197,10 @@ CLASS ltcl_samples DEFINITION FINAL
       RETURNING
         VALUE(result) TYPE REF TO zabaputil_cl_util_label.
 
+    CLASS-METHODS filled
+      RETURNING
+        VALUE(result) TYPE REF TO zabaputil_cl_util_label.
+
 ENDCLASS.
 
 
@@ -1211,7 +1215,8 @@ CLASS ltcl_samples IMPLEMENTATION.
                       ( name = `rotated`  label = rotated( ) )
                       ( name = `small-24` label = small_24( ) )
                       ( name = `image`    label = image( ) )
-                      ( name = `blocks`   label = blocks( ) ) ).
+                      ( name = `blocks`   label = blocks( ) )
+                      ( name = `template` label = filled( ) ) ).
 
   ENDMETHOD.
 
@@ -1483,6 +1488,30 @@ CLASS ltcl_samples IMPLEMENTATION.
     result->box( x = 52 y = 32 width = 44 height = 24 ).
     result->text_block( x = 53 y = 33 block_width = 42 max_lines = 5 height = 3 text = lv_text
                         align = zabaputil_cl_util_label=>cs_align-justified ).
+
+  ENDMETHOD.
+
+  METHOD filled.
+
+    " a template of a pallet label, filled
+    DATA(lo_template) = zabaputil_cl_util_label=>template( width      = 100
+                                                           height     = 60
+                                                           resolution = 8 ).
+    lo_template->box( x = 1 y = 1 width = 98 height = 58 thickness = '0.5' ).
+    lo_template->text( x = 4 y = 4 height = 3 text = `FROM` ).
+    lo_template->text_block( x = 4 y = 8 block_width = 44 max_lines = 3 height = 3 text = `{from}` ).
+    lo_template->text( x = 52 y = 4 height = 3 text = `TO` ).
+    lo_template->text_block( x = 52 y = 8 block_width = 44 max_lines = 3 height = 3 text = `{to}` ).
+    lo_template->line( x1 = 1 y1 = 20 x2 = 99 y2 = 20 thickness = '0.3' ).
+    lo_template->text( x = 4 y = 23 height = 3 text = `SSCC` ).
+    lo_template->barcode( type = zabaputil_cl_util_label=>cs_barcode-gs1_128 x = 4 y = 28 height = 20
+                          data = `(00){sscc}` readable = zabaputil_cl_util_label=>cs_readable-below ).
+
+    result = zabaputil_cl_util_label_tmpl=>fill(
+        template = lo_template
+        t_value  = VALUE #( ( name = `from` value = `ACME GmbH, Industriestraße 5, 12345 Example City` )
+                            ( name = `to`   value = |Example AG\nMüllerstraße 1\n54321 Sample Town| )
+                            ( name = `sscc` value = `34012345000000001` ) ) ).
 
   ENDMETHOD.
 
