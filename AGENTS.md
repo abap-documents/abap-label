@@ -205,6 +205,16 @@ Choices TODO.md left open, and what was taken.
   in UTF-8 (`^CI28`) - whether it encodes the same is open (to be checked on a printer). The
   module of a matrix code defaults to 0.5 mm; 1 to 10 dots for QR (the magnification of the
   guide), 1 dot at least for Data Matrix.
+- **The preview (2.1)**: `zabaputil_cl_util_label_svg=>svg( label )`, and `preview( )` of the
+  facade. The SVG has the size of the label in millimetres (`width="100mm"`) and a `viewBox`
+  in dots of the printer, so that every element is drawn from the same integer dots as the
+  program for the printer - computed again from the model with the same rules, not parsed
+  from the program. A white rectangle as background, everything else black. One element per
+  line. A box is a `rect` with a stroke along the middle of its thickness (inside the box, as
+  the printer draws the frame), or filled when the thickness reaches half the shorter side;
+  its radius is rounding / 8 times half the shorter side, the stroke's half a thickness less.
+  Horizontal and vertical lines are filled `rect`s, diagonals a `path` of a band as wide as the
+  thickness from corner to corner. Numbers without trailing zeros.
 - **Placeholder of task 0.1**: the facade itself, with a constant `product` (a constant called
   `name` does not transpile - it clashes with the `name` of a JavaScript class).
 

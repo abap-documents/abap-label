@@ -149,7 +149,7 @@ Where the code has to name the language, it says "the printer language" (rule 6)
 
 ## 2 - The preview
 
-- [ ] **2.1 The frame, box and line.** `zabaputil_cl_util_label_svg=>svg( label )` and
+- [x] **2.1 The frame, box and line.** `zabaputil_cl_util_label_svg=>svg( label )` and
   `preview( )` of the facade: an SVG of the size of the label in millimetres, its coordinates in
   dots of the printer, white background; boxes, rounded boxes and lines as the printer draws
   them.

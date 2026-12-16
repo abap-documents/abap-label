@@ -223,6 +223,12 @@ CLASS zabaputil_cl_util_label DEFINITION
       RETURNING
         VALUE(result) TYPE string.
 
+    "! The label as SVG, for a browser: the same dots, drawn. Text is shown
+    "! in a similar font of the browser - its widths are an approximation
+    METHODS preview
+      RETURNING
+        VALUE(result) TYPE string.
+
     "! The model of the label
     METHODS get
       RETURNING
@@ -504,6 +510,12 @@ CLASS zabaputil_cl_util_label IMPLEMENTATION.
   METHOD render.
 
     result = zabaputil_cl_util_label_render=>render( ms_label ).
+
+  ENDMETHOD.
+
+  METHOD preview.
+
+    result = zabaputil_cl_util_label_svg=>svg( ms_label ).
 
   ENDMETHOD.
 

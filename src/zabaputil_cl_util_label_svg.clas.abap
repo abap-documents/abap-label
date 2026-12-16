@@ -1,0 +1,221 @@
+CLASS zabaputil_cl_util_label_svg DEFINITION
+  PUBLIC
+  FINAL
+  CREATE PUBLIC.
+
+  PUBLIC SECTION.
+
+    " The label as SVG, to look at in a browser without a printer: the
+    " size of the label in millimetres, the coordinates in dots of the
+    " printer, a white background and every element in black - computed
+    " from the same dots as the program for the printer.
+
+    "! The label as SVG
+    "! @parameter label | the model, as zabaputil_cl_util_label=>get( ) returns it
+    CLASS-METHODS svg
+      IMPORTING
+        label         TYPE zabaputil_cl_util_label=>ty_s_label
+      RETURNING
+        VALUE(result) TYPE string.
+
+  PROTECTED SECTION.
+  PRIVATE SECTION.
+
+    TYPES ty_number TYPE p LENGTH 16 DECIMALS 4.
+
+    "! A number as SVG writes it: no trailing zeros, no dot without decimals
+    CLASS-METHODS num
+      IMPORTING
+        val           TYPE ty_number
+      RETURNING
+        VALUE(result) TYPE string.
+
+    CLASS-METHODS box
+      IMPORTING
+        element       TYPE zabaputil_cl_util_label=>ty_s_element
+        resolution    TYPE i
+      RETURNING
+        VALUE(result) TYPE string.
+
+    CLASS-METHODS line
+      IMPORTING
+        element       TYPE zabaputil_cl_util_label=>ty_s_element
+        resolution    TYPE i
+      RETURNING
+        VALUE(result) TYPE string.
+
+    "! A filled rectangle in dots
+    CLASS-METHODS rect
+      IMPORTING
+        x             TYPE i
+        y             TYPE i
+        w             TYPE i
+        h             TYPE i
+      RETURNING
+        VALUE(result) TYPE string.
+
+ENDCLASS.
+
+
+
+CLASS zabaputil_cl_util_label_svg IMPLEMENTATION.
+
+  METHOD svg.
+
+    DATA(lv_width) = zabaputil_cl_util_label=>dots( mm         = label-width
+                                                    resolution = label-resolution ).
+    DATA(lv_height) = zabaputil_cl_util_label=>dots( mm         = label-height
+                                                     resolution = label-resolution ).
+
+    " the size in millimetres, the coordinates in dots
+    result = |<svg xmlns="http://www.w3.org/2000/svg" width="{ num( CONV #( label-width ) ) }mm" | &&
+             |height="{ num( CONV #( label-height ) ) }mm" viewBox="0 0 { lv_width } { lv_height }">\n| &&
+             |<rect width="{ lv_width }" height="{ lv_height }" fill="#fff"/>\n|.
+
+    LOOP AT label-t_element INTO DATA(ls_element).
+      CASE ls_element-kind.
+        WHEN zabaputil_cl_util_label=>cs_kind-box.
+          result = result && box( element    = ls_element
+                                  resolution = label-resolution ).
+        WHEN zabaputil_cl_util_label=>cs_kind-line.
+          result = result && line( element    = ls_element
+                                   resolution = label-resolution ).
+      ENDCASE.
+    ENDLOOP.
+
+    result = |{ result }</svg>\n|.
+
+  ENDMETHOD.
+
+  METHOD box.
+
+    DATA lv_radius TYPE ty_number.
+    DATA lv_half   TYPE ty_number.
+    DATA lv_rx     TYPE string.
+
+    " the dots of the printer: width and height not less than the
+    " thickness, the thickness one dot at least
+    DATA(lv_x) = zabaputil_cl_util_label=>dots( mm         = element-x
+                                                resolution = resolution ).
+    DATA(lv_y) = zabaputil_cl_util_label=>dots( mm         = element-y
+                                                resolution = resolution ).
+    DATA(lv_thickness) = nmax( val1 = 1
+                               val2 = zabaputil_cl_util_label=>dots( mm         = element-thickness
+                                                                     resolution = resolution ) ).
+    DATA(lv_width) = nmax( val1 = lv_thickness
+                           val2 = zabaputil_cl_util_label=>dots( mm         = element-width
+                                                                 resolution = resolution ) ).
+    DATA(lv_height) = nmax( val1 = lv_thickness
+                            val2 = zabaputil_cl_util_label=>dots( mm         = element-height
+                                                                  resolution = resolution ) ).
+    DATA(lv_shorter) = nmin( val1 = lv_width
+                             val2 = lv_height ).
+
+    " the radius of the corners: rounding / 8 times half the shorter side
+    lv_radius = element-rounding * lv_shorter / 16.
+
+    IF 2 * lv_thickness >= lv_shorter.
+      " filled
+      IF lv_radius > 0.
+        lv_rx = | rx="{ num( lv_radius ) }"|.
+      ENDIF.
+      result = |<rect x="{ lv_x }" y="{ lv_y }" width="{ lv_width }" height="{ lv_height }"{ lv_rx } fill="#000"/>\n|.
+      RETURN.
+    ENDIF.
+
+    " a frame: the stroke runs along the middle of the thickness
+    lv_half = lv_thickness / 2.
+    IF lv_radius > lv_half.
+      lv_rx = | rx="{ num( lv_radius - lv_half ) }"|.
+    ENDIF.
+    result = |<rect x="{ num( lv_x + lv_half ) }" y="{ num( lv_y + lv_half ) }" | &&
+             |width="{ lv_width - lv_thickness }" height="{ lv_height - lv_thickness }"{ lv_rx } | &&
+             |fill="none" stroke="#000" stroke-width="{ lv_thickness }"/>\n|.
+
+  ENDMETHOD.
+
+  METHOD line.
+
+    DATA(lv_thickness) = nmax( val1 = 1
+                               val2 = zabaputil_cl_util_label=>dots( mm         = element-thickness
+                                                                     resolution = resolution ) ).
+    DATA(lv_x1) = zabaputil_cl_util_label=>dots( mm         = element-x
+                                                 resolution = resolution ).
+    DATA(lv_y1) = zabaputil_cl_util_label=>dots( mm         = element-y
+                                                 resolution = resolution ).
+    DATA(lv_x2) = zabaputil_cl_util_label=>dots( mm         = element-x2
+                                                 resolution = resolution ).
+    DATA(lv_y2) = zabaputil_cl_util_label=>dots( mm         = element-y2
+                                                 resolution = resolution ).
+    DATA(lv_left) = nmin( val1 = lv_x1
+                          val2 = lv_x2 ).
+    DATA(lv_top) = nmin( val1 = lv_y1
+                         val2 = lv_y2 ).
+    DATA(lv_width) = abs( lv_x2 - lv_x1 ).
+    DATA(lv_height) = abs( lv_y2 - lv_y1 ).
+
+    IF lv_height = 0.
+      " horizontal: below the points, as high as the line is thick
+      result = rect( x = lv_left
+                     y = lv_top
+                     w = nmax( val1 = lv_width
+                               val2 = lv_thickness )
+                     h = lv_thickness ).
+      RETURN.
+    ELSEIF lv_width = 0.
+      " vertical: right of the points, as wide as the line is thick
+      result = rect( x = lv_left
+                     y = lv_top
+                     w = lv_thickness
+                     h = nmax( val1 = lv_height
+                               val2 = lv_thickness ) ).
+      RETURN.
+    ENDIF.
+
+    " a diagonal in its box of 3 dots at least: a band as wide as the line
+    " is thick, from one corner to the opposite one
+    lv_width = nmax( val1 = lv_width
+                     val2 = 3 ).
+    lv_height = nmax( val1 = lv_height
+                      val2 = 3 ).
+    DATA(lv_right) = lv_left + lv_width.
+    DATA(lv_bottom) = lv_top + lv_height.
+    IF ( lv_x2 > lv_x1 AND lv_y2 < lv_y1 ) OR ( lv_x2 < lv_x1 AND lv_y2 > lv_y1 ).
+      " right-leaning: from the bottom left to the top right
+      result = |<path d="M{ lv_left } { lv_bottom }H{ lv_left + lv_thickness }L{ lv_right } { lv_top }| &&
+               |H{ lv_right - lv_thickness }Z" fill="#000"/>\n|.
+    ELSE.
+      " left-leaning: from the top left to the bottom right
+      result = |<path d="M{ lv_left } { lv_top }H{ lv_left + lv_thickness }L{ lv_right } { lv_bottom }| &&
+               |H{ lv_right - lv_thickness }Z" fill="#000"/>\n|.
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD rect.
+
+    result = |<rect x="{ x }" y="{ y }" width="{ w }" height="{ h }" fill="#000"/>\n|.
+
+  ENDMETHOD.
+
+  METHOD num.
+
+    result = |{ val }|.
+    IF result CA `.`.
+      WHILE substring( val = result
+                       off = strlen( result ) - 1
+                       len = 1 ) = `0`.
+        result = substring( val = result
+                            len = strlen( result ) - 1 ).
+      ENDWHILE.
+      IF substring( val = result
+                    off = strlen( result ) - 1
+                    len = 1 ) = `.`.
+        result = substring( val = result
+                            len = strlen( result ) - 1 ).
+      ENDIF.
+    ENDIF.
+
+  ENDMETHOD.
+
+ENDCLASS.
