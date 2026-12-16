@@ -178,6 +178,19 @@ Choices TODO.md left open, and what was taken.
   below the points; a vertical one a box as wide, right of them; any other a diagonal line in
   the box of both points, its width and height raised to 3 dots. Right-leaning when one point
   is right of and above the other.
+- **Code 128 and GS1-128 (1.5)**: mode N with the code sets given in the data - not the
+  automatic mode of the printer, whose choice may differ from the copy's and give a symbol of
+  another width than the preview. `zabaputil_cl_util_label_render=>code128_data( )` makes the
+  copy's choice (C for four digits at the start or behind FNC1, for a run of six, for four
+  at the end; an odd run starts after its first digit) and a test checks for every case that
+  it has as many symbol characters as the copy's modules. The GS1 parsing (the pairs, the
+  element string through `barcode_gs1_build( )` of the context with the check digit) is
+  written again in the render class: the copy keeps it private, and the copy is not changed.
+  No interpretation line, no UCC check digit of the printer (`N,N,N,N`): the text below a
+  barcode is an element of its own, `gs1_text( )` gives it. Data in parentheses with the
+  type CODE128 raises - the copy would read it as GS1 data. Defaults: a module of 0.25 mm
+  (2, 3, 6 dots), bars of 10 mm. The facade checks the data with the copy when the barcode
+  is added, so that `render( )` does not raise.
 - **Placeholder of task 0.1**: the facade itself, with a constant `product` (a constant called
   `name` does not transpile - it clashes with the `name` of a JavaScript class).
 
@@ -196,3 +209,9 @@ Each command the classes write, and where in the programming guide it was checke
   on, thickness from 1 dot, colour B, rounding 0 to 8 - the guide gives the radius as
   rounding / 8 times half the shorter side), `^GDw,h,t,c,o` (graphic diagonal line: width and
   height from 3 dots, orientation R right-leaning `/` or L left-leaning `\`).
+- **Code 128 and GS1-128** (1.5): `^BYw` (bar code field default: the module width in dots,
+  1 to 10), `^BCo,h,f,g,e,m` (Code 128: orientation, height in dots, interpretation line,
+  line above, UCC check digit, mode - written `N,N,N,N`), and the invocation codes of the
+  table of Code 128 in the guide: `>;` start in C, `>:` start in B, `>5` change to C, `>6`
+  change to B (in C), `>8` FNC1, `><` the character `>`. The guide's own example of an SSCC
+  in mode N begins `>;>8`.

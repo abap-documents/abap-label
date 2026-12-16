@@ -18,8 +18,48 @@ CLASS zabaputil_cl_util_label_render DEFINITION
       RETURNING
         VALUE(result) TYPE string.
 
+    "! The field data of a Code 128 symbol in the invocation codes of the
+    "! printer language: the start in code set C when the data begins with
+    "! four digits (behind an FNC1) or is two digits alone, else in B; a
+    "! change to C for a run of six digits, or of four that ends the data -
+    "! an odd run after its first digit; back to B behind the run. The same
+    "! choice as zabaputil_cl_util_label_bcode=>code128( ) makes, so that the
+    "! printed symbol has as many modules as the preview. Data in
+    "! parentheses is GS1 data: FNC1 behind the start and behind every
+    "! value of a variable length that is followed by another
+    "! @parameter val | printable ASCII, or GS1 data in parentheses
+    CLASS-METHODS code128_data
+      IMPORTING
+        val           TYPE clike
+      RETURNING
+        VALUE(result) TYPE string.
+
   PROTECTED SECTION.
   PRIVATE SECTION.
+
+    CONSTANTS c_fnc1 TYPE string VALUE `FNC1`.
+
+    CLASS-METHODS barcode
+      IMPORTING
+        element       TYPE zabaputil_cl_util_label=>ty_s_element
+        resolution    TYPE i
+      RETURNING
+        VALUE(result) TYPE string.
+
+    "! The symbols of Code 128 data: one character each, c_fnc1 for FNC1
+    CLASS-METHODS symbols
+      IMPORTING
+        val           TYPE string
+      RETURNING
+        VALUE(result) TYPE string_table.
+
+    "! The number of digits in a row from a symbol on
+    CLASS-METHODS digits
+      IMPORTING
+        symbols       TYPE string_table
+        from          TYPE i
+      RETURNING
+        VALUE(result) TYPE i.
 
     "! The field data of a text: the characters the printer language
     "! reserves (^ ~ and the hexadecimal indicator \) as hexadecimal values,
@@ -91,6 +131,9 @@ CLASS zabaputil_cl_util_label_render IMPLEMENTATION.
         WHEN zabaputil_cl_util_label=>cs_kind-line.
           result = result && line( element    = ls_element
                                    resolution = label-resolution ).
+        WHEN zabaputil_cl_util_label=>cs_kind-barcode.
+          result = result && barcode( element    = ls_element
+                                      resolution = label-resolution ).
       ENDCASE.
     ENDLOOP.
 
@@ -177,6 +220,183 @@ CLASS zabaputil_cl_util_label_render IMPLEMENTATION.
                                      val2 = 3 ) },{ nmax( val1 = lv_height
                                                           val2 = 3 ) },{ lv_thickness },B,{ lv_orientation }^FS\n|.
     ENDIF.
+
+  ENDMETHOD.
+
+  METHOD barcode.
+
+    DATA(lv_module) = zabaputil_cl_util_label=>dots( mm         = element-module
+                                                     resolution = resolution ).
+    DATA(lv_height) = zabaputil_cl_util_label=>dots( mm         = element-height
+                                                     resolution = resolution ).
+
+    result = origin( x          = element-x
+                     y          = element-y
+                     resolution = resolution ).
+
+    CASE element-barcode.
+      WHEN zabaputil_cl_util_label=>cs_barcode-code128 OR zabaputil_cl_util_label=>cs_barcode-gs1_128.
+        " the module width, then Code 128: orientation, height, no
+        " interpretation line (neither below nor above), no UCC check
+        " digit, no mode - the code sets are given in the data
+        result = result && |^BY{ lv_module }| &&
+                 |^BC{ element-orientation },{ lv_height },N,N,N,N| &&
+                 field_data( code128_data( element-text ) ) && |\n|.
+    ENDCASE.
+
+  ENDMETHOD.
+
+  METHOD code128_data.
+
+    DATA lv_set   TYPE string.
+    DATA lv_index TYPE i.
+    DATA lv_first TYPE i.
+    DATA lv_run   TYPE i.
+
+    DATA(lt_symbol) = symbols( |{ val }| ).
+    DATA(lv_count) = lines( lt_symbol ).
+
+    " the start: C when the data begins with four digits - behind an FNC1,
+    " where GS1 data begins - or is two digits alone
+    lv_first = 1.
+    IF lv_count > 0 AND lt_symbol[ 1 ] = c_fnc1.
+      lv_first = 2.
+    ENDIF.
+    lv_run = digits( symbols = lt_symbol
+                     from    = lv_first ).
+    IF lv_run >= 4 OR ( lv_run = 2 AND lv_count = lv_first + 1 ).
+      lv_set = `C`.
+      result = `>;`.
+    ELSE.
+      lv_set = `B`.
+      result = `>:`.
+    ENDIF.
+
+    lv_index = 1.
+    WHILE lv_index <= lv_count.
+      DATA(lv_symbol) = lt_symbol[ lv_index ].
+
+      IF lv_symbol = c_fnc1.
+        result = result && `>8`.
+        lv_index = lv_index + 1.
+        CONTINUE.
+      ENDIF.
+
+      lv_run = digits( symbols = lt_symbol
+                       from    = lv_index ).
+
+      IF lv_set = `C`.
+        IF lv_run >= 2.
+          result = result && lv_symbol && lt_symbol[ lv_index + 1 ].
+          lv_index = lv_index + 2.
+          CONTINUE.
+        ENDIF.
+        lv_set = `B`.
+        result = result && `>6`.
+        CONTINUE.
+      ENDIF.
+
+      " in B: a run of six digits, or of four that ends the data, is worth
+      " the change to C - an odd one after its first digit
+      IF lv_run >= 6 OR ( lv_run >= 4 AND lv_index + lv_run - 1 = lv_count ).
+        IF lv_run MOD 2 = 1.
+          result = result && lv_symbol.
+          lv_index = lv_index + 1.
+        ENDIF.
+        lv_set = `C`.
+        result = result && `>5`.
+        CONTINUE.
+      ENDIF.
+
+      " > introduces an invocation code: >< is the character itself
+      IF lv_symbol = `>`.
+        result = result && `><`.
+      ELSE.
+        result = result && lv_symbol.
+      ENDIF.
+      lv_index = lv_index + 1.
+    ENDWHILE.
+
+  ENDMETHOD.
+
+  METHOD symbols.
+
+    DATA lt_gs1   TYPE zabaputil_cl_util_label_ctx=>ty_t_gs1.
+    DATA ls_gs1   TYPE zabaputil_cl_util_label_ctx=>ty_s_gs1.
+    DATA lv_rest  TYPE string.
+    DATA lv_close TYPE i.
+    DATA lv_next  TYPE i.
+
+    IF strlen( val ) = 0 OR val(1) <> `(`.
+      " a blank is a character of its own: substring( ) keeps it
+      DO strlen( val ) TIMES.
+        INSERT substring( val = val
+                          off = sy-index - 1
+                          len = 1 ) INTO TABLE result.
+      ENDDO.
+      RETURN.
+    ENDIF.
+
+    " (ai)value(ai)value ... as the pairs of the GS1 element string
+    lv_rest = val.
+    WHILE lv_rest IS NOT INITIAL.
+      lv_close = find( val = lv_rest
+                       sub = `)` ).
+      IF lv_rest(1) <> `(` OR lv_close < 2.
+        RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+          EXPORTING
+            val = |Label: { val } is no GS1 data - (AI)value(AI)value|.
+      ENDIF.
+      CLEAR ls_gs1.
+      ls_gs1-ai = substring( val = lv_rest
+                             off = 1
+                             len = lv_close - 1 ).
+      lv_rest = substring( val = lv_rest
+                           off = lv_close + 1 ).
+      lv_next = find( val = lv_rest
+                      sub = `(` ).
+      IF lv_next < 0.
+        ls_gs1-value = lv_rest.
+        CLEAR lv_rest.
+      ELSE.
+        ls_gs1-value = substring( val = lv_rest
+                                  len = lv_next ).
+        lv_rest = substring( val = lv_rest
+                             off = lv_next ).
+      ENDIF.
+      INSERT ls_gs1 INTO TABLE lt_gs1.
+    ENDWHILE.
+
+    " the element string with a group separator behind every value of a
+    " variable length that is followed by another: there the symbol has FNC1
+    DATA(lv_separator) = zabaputil_cl_util_label_ctx=>conv_get_string_by_xstring( CONV xstring( `1D` ) ).
+    DATA(lv_data) = zabaputil_cl_util_label_ctx=>barcode_gs1_build( t_gs1       = lt_gs1
+                                                                    separator   = lv_separator
+                                                                    check_digit = abap_true ).
+    INSERT c_fnc1 INTO TABLE result.
+    SPLIT lv_data AT lv_separator INTO TABLE DATA(lt_field).
+    LOOP AT lt_field INTO DATA(lv_field).
+      IF sy-tabix > 1.
+        INSERT c_fnc1 INTO TABLE result.
+      ENDIF.
+      INSERT LINES OF symbols( lv_field ) INTO TABLE result.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD digits.
+
+    DATA lv_index TYPE i.
+
+    lv_index = from.
+    WHILE lv_index <= lines( symbols ).
+      DATA(lv_symbol) = symbols[ lv_index ].
+      IF strlen( lv_symbol ) <> 1 OR lv_symbol CN `0123456789`.
+        EXIT.
+      ENDIF.
+      result = result + 1.
+      lv_index = lv_index + 1.
+    ENDWHILE.
 
   ENDMETHOD.
 

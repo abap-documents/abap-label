@@ -183,6 +183,43 @@ CLASS zabaputil_cl_util_label DEFINITION
       RETURNING
         VALUE(result) TYPE REF TO zabaputil_cl_util_label.
 
+    "! A barcode, printed by the barcode commands of the printer. Code 128
+    "! takes printable ASCII; GS1-128 GS1 data in parentheses,
+    "! (00)34012345000000001 - a key one digit short gets its check digit.
+    "! No text is printed with the bars: gs1_text( ) is the text to put
+    "! below them as an element of its own. Raises for data the symbol
+    "! cannot hold, a module of less than 1 or more than 10 dots and an
+    "! unknown type or orientation
+    "! @parameter type        | one of cs_barcode
+    "! @parameter x           | the left edge, in millimetres
+    "! @parameter y           | the top edge, in millimetres
+    "! @parameter data        | the data
+    "! @parameter height      | the height of the bars of a linear code, in millimetres
+    "! @parameter module      | the width of a module, in millimetres; initial: 0.25 for a linear code, 0.5 for a matrix code
+    "! @parameter orientation | one of cs_orientation, normal by default
+    "! @parameter ecc         | the error correction of a QR code: L, M, Q, H
+    METHODS barcode
+      IMPORTING
+        !type         TYPE clike
+        x             TYPE ty_mm
+        y             TYPE ty_mm
+        !data         TYPE clike
+        height        TYPE ty_mm DEFAULT 10
+        module        TYPE ty_mm OPTIONAL
+        orientation   TYPE clike DEFAULT cs_orientation-normal
+        ecc           TYPE clike DEFAULT `M`
+      RETURNING
+        VALUE(result) TYPE REF TO zabaputil_cl_util_label.
+
+    "! GS1 data as it is printed below its bars, with the check digits the
+    "! barcode adds: (00)34012345000000001 is (00)340123450000000017
+    "! @parameter data | GS1 data in parentheses
+    CLASS-METHODS gs1_text
+      IMPORTING
+        !data         TYPE clike
+      RETURNING
+        VALUE(result) TYPE string.
+
     "! The model of the label
     METHODS get
       RETURNING
@@ -331,6 +368,71 @@ CLASS zabaputil_cl_util_label IMPLEMENTATION.
                     y2        = y2
                     thickness = thickness ) INTO TABLE ms_label-t_element.
     result = me.
+
+  ENDMETHOD.
+
+  METHOD barcode.
+
+    DATA ls_element TYPE ty_s_element.
+
+    check_position( x = x
+                    y = y ).
+    ls_element-kind        = cs_kind-barcode.
+    ls_element-barcode     = to_upper( type ).
+    ls_element-x           = x.
+    ls_element-y           = y.
+    ls_element-text        = data.
+    ls_element-height      = height.
+    ls_element-module      = module.
+    ls_element-orientation = check_orientation( orientation ).
+
+    CASE ls_element-barcode.
+      WHEN cs_barcode-code128.
+        " the copy reads data in parentheses as GS1 data
+        IF strlen( ls_element-text ) > 0 AND ls_element-text(1) = `(`.
+          RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+            EXPORTING
+              val = |Label: Code 128 data in parentheses is GS1 data - take the type { cs_barcode-gs1_128 }|.
+        ENDIF.
+        zabaputil_cl_util_label_bcode=>code128( ls_element-text ).
+      WHEN cs_barcode-gs1_128.
+        IF strlen( ls_element-text ) = 0 OR ls_element-text(1) <> `(`.
+          RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+            EXPORTING
+              val = |Label: GS1-128 takes GS1 data in parentheses, (00)34012345000000001|.
+        ENDIF.
+        zabaputil_cl_util_label_bcode=>code128( ls_element-text ).
+      WHEN OTHERS.
+        RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+          EXPORTING
+            val = |Label: the barcode type "{ type }" is none of CODE128, GS1_128|.
+    ENDCASE.
+
+    " the module: 0.25 mm for the bars of a linear code
+    IF ls_element-module IS INITIAL.
+      ls_element-module = '0.25'.
+    ENDIF.
+    check_dots( mm   = ls_element-module
+                min  = 1
+                what = `the module of a barcode` ).
+    IF dots( mm         = ls_element-module
+             resolution = ms_label-resolution ) > 10.
+      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+        EXPORTING
+          val = |Label: the module of a barcode is more than 10 dots|.
+    ENDIF.
+    check_dots( mm   = ls_element-height
+                min  = 1
+                what = `the height of a barcode` ).
+
+    INSERT ls_element INTO TABLE ms_label-t_element.
+    result = me.
+
+  ENDMETHOD.
+
+  METHOD gs1_text.
+
+    result = zabaputil_cl_util_label_bcode=>gs1_text( data ).
 
   ENDMETHOD.
 

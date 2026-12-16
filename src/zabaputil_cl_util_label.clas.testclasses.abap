@@ -25,6 +25,15 @@ CLASS ltcl_label DEFINITION FINAL
     METHODS line_vertical FOR TESTING.
     METHODS line_right_leaning FOR TESTING.
     METHODS line_left_leaning FOR TESTING.
+    METHODS code128 FOR TESTING.
+    METHODS code128_rotated FOR TESTING.
+    METHODS code128_reserved FOR TESTING.
+    METHODS code128_refused FOR TESTING.
+    METHODS gs1_128 FOR TESTING.
+    METHODS gs1_128_text FOR TESTING.
+    METHODS gs1_128_refused FOR TESTING.
+    METHODS barcode_module_refused FOR TESTING.
+    METHODS barcode_type_unknown FOR TESTING.
 
     "! The fields of the output: what lies between the frame and its end
     CLASS-METHODS fields
@@ -407,6 +416,166 @@ CLASS ltcl_label IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = |^FO80,80^GD160,240,1,B,L^FS\n| &&
                                               |^FO80,80^GD3,80,1,B,L^FS\n|
                                         act = fields( lo_label ) ).
+
+  ENDMETHOD.
+
+  METHOD code128.
+
+    " module 0.25 mm and 10 mm high by default: 2 and 80 dots
+    DATA(lo_label) = label_8( ).
+    lo_label->barcode( type = zabaputil_cl_util_label=>cs_barcode-code128
+                       x    = 5
+                       y    = 22
+                       data = `4711` ).
+    lo_label->barcode( type   = `code128`
+                       x      = 5
+                       y      = 35
+                       data   = `ABC-123`
+                       height = 12
+                       module = '0.375' ).
+
+    cl_abap_unit_assert=>assert_equals( exp = |^FO40,176^BY2^BCN,80,N,N,N,N^FD>;4711^FS\n| &&
+                                              |^FO40,280^BY3^BCN,96,N,N,N,N^FD>:ABC-123^FS\n|
+                                        act = fields( lo_label ) ).
+
+  ENDMETHOD.
+
+  METHOD code128_rotated.
+
+    DATA(lo_label) = zabaputil_cl_util_label=>create( width      = 100
+                                                      height     = 50
+                                                      resolution = 12 ).
+    lo_label->barcode( type        = zabaputil_cl_util_label=>cs_barcode-code128
+                       x           = 80
+                       y           = 5
+                       data        = `A12345678`
+                       height      = 15
+                       orientation = zabaputil_cl_util_label=>cs_orientation-rotated ).
+
+    cl_abap_unit_assert=>assert_equals( exp = |^FO960,60^BY3^BCR,180,N,N,N,N^FD>:A>512345678^FS\n|
+                                        act = fields( lo_label ) ).
+
+  ENDMETHOD.
+
+  METHOD code128_reserved.
+
+    DATA(lo_label) = label_8( ).
+    lo_label->barcode( type = zabaputil_cl_util_label=>cs_barcode-code128
+                       x    = 0
+                       y    = 0
+                       data = `A>B^C~D\E` ).
+
+    cl_abap_unit_assert=>assert_equals( exp = |^FO0,0^BY2^BCN,80,N,N,N,N^FH\\^FD>:A><B\\5EC\\7ED\\5CE^FS\n|
+                                        act = fields( lo_label ) ).
+
+  ENDMETHOD.
+
+  METHOD code128_refused.
+
+    " a tab is no character of Code 128 B; parentheses ask for GS1-128
+    TRY.
+        label_8( )->barcode( type = zabaputil_cl_util_label=>cs_barcode-code128
+                             x    = 0
+                             y    = 0
+                             data = |A{ cl_abap_char_utilities=>horizontal_tab }B| ).
+        cl_abap_unit_assert=>fail( `a tab in Code 128` ).
+      CATCH zabaputil_cx_util_label_error ##NO_HANDLER.
+    ENDTRY.
+    TRY.
+        label_8( )->barcode( type = zabaputil_cl_util_label=>cs_barcode-code128
+                             x    = 0
+                             y    = 0
+                             data = `(00)34012345000000001` ).
+        cl_abap_unit_assert=>fail( `GS1 data as Code 128` ).
+      CATCH zabaputil_cx_util_label_error INTO DATA(lx_error).
+        cl_abap_unit_assert=>assert_char_cp( exp = `*GS1_128*`
+                                             act = lx_error->get_text( ) ).
+    ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD gs1_128.
+
+    DATA(lo_label) = label_8( ).
+    lo_label->barcode( type   = zabaputil_cl_util_label=>cs_barcode-gs1_128
+                       x      = 5
+                       y      = 22
+                       height = 15
+                       data   = `(00)34012345000000001` ).
+    lo_label->barcode( type = zabaputil_cl_util_label=>cs_barcode-gs1_128
+                       x    = 5
+                       y    = 40
+                       data = `(02)04012345000009(37)24(10)LOT42` ).
+
+    cl_abap_unit_assert=>assert_equals( exp = |^FO40,176^BY2^BCN,120,N,N,N,N^FD>;>800340123450000000017^FS\n| &&
+                                              |^FO40,320^BY2^BCN,80,N,N,N,N^FD>;>802040123450000093724>810>6LOT42^FS\n|
+                                        act = fields( lo_label ) ).
+
+  ENDMETHOD.
+
+  METHOD gs1_128_text.
+
+    cl_abap_unit_assert=>assert_equals( exp = `(00)340123450000000017`
+                                        act = zabaputil_cl_util_label=>gs1_text( `(00)34012345000000001` ) ).
+
+  ENDMETHOD.
+
+  METHOD gs1_128_refused.
+
+    " no parentheses; an identifier GS1 does not know
+    TRY.
+        label_8( )->barcode( type = zabaputil_cl_util_label=>cs_barcode-gs1_128
+                             x    = 0
+                             y    = 0
+                             data = `0034012345000000001` ).
+        cl_abap_unit_assert=>fail( `GS1-128 without parentheses` ).
+      CATCH zabaputil_cx_util_label_error ##NO_HANDLER.
+    ENDTRY.
+    TRY.
+        label_8( )->barcode( type = zabaputil_cl_util_label=>cs_barcode-gs1_128
+                             x    = 0
+                             y    = 0
+                             data = `(23)12345` ).
+        cl_abap_unit_assert=>fail( `the identifier 23` ).
+      CATCH zabaputil_cx_util_label_error ##NO_HANDLER.
+    ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD barcode_module_refused.
+
+    " 0.1 mm is 1 dot at 8 dots per millimetre, 0.05 mm none; 1.5 mm are 12
+    TRY.
+        label_8( )->barcode( type   = zabaputil_cl_util_label=>cs_barcode-code128
+                             x      = 0
+                             y      = 0
+                             data   = `4711`
+                             module = '0.05' ).
+        cl_abap_unit_assert=>fail( `a module of no dot` ).
+      CATCH zabaputil_cx_util_label_error ##NO_HANDLER.
+    ENDTRY.
+    TRY.
+        label_8( )->barcode( type   = zabaputil_cl_util_label=>cs_barcode-code128
+                             x      = 0
+                             y      = 0
+                             data   = `4711`
+                             module = '1.5' ).
+        cl_abap_unit_assert=>fail( `a module of 12 dots` ).
+      CATCH zabaputil_cx_util_label_error ##NO_HANDLER.
+    ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD barcode_type_unknown.
+
+    TRY.
+        label_8( )->barcode( type = `CODE39`
+                             x    = 0
+                             y    = 0
+                             data = `4711` ).
+        cl_abap_unit_assert=>fail( `Code 39` ).
+      CATCH zabaputil_cx_util_label_error ##NO_HANDLER.
+    ENDTRY.
 
   ENDMETHOD.
 

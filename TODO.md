@@ -125,7 +125,7 @@ Where the code has to name the language, it says "the printer language" (rule 6)
   notices of abap-pdf and of the tables it holds go into `LICENSES-THIRD-PARTY.txt` in the same
   change. The copy is changed only where the trimming and the renaming ask for it.
   *Done when:* its tests, taken over with it, are green.
-- [ ] **1.5 Code 128 and GS1-128.** `barcode( type x y data [height] [module] [orientation] )`,
+- [x] **1.5 Code 128 and GS1-128.** `barcode( type x y data [height] [module] [orientation] )`,
   `type` one of `cs_barcode`. Code 128 is written with the code sets chosen as the copy chooses
   them (C for runs of digits, B for the rest), so that printed symbol and preview have the same
   number of modules. GS1-128 takes the data in parentheses - `(00)34012345000000001` - adds a
