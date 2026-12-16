@@ -120,6 +120,24 @@ twice (`test_unit`: as `main` ships and after the downport, linted at v702) and 
 `auto_downport` pushes the downport to the branch `702` on every push to `main`, `ABAP_702`
 lints it. Every action is pinned to a commit sha with the tag as a comment.
 
+**The samples.** `ltcl_samples=>samples( )`, a local test class of `zabaputil_cl_util_label`,
+holds the sample labels: the example of README, texts, graphics, the five barcodes, barcodes
+turned, a small label at 24 dots per millimetre. The unit tests check every one; a new sample
+is added there, and nowhere else. `node .github/scripts/label-preview.mjs <folder>` (after
+`npm run auto_transpile`) writes each as `<name>.svg` (the preview) and `<name>.txt` (the
+program for the printer), with `samples.json`.
+
+**The preview in a workflow.** `label_preview` (pull request and push to `main`) writes the
+samples and hands the folder to `.github/preview/svg-check.mjs`: every SVG is parsed by saxes
+6.0.0 (a strict XML parser) and drawn by resvg (`@resvg/resvg-js` 2.6.2) into a PNG of one
+pixel per dot of the printer. Both are pinned with their integrity in
+`.github/preview/package-lock.json` - a tool of the workflow, not a dependency of the classes -
+and run inside the workflow; no rendering service is called. Any error fails the run. Every
+run first gives the check a broken SVG of its own and fails unless it is rejected. The files
+and the pictures are the artifact `label-preview`. To move a tool: change its version in
+`.github/preview/package.json`, run `npm install --package-lock-only` there, and say so in the
+change.
+
 What runs without an SAP system proves that the code parses, lints and runs under the
 transpiler - not that a system activates it, and not that a printer prints the label as the
 preview shows it. Say which checks ran; never claim a system test or a printed label.
@@ -231,6 +249,15 @@ Choices TODO.md left open, and what was taken.
   is turned about its top left corner with its width and height known (`turn( )`). No quiet
   zone is drawn, nor any offset the printer may add to a QR code. A test decoded every path
   back into the copy's modules once; the unit tests compare the exact SVG.
+- **The preview in a workflow (2.4)**: the renderer is resvg through its npm package - a pinned
+  version with an integrity hash in a lockfile, no download of a binary from a release page;
+  the parser saxes, strict about well-formedness, and the root has to be an `svg` element of
+  the SVG namespace. A PNG has one pixel per dot (the width of the `viewBox`), so the picture
+  shows the dots the printer has. The default module of a QR code is capped at 10 dots - 0.5
+  mm are 12 at 24 dots per millimetre, more than the printer's magnification allows; the
+  sample at 24 dots per millimetre showed it. Out of band, once: every barcode of the drawn
+  samples (`readme`, `barcodes`, `rotated`, `small-24`) was read back with zxing-cpp and gave
+  its data.
 - **Placeholder of task 0.1**: the facade itself, with a constant `product` (a constant called
   `name` does not transpile - it clashes with the `name` of a JavaScript class).
 

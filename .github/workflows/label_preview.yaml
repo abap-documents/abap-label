@@ -1,0 +1,48 @@
+name: label_preview
+
+# The preview of every sample label of the unit tests: written with the
+# transpiled classes (.github/scripts/label-preview.mjs), each SVG parsed as
+# XML and drawn by one renderer at a pinned version
+# (.github/preview/svg-check.mjs, its tools pinned in
+# .github/preview/package-lock.json). Any error fails the run; a broken SVG
+# is given to the check in every run and has to be rejected. The SVG files,
+# the pictures and the programs for the printer are the artifact
+# label-preview. No rendering service is called.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: label_preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  label_preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version: '22'
+    - run: npm ci
+    - run: npm run auto_transpile
+    - name: Write the samples
+      run: node .github/scripts/label-preview.mjs "$RUNNER_TEMP/label-preview"
+    - name: Install the parser and the renderer
+      working-directory: .github/preview
+      run: npm ci
+    - name: Parse and draw every SVG
+      run: node .github/preview/svg-check.mjs "$RUNNER_TEMP/label-preview"
+    - name: Keep the files
+      if: always()
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: label-preview
+        path: ${{ runner.temp }}/label-preview
+        if-no-files-found: error

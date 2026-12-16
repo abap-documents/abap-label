@@ -163,7 +163,7 @@ Where the code has to name the language, it says "the printer language" (rule 6)
   printer: the bars of a linear code at its module width and height, the modules of a matrix
   code as squares; rotated as the field is.
   *Done when:* tests compare the SVG of the barcodes of 1.5 to 1.7.
-- [ ] **2.4 The preview in a workflow.** `.github/scripts/label-preview.mjs <folder>` writes
+- [x] **2.4 The preview in a workflow.** `.github/scripts/label-preview.mjs <folder>` writes
   the SVG of every sample of the unit tests (`ltcl_samples=>samples( )` of the facade) into a
   folder. A workflow `label_preview` parses every file as XML and draws each with one renderer
   at a pinned version; any error fails it. The pictures are uploaded as an artifact of the

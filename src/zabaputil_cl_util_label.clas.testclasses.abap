@@ -38,6 +38,7 @@ CLASS ltcl_label DEFINITION FINAL
     METHODS qr FOR TESTING.
     METHODS qr_umlauts_reserved FOR TESTING.
     METHODS qr_refused FOR TESTING.
+    METHODS qr_module_24 FOR TESTING.
     METHODS datamatrix FOR TESTING.
     METHODS datamatrix_reserved FOR TESTING.
     METHODS datamatrix_refused FOR TESTING.
@@ -700,6 +701,22 @@ CLASS ltcl_label IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD qr_module_24.
+
+    " 0.5 mm would be 12 dots - the default is 10, the most the printer takes
+    DATA(lo_label) = zabaputil_cl_util_label=>create( width      = 40
+                                                      height     = 20
+                                                      resolution = 24 ).
+    lo_label->barcode( type = zabaputil_cl_util_label=>cs_barcode-qr
+                       x    = 1
+                       y    = 1
+                       data = `4711` ).
+
+    cl_abap_unit_assert=>assert_equals( exp = |^FO24,24^BQN,2,10^FDMM,B00044711^FS\n|
+                                        act = fields( lo_label ) ).
+
+  ENDMETHOD.
+
   METHOD datamatrix.
 
     " ABC123 are five codewords in ASCII encodation (12 a pair of digits):
@@ -807,6 +824,278 @@ CLASS ltcl_label IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = 12
                                         act = ls_label-resolution ).
     cl_abap_unit_assert=>assert_initial( ls_label-t_element ).
+
+  ENDMETHOD.
+
+ENDCLASS.
+
+"! The sample labels: the unit tests check them, and
+"! .github/scripts/label-preview.mjs writes their SVG for the workflow
+"! label_preview, which parses and draws every one. A new sample is added
+"! here, and nowhere else.
+CLASS ltcl_samples DEFINITION FINAL
+  FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
+
+  PUBLIC SECTION.
+
+    TYPES:
+      BEGIN OF ty_s_sample,
+        name  TYPE string,
+        label TYPE REF TO zabaputil_cl_util_label,
+      END OF ty_s_sample.
+    TYPES ty_t_sample TYPE STANDARD TABLE OF ty_s_sample WITH EMPTY KEY.
+
+    CLASS-METHODS samples
+      RETURNING
+        VALUE(result) TYPE ty_t_sample.
+
+  PRIVATE SECTION.
+
+    METHODS every_sample FOR TESTING.
+    METHODS readme_preview FOR TESTING.
+
+    CLASS-METHODS readme
+      RETURNING
+        VALUE(result) TYPE REF TO zabaputil_cl_util_label.
+
+    CLASS-METHODS texts
+      RETURNING
+        VALUE(result) TYPE REF TO zabaputil_cl_util_label.
+
+    CLASS-METHODS graphics
+      RETURNING
+        VALUE(result) TYPE REF TO zabaputil_cl_util_label.
+
+    CLASS-METHODS barcodes
+      RETURNING
+        VALUE(result) TYPE REF TO zabaputil_cl_util_label.
+
+    CLASS-METHODS rotated
+      RETURNING
+        VALUE(result) TYPE REF TO zabaputil_cl_util_label.
+
+    CLASS-METHODS small_24
+      RETURNING
+        VALUE(result) TYPE REF TO zabaputil_cl_util_label.
+
+ENDCLASS.
+
+
+CLASS ltcl_samples IMPLEMENTATION.
+
+  METHOD samples.
+
+    result = VALUE #( ( name = `readme`   label = readme( ) )
+                      ( name = `texts`    label = texts( ) )
+                      ( name = `graphics` label = graphics( ) )
+                      ( name = `barcodes` label = barcodes( ) )
+                      ( name = `rotated`  label = rotated( ) )
+                      ( name = `small-24` label = small_24( ) ) ).
+
+  ENDMETHOD.
+
+  METHOD every_sample.
+
+    " a program and an SVG for every sample, each closed
+    LOOP AT samples( ) INTO DATA(ls_sample).
+      DATA(lv_program) = ls_sample-label->render( ).
+      DATA(lv_svg) = ls_sample-label->preview( ).
+      cl_abap_unit_assert=>assert_equals( exp = `^XA`
+                                          act = substring( val = lv_program
+                                                           len = 3 )
+                                          msg = ls_sample-name ).
+      cl_abap_unit_assert=>assert_equals( exp = |^XZ\n|
+                                          act = substring( val = lv_program
+                                                           off = strlen( lv_program ) - 4 )
+                                          msg = ls_sample-name ).
+      cl_abap_unit_assert=>assert_equals( exp = `<svg `
+                                          act = substring( val = lv_svg
+                                                           len = 5 )
+                                          msg = ls_sample-name ).
+      cl_abap_unit_assert=>assert_equals( exp = |</svg>\n|
+                                          act = substring( val = lv_svg
+                                                           off = strlen( lv_svg ) - 7 )
+                                          msg = ls_sample-name ).
+      " one line of SVG per element, and the frame of three
+      cl_abap_unit_assert=>assert_equals( exp = lines( ls_sample-label->get( )-t_element ) + 3
+                                          act = count( val = lv_svg
+                                                       sub = |\n| )
+                                          msg = ls_sample-name ).
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD readme_preview.
+
+    " the example of README.md: what preview( ) gives, line by line - the
+    " paths of the two barcodes by their start only, compared in ltcl_svg
+    DATA(lt_exp) = VALUE string_table(
+        ( `<svg xmlns="http://www.w3.org/2000/svg" width="100mm" height="50mm" viewBox="0 0 800 400">` )
+        ( `<rect width="800" height="400" fill="#fff"/>` )
+        ( `<rect x="18" y="18" width="764" height="364" fill="none" stroke="#000" stroke-width="4"/>` )
+        ( `<text transform="translate(40,40)" y="32" *>ACME GmbH</text>` )
+        ( `<text transform="translate(40,96)" y="19.2" *>Bin 04-12-3 · Müllerstraße</text>` )
+        ( `<rect x="16" y="144" width="768" height="2" fill="#000"/>` )
+        ( `<path transform="translate(40,176)" d="M0 0h4v120h-4z*" fill="#000"/>` )
+        ( `<path transform="translate(600,176)" d="M0 0h28v4h-28z*" fill="#000"/>` )
+        ( `</svg>` )
+        ( `` ) ).
+
+    SPLIT readme( )->preview( ) AT |\n| INTO TABLE DATA(lt_act).
+    IF lines( lt_act ) < lines( lt_exp ).
+      " SPLIT leaves out the empty part behind the last line feed
+      INSERT `` INTO TABLE lt_act.
+    ENDIF.
+    cl_abap_unit_assert=>assert_equals( exp = lines( lt_exp )
+                                        act = lines( lt_act ) ).
+    " # is the escape character of a pattern
+    LOOP AT lt_exp INTO DATA(lv_exp).
+      cl_abap_unit_assert=>assert_char_cp( exp = replace( val  = lv_exp
+                                                          sub  = `#`
+                                                          with = `##`
+                                                          occ  = 0 )
+                                           act = lt_act[ sy-tabix ] ).
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD readme.
+
+    " the example of README.md
+    result = zabaputil_cl_util_label=>create( width      = 100
+                                              height     = 50
+                                              resolution = 8 ).
+    result->box( x = 2 y = 2 width = 96 height = 46 thickness = '0.5' ).
+    result->text( x = 5 y = 5 height = 5 text = `ACME GmbH` ).
+    result->text( x = 5 y = 12 height = 3 text = `Bin 04-12-3 · Müllerstraße` ).
+    result->line( x1 = 2 y1 = 18 x2 = 98 y2 = 18 thickness = '0.3' ).
+    result->barcode( type   = zabaputil_cl_util_label=>cs_barcode-gs1_128
+                     x      = 5
+                     y      = 22
+                     height = 15
+                     data   = `(00)34012345000000001` ).
+    result->barcode( type   = zabaputil_cl_util_label=>cs_barcode-qr
+                     x      = 75
+                     y      = 22
+                     module = '0.5'
+                     data   = `https://example.com/p/4711` ).
+
+  ENDMETHOD.
+
+  METHOD texts.
+
+    " the four orientations, narrow and wide characters, what XML and the
+    " printer language reserve, characters beyond ASCII
+    result = zabaputil_cl_util_label=>create( width      = 100
+                                              height     = 60
+                                              resolution = 8 ).
+    result->box( x = 1 y = 1 width = 98 height = 58 thickness = '0.25' ).
+    result->text( x = 20 y = 4 height = 6 text = `Example AG` ).
+    result->text( x = 20 y = 12 height = 4 width = 3 text = `narrow characters` ).
+    result->text( x = 20 y = 18 height = 4 width = 6 text = `wide` ).
+    result->text( x = 20 y = 25 height = 3 text = `<A & "B"> 5^2 ~ C:\temp` ).
+    result->text( x = 20 y = 31 height = 3 text = `Müllerstraße · Øresund · Łódź` ).
+    result->text( x           = 15
+                  y           = 4
+                  height      = 3
+                  text        = `rotated`
+                  orientation = zabaputil_cl_util_label=>cs_orientation-rotated ).
+    " the field lies right of and below its origin, whichever way it is
+    " turned: as on the printer
+    result->text( x           = 5
+                  y           = 30
+                  height      = 3
+                  text        = `bottom up`
+                  orientation = zabaputil_cl_util_label=>cs_orientation-bottom_up ).
+    result->text( x           = 60
+                  y           = 50
+                  height      = 4
+                  text        = `inverted`
+                  orientation = zabaputil_cl_util_label=>cs_orientation-inverted ).
+
+  ENDMETHOD.
+
+  METHOD graphics.
+
+    result = zabaputil_cl_util_label=>create( width      = 100
+                                              height     = 50
+                                              resolution = 12 ).
+    result->box( x = 2 y = 2 width = 96 height = 46 thickness = '0.5' rounding = 2 ).
+    result->box( x = 6 y = 6 width = 20 height = 12 thickness = 1 ).
+    result->box( x = 30 y = 6 width = 20 height = 12 thickness = 6 ).
+    result->box( x = 54 y = 6 width = 20 height = 12 thickness = 1 rounding = 8 ).
+    result->box( x = 78 y = 6 width = 16 height = 12 thickness = 6 rounding = 4 ).
+    result->line( x1 = 6 y1 = 24 x2 = 94 y2 = 24 thickness = '0.5' ).
+    result->line( x1 = 50 y1 = 26 x2 = 50 y2 = 44 thickness = '0.5' ).
+    result->line( x1 = 6 y1 = 44 x2 = 40 y2 = 28 thickness = 1 ).
+    result->line( x1 = 60 y1 = 28 x2 = 94 y2 = 44 thickness = 1 ).
+
+  ENDMETHOD.
+
+  METHOD barcodes.
+
+    " the five barcodes, each with its data below
+    result = zabaputil_cl_util_label=>create( width      = 150
+                                              height     = 100
+                                              resolution = 8 ).
+    result->barcode( type = zabaputil_cl_util_label=>cs_barcode-code128 x = 5 y = 5 data = `ACME-4711-Bin 04` ).
+    result->text( x = 5 y = 16 height = 3 text = `ACME-4711-Bin 04` ).
+    result->barcode( type = zabaputil_cl_util_label=>cs_barcode-gs1_128 x = 5 y = 25 height = 15
+                     data = `(02)04012345000009(37)24(10)LOT42` ).
+    result->text( x = 5 y = 41 height = 3
+                  text = zabaputil_cl_util_label=>gs1_text( `(02)04012345000009(37)24(10)LOT42` ) ).
+    result->barcode( type = zabaputil_cl_util_label=>cs_barcode-ean13 x = 5 y = 50 height = 20 module = '0.33'
+                     data = `400638133393` ).
+    result->text( x = 5 y = 71 height = 3 text = `4006381333931` ).
+    result->barcode( type = zabaputil_cl_util_label=>cs_barcode-qr x = 100 y = 5
+                     data = `https://example.com/p/4711` ).
+    result->text( x = 100 y = 21 height = 3 text = `QR` ).
+    result->barcode( type = zabaputil_cl_util_label=>cs_barcode-datamatrix x = 100 y = 30 module = '0.75'
+                     data = `ACME 4711 LOT42` ).
+    result->text( x = 100 y = 44 height = 3 text = `Data Matrix` ).
+
+  ENDMETHOD.
+
+  METHOD rotated.
+
+    result = zabaputil_cl_util_label=>create( width      = 100
+                                              height     = 100
+                                              resolution = 12 ).
+    result->barcode( type        = zabaputil_cl_util_label=>cs_barcode-code128
+                     x           = 5
+                     y           = 5
+                     data        = `4711`
+                     orientation = zabaputil_cl_util_label=>cs_orientation-rotated ).
+    result->barcode( type        = zabaputil_cl_util_label=>cs_barcode-ean13
+                     x           = 20
+                     y           = 5
+                     data        = `400638133393`
+                     orientation = zabaputil_cl_util_label=>cs_orientation-inverted ).
+    result->barcode( type        = zabaputil_cl_util_label=>cs_barcode-gs1_128
+                     x           = 5
+                     y           = 40
+                     data        = `(00)34012345000000001`
+                     orientation = zabaputil_cl_util_label=>cs_orientation-bottom_up ).
+    result->barcode( type        = zabaputil_cl_util_label=>cs_barcode-datamatrix
+                     x           = 60
+                     y           = 60
+                     data        = `ACME`
+                     orientation = zabaputil_cl_util_label=>cs_orientation-bottom_up ).
+
+  ENDMETHOD.
+
+  METHOD small_24.
+
+    " a small label at 24 dots per millimetre
+    result = zabaputil_cl_util_label=>create( width      = 40
+                                              height     = 20
+                                              resolution = 24 ).
+    result->box( x = 1 y = 1 width = 38 height = 18 thickness = '0.2' rounding = 3 ).
+    result->text( x = 3 y = 3 height = 3 text = `Bin 04-12-3` ).
+    result->barcode( type = zabaputil_cl_util_label=>cs_barcode-code128 x = 3 y = 8 height = 8 module = '0.25'
+                     data = `041203` ).
+    result->barcode( type = zabaputil_cl_util_label=>cs_barcode-qr x = 27 y = 4 ecc = `L`
+                     data = `041203` ).
 
   ENDMETHOD.
 

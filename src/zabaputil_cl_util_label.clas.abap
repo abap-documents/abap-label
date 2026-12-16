@@ -198,7 +198,7 @@ CLASS zabaputil_cl_util_label DEFINITION
     "! @parameter y           | the top edge, in millimetres
     "! @parameter data        | the data
     "! @parameter height      | the height of the bars of a linear code, in millimetres
-    "! @parameter module      | the width of a module, in millimetres; initial: 0.25 for a linear code, 0.5 for a matrix code
+    "! @parameter module      | the width of a module, in millimetres; initial: 0.25 for a linear code, 0.5 for a matrix code (a QR code 10 dots at most)
     "! @parameter orientation | one of cs_orientation, normal by default
     "! @parameter ecc         | the error correction of a QR code: L, M, Q, H
     METHODS barcode
@@ -439,6 +439,11 @@ CLASS zabaputil_cl_util_label IMPLEMENTATION.
     IF ls_element-module IS INITIAL.
       IF ls_element-barcode = cs_barcode-qr OR ls_element-barcode = cs_barcode-datamatrix.
         ls_element-module = '0.5'.
+        " at 24 dots per millimetre that would be 12 dots: 10 for a QR code
+        IF ls_element-barcode = cs_barcode-qr AND dots( mm         = ls_element-module
+                                                        resolution = ms_label-resolution ) > 10.
+          ls_element-module = 10 / ms_label-resolution.
+        ENDIF.
       ELSE.
         ls_element-module = '0.25'.
       ENDIF.
