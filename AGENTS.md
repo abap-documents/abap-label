@@ -70,6 +70,22 @@ signature it should get in technical-api.
 
 - (none yet)
 
+## The barcode copy
+
+`zabaputil_cl_util_label_bcode` is a renamed copy of `zabaputil_cl_util_pdf_barcode` of
+[abap-pdf](https://github.com/abap-util/abap-pdf), taken at commit `41e59886`, with its unit
+tests. `modules( type val )` returns the matrix of a symbol independent of PDF: one row for
+Code 128 and EAN-13, the rows of a QR code or a Data Matrix; `1` is a dark module.
+
+- **Trimmed**: `draw( )` and `draw_symbol( )` (and their two tests) went - they draw on a PDF
+  page. The messages begin with `Barcode:` instead of `PDF:`. Nothing else was changed; a fix
+  is made in abap-pdf and taken over again, with the commit moved here.
+- Its exception and context are the copies of this repository
+  (`zabaputil_cx_util_label_error`, `zabaputil_cl_util_label_ctx`) - the same masters of
+  technical-api.
+- The tables it holds (the Code 128 patterns, the QR block structure) come from python-barcode
+  and segno; their notices are in `LICENSES-THIRD-PARTY.txt`.
+
 ## The work of others
 
 `LICENSES-THIRD-PARTY.txt` lists what of the work of others is **in** this repository, with

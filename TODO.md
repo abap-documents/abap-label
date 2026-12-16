@@ -119,7 +119,7 @@ Where the code has to name the language, it says "the printer language" (rule 6)
   thickness, others as a diagonal line in the box of both points. Every length is at least
   one dot.
   *Done when:* tests compare a frame, a filled box, a rounded box, the four kinds of line.
-- [ ] **1.4 The barcode copy.** `zabaputil_cl_util_label_bcode`: a renamed copy of
+- [x] **1.4 The barcode copy.** `zabaputil_cl_util_label_bcode`: a renamed copy of
   `zabaputil_cl_util_pdf_barcode` of abap-pdf, trimmed to the modules of the symbols (the
   methods that draw on a PDF page go). Its exception and context are the copies of 0.3. The
   notices of abap-pdf and of the tables it holds go into `LICENSES-THIRD-PARTY.txt` in the same
