@@ -342,6 +342,11 @@ Choices TODO.md left open, and what was taken.
   element (texts, a block in reverse, a bitmap font, box, line, ellipse, image, GS1-128 with
   its text, QR, Data Matrix turned, copies) and compares program, preview and model with
   those of the same label built by hand. The sample `template` is a filled pallet label.
+- **README (8.1)**: the plan is replaced by the documentation of what exists - installation,
+  the label and its methods, barcodes, fonts, images, templates, what the preview
+  approximates, the classes, what is checked, what is not supported, what is still to come,
+  the questions only a printer can answer. Both examples of README run as unit tests
+  (`readme_example` of the facade and of the template class).
 - **Placeholder of task 0.1**: the facade itself, with a constant `product` (a constant called
   `name` does not transpile - it clashes with the `name` of a JavaScript class).
 

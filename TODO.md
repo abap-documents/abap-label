@@ -225,7 +225,7 @@ Where the code has to name the language, it says "the printer language" (rule 6)
 
 ## 8 - Documentation
 
-- [ ] **8.1 README.** Replace the plan by the documentation of what exists: building a label,
+- [x] **8.1 README.** Replace the plan by the documentation of what exists: building a label,
   rendering, the preview and what it approximates, what is not supported.
 - [ ] **8.2 A sample label.** `zabaputil_cl_util_label_demo=>label( )` returns a complete label
   to try the classes with.

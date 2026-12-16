@@ -11,6 +11,7 @@ CLASS ltcl_tmpl DEFINITION FINAL
     METHODS barcode_checked_when_filled FOR TESTING.
     METHODS template_not_rendered FOR TESTING.
     METHODS same_as_by_hand FOR TESTING.
+    METHODS readme_example FOR TESTING.
 
     "! A label of every kind of element, with the values put in or the
     "! placeholders kept
@@ -210,6 +211,33 @@ CLASS ltcl_tmpl IMPLEMENTATION.
                                         act = lo_filled->preview( ) ).
     cl_abap_unit_assert=>assert_equals( exp = lo_by_hand->get( )
                                         act = lo_filled->get( ) ).
+
+  ENDMETHOD.
+
+  METHOD readme_example.
+
+    " the template of README.md, as it stands there
+    DATA(lo_template) = zabaputil_cl_util_label=>template( width      = 100
+                                                           height     = 50
+                                                           resolution = 8 ).
+    lo_template->text( x = 5 y = 5 height = 5 text = `{name}` ).
+    lo_template->barcode( type   = zabaputil_cl_util_label=>cs_barcode-gs1_128
+                          x      = 5
+                          y      = 15
+                          height = 15
+                          data   = `(00){sscc}` ).
+
+    DATA(lo_label) = zabaputil_cl_util_label_tmpl=>fill(
+        template = lo_template
+        t_value  = VALUE #( ( name = `name` value = `ACME GmbH` )
+                            ( name = `sscc` value = `34012345000000001` ) ) ).
+
+    cl_abap_unit_assert=>assert_equals(
+        exp = |^XA\n^CI28\n^PW800\n^LL400\n^LH0,0\n| &&
+              |^FO40,40^A0N,40,40^FDACME GmbH^FS\n| &&
+              |^FO40,120^BY2^BCN,120,N,N,N,N^FD>;>800340123450000000017^FS\n| &&
+              |^XZ\n|
+        act = lo_label->render( ) ).
 
   ENDMETHOD.
 
