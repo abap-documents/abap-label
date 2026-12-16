@@ -113,7 +113,7 @@ Where the code has to name the language, it says "the printer language" (rule 6)
   raises.
   *Done when:* tests compare the output of a plain text, a rotated one, one with reserved
   characters and one with umlauts.
-- [ ] **1.3 Box and line.** `box( x y width height [thickness] [rounding] )`: a frame, or a
+- [x] **1.3 Box and line.** `box( x y width height [thickness] [rounding] )`: a frame, or a
   filled box when the thickness reaches half the shorter side; rounding 0 to 8 as the guide
   defines it. `line( x1 y1 x2 y2 [thickness] )`: horizontal and vertical lines as a box of the
   thickness, others as a diagonal line in the box of both points. Every length is at least

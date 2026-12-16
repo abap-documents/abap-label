@@ -37,6 +37,20 @@ CLASS zabaputil_cl_util_label_render DEFINITION
       RETURNING
         VALUE(result) TYPE string.
 
+    CLASS-METHODS box
+      IMPORTING
+        element       TYPE zabaputil_cl_util_label=>ty_s_element
+        resolution    TYPE i
+      RETURNING
+        VALUE(result) TYPE string.
+
+    CLASS-METHODS line
+      IMPORTING
+        element       TYPE zabaputil_cl_util_label=>ty_s_element
+        resolution    TYPE i
+      RETURNING
+        VALUE(result) TYPE string.
+
     "! The field origin: the top left corner of a field, in dots
     CLASS-METHODS origin
       IMPORTING
@@ -71,6 +85,12 @@ CLASS zabaputil_cl_util_label_render IMPLEMENTATION.
         WHEN zabaputil_cl_util_label=>cs_kind-text.
           result = result && text( element    = ls_element
                                    resolution = label-resolution ).
+        WHEN zabaputil_cl_util_label=>cs_kind-box.
+          result = result && box( element    = ls_element
+                                  resolution = label-resolution ).
+        WHEN zabaputil_cl_util_label=>cs_kind-line.
+          result = result && line( element    = ls_element
+                                   resolution = label-resolution ).
       ENDCASE.
     ENDLOOP.
 
@@ -90,6 +110,73 @@ CLASS zabaputil_cl_util_label_render IMPLEMENTATION.
              |{ zabaputil_cl_util_label=>dots( mm         = element-width
                                                resolution = resolution ) }| &&
              field_data( element-text ) && |\n|.
+
+  ENDMETHOD.
+
+  METHOD box.
+
+    " the graphic box: width and height not less than the thickness, the
+    " thickness one dot at least, black, the rounding as it is
+    DATA(lv_thickness) = nmax( val1 = 1
+                               val2 = zabaputil_cl_util_label=>dots( mm         = element-thickness
+                                                                     resolution = resolution ) ).
+    DATA(lv_width) = nmax( val1 = lv_thickness
+                           val2 = zabaputil_cl_util_label=>dots( mm         = element-width
+                                                                 resolution = resolution ) ).
+    DATA(lv_height) = nmax( val1 = lv_thickness
+                            val2 = zabaputil_cl_util_label=>dots( mm         = element-height
+                                                                  resolution = resolution ) ).
+
+    result = origin( x          = element-x
+                     y          = element-y
+                     resolution = resolution ) &&
+             |^GB{ lv_width },{ lv_height },{ lv_thickness },B,{ element-rounding }^FS\n|.
+
+  ENDMETHOD.
+
+  METHOD line.
+
+    DATA lv_orientation TYPE string.
+
+    DATA(lv_thickness) = nmax( val1 = 1
+                               val2 = zabaputil_cl_util_label=>dots( mm         = element-thickness
+                                                                     resolution = resolution ) ).
+    DATA(lv_x1) = zabaputil_cl_util_label=>dots( mm         = element-x
+                                                 resolution = resolution ).
+    DATA(lv_y1) = zabaputil_cl_util_label=>dots( mm         = element-y
+                                                 resolution = resolution ).
+    DATA(lv_x2) = zabaputil_cl_util_label=>dots( mm         = element-x2
+                                                 resolution = resolution ).
+    DATA(lv_y2) = zabaputil_cl_util_label=>dots( mm         = element-y2
+                                                 resolution = resolution ).
+    DATA(lv_left) = nmin( val1 = lv_x1
+                          val2 = lv_x2 ).
+    DATA(lv_top) = nmin( val1 = lv_y1
+                         val2 = lv_y2 ).
+    DATA(lv_width) = abs( lv_x2 - lv_x1 ).
+    DATA(lv_height) = abs( lv_y2 - lv_y1 ).
+
+    result = |^FO{ lv_left },{ lv_top }|.
+    IF lv_height = 0.
+      " horizontal: a box as high as the line is thick
+      result = result && |^GB{ nmax( val1 = lv_width
+                                     val2 = lv_thickness ) },{ lv_thickness },{ lv_thickness },B,0^FS\n|.
+    ELSEIF lv_width = 0.
+      " vertical: a box as wide as the line is thick
+      result = result && |^GB{ lv_thickness },{ nmax( val1 = lv_height
+                                                      val2 = lv_thickness ) },{ lv_thickness },B,0^FS\n|.
+    ELSE.
+      " a diagonal: right-leaning (/) when one point is right of and above
+      " the other, else left-leaning; its box 3 dots at least
+      IF ( lv_x2 > lv_x1 AND lv_y2 < lv_y1 ) OR ( lv_x2 < lv_x1 AND lv_y2 > lv_y1 ).
+        lv_orientation = `R`.
+      ELSE.
+        lv_orientation = `L`.
+      ENDIF.
+      result = result && |^GD{ nmax( val1 = lv_width
+                                     val2 = 3 ) },{ nmax( val1 = lv_height
+                                                          val2 = 3 ) },{ lv_thickness },B,{ lv_orientation }^FS\n|.
+    ENDIF.
 
   ENDMETHOD.
 

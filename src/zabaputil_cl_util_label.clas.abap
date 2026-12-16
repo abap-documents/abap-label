@@ -144,6 +144,45 @@ CLASS zabaputil_cl_util_label DEFINITION
       RETURNING
         VALUE(result) TYPE REF TO zabaputil_cl_util_label.
 
+    "! A box: a frame of a thickness, filled when the thickness reaches
+    "! half of its shorter side; its corners rounded from 0 (none) to 8
+    "! (as round as the shorter side allows). Raises for a size that is not
+    "! positive and for a rounding outside of 0 to 8
+    "! @parameter x         | the left edge, in millimetres
+    "! @parameter y         | the top edge, in millimetres
+    "! @parameter width     | the width, in millimetres
+    "! @parameter height    | the height, in millimetres
+    "! @parameter thickness | the thickness of the frame; one dot at least
+    "! @parameter rounding  | 0 to 8
+    METHODS box
+      IMPORTING
+        x             TYPE ty_mm
+        y             TYPE ty_mm
+        width         TYPE ty_mm
+        height        TYPE ty_mm
+        thickness     TYPE ty_mm OPTIONAL
+        rounding      TYPE i DEFAULT 0
+      RETURNING
+        VALUE(result) TYPE REF TO zabaputil_cl_util_label.
+
+    "! A line from one point to another. A horizontal line lies below its
+    "! points, a vertical one right of them; any other is drawn as a
+    "! diagonal in the box of both points
+    "! @parameter x1        | the first point, in millimetres
+    "! @parameter y1        | the first point, in millimetres
+    "! @parameter x2        | the second point, in millimetres
+    "! @parameter y2        | the second point, in millimetres
+    "! @parameter thickness | the thickness; one dot at least
+    METHODS line
+      IMPORTING
+        x1            TYPE ty_mm
+        y1            TYPE ty_mm
+        x2            TYPE ty_mm
+        y2            TYPE ty_mm
+        thickness     TYPE ty_mm OPTIONAL
+      RETURNING
+        VALUE(result) TYPE REF TO zabaputil_cl_util_label.
+
     "! The model of the label
     METHODS get
       RETURNING
@@ -238,6 +277,59 @@ CLASS zabaputil_cl_util_label IMPLEMENTATION.
                 what = `the width of the characters of a text` ).
 
     INSERT ls_element INTO TABLE ms_label-t_element.
+    result = me.
+
+  ENDMETHOD.
+
+  METHOD box.
+
+    check_position( x = x
+                    y = y ).
+    IF width <= 0 OR height <= 0.
+      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+        EXPORTING
+          val = |Label: the size { width } x { height } mm of a box is not positive|.
+    ENDIF.
+    IF rounding < 0 OR rounding > 8.
+      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+        EXPORTING
+          val = |Label: the rounding { rounding } of a box is not one of 0 to 8|.
+    ENDIF.
+    IF thickness < 0.
+      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+        EXPORTING
+          val = |Label: the thickness { thickness } mm is negative|.
+    ENDIF.
+
+    INSERT VALUE #( kind      = cs_kind-box
+                    x         = x
+                    y         = y
+                    width     = width
+                    height    = height
+                    thickness = thickness
+                    rounding  = rounding ) INTO TABLE ms_label-t_element.
+    result = me.
+
+  ENDMETHOD.
+
+  METHOD line.
+
+    check_position( x = x1
+                    y = y1 ).
+    check_position( x = x2
+                    y = y2 ).
+    IF thickness < 0.
+      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+        EXPORTING
+          val = |Label: the thickness { thickness } mm is negative|.
+    ENDIF.
+
+    INSERT VALUE #( kind      = cs_kind-line
+                    x         = x1
+                    y         = y1
+                    x2        = x2
+                    y2        = y2
+                    thickness = thickness ) INTO TABLE ms_label-t_element.
     result = me.
 
   ENDMETHOD.

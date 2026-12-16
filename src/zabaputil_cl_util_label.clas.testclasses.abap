@@ -17,6 +17,14 @@ CLASS ltcl_label DEFINITION FINAL
     METHODS text_too_small FOR TESTING.
     METHODS text_orientation_unknown FOR TESTING.
     METHODS text_outside FOR TESTING.
+    METHODS box_frame FOR TESTING.
+    METHODS box_filled FOR TESTING.
+    METHODS box_rounded FOR TESTING.
+    METHODS box_rounding_unknown FOR TESTING.
+    METHODS line_horizontal FOR TESTING.
+    METHODS line_vertical FOR TESTING.
+    METHODS line_right_leaning FOR TESTING.
+    METHODS line_left_leaning FOR TESTING.
 
     "! The fields of the output: what lies between the frame and its end
     CLASS-METHODS fields
@@ -252,6 +260,153 @@ CLASS ltcl_label IMPLEMENTATION.
       CATCH zabaputil_cx_util_label_error.
         RETURN.
     ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD box_frame.
+
+    DATA(lo_label) = label_8( ).
+    lo_label->box( x         = 2
+                   y         = 2
+                   width     = 96
+                   height    = 46
+                   thickness = '0.5' ).
+    " a box without thickness: one dot
+    lo_label->box( x      = 10
+                   y      = 10
+                   width  = 5
+                   height = 5 ).
+
+    cl_abap_unit_assert=>assert_equals( exp = |^FO16,16^GB768,368,4,B,0^FS\n| &&
+                                              |^FO80,80^GB40,40,1,B,0^FS\n|
+                                        act = fields( lo_label ) ).
+
+  ENDMETHOD.
+
+  METHOD box_filled.
+
+    " the thickness of half the height fills it; a thickness above the
+    " width widens the box to it
+    DATA(lo_label) = label_8( ).
+    lo_label->box( x         = 5
+                   y         = 20
+                   width     = 30
+                   height    = 10
+                   thickness = 5 ).
+    lo_label->box( x         = 50
+                   y         = 20
+                   width     = '0.25'
+                   height    = 10
+                   thickness = 1 ).
+
+    cl_abap_unit_assert=>assert_equals( exp = |^FO40,160^GB240,80,40,B,0^FS\n| &&
+                                              |^FO400,160^GB8,80,8,B,0^FS\n|
+                                        act = fields( lo_label ) ).
+
+  ENDMETHOD.
+
+  METHOD box_rounded.
+
+    DATA(lo_label) = zabaputil_cl_util_label=>create( width      = 100
+                                                      height     = 50
+                                                      resolution = 12 ).
+    lo_label->box( x         = 1
+                   y         = 1
+                   width     = 98
+                   height    = 48
+                   thickness = '0.3'
+                   rounding  = 4 ).
+
+    cl_abap_unit_assert=>assert_equals( exp = |^FO12,12^GB1176,576,4,B,4^FS\n|
+                                        act = fields( lo_label ) ).
+
+  ENDMETHOD.
+
+  METHOD box_rounding_unknown.
+
+    TRY.
+        label_8( )->box( x        = 1
+                         y        = 1
+                         width    = 10
+                         height   = 10
+                         rounding = 9 ).
+        cl_abap_unit_assert=>fail( `a rounding of 9` ).
+      CATCH zabaputil_cx_util_label_error.
+        RETURN.
+    ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD line_horizontal.
+
+    " from right to left as from left to right
+    DATA(lo_label) = label_8( ).
+    lo_label->line( x1        = 2
+                    y1        = 18
+                    x2        = 98
+                    y2        = 18
+                    thickness = '0.3' ).
+    lo_label->line( x1 = 60
+                    y1 = 30
+                    x2 = 40
+                    y2 = 30 ).
+
+    cl_abap_unit_assert=>assert_equals( exp = |^FO16,144^GB768,2,2,B,0^FS\n| &&
+                                              |^FO320,240^GB160,1,1,B,0^FS\n|
+                                        act = fields( lo_label ) ).
+
+  ENDMETHOD.
+
+  METHOD line_vertical.
+
+    DATA(lo_label) = label_8( ).
+    lo_label->line( x1        = 50
+                    y1        = 45
+                    x2        = 50
+                    y2        = 5
+                    thickness = '0.5' ).
+
+    cl_abap_unit_assert=>assert_equals( exp = |^FO400,40^GB4,320,4,B,0^FS\n|
+                                        act = fields( lo_label ) ).
+
+  ENDMETHOD.
+
+  METHOD line_right_leaning.
+
+    " from bottom left to top right, and the other way round
+    DATA(lo_label) = label_8( ).
+    lo_label->line( x1        = 10
+                    y1        = 40
+                    x2        = 30
+                    y2        = 10
+                    thickness = '0.5' ).
+    lo_label->line( x1 = 30
+                    y1 = 10
+                    x2 = 10
+                    y2 = 40 ).
+
+    cl_abap_unit_assert=>assert_equals( exp = |^FO80,80^GD160,240,4,B,R^FS\n| &&
+                                              |^FO80,80^GD160,240,1,B,R^FS\n|
+                                        act = fields( lo_label ) ).
+
+  ENDMETHOD.
+
+  METHOD line_left_leaning.
+
+    " a box of 3 dots at least
+    DATA(lo_label) = label_8( ).
+    lo_label->line( x1 = 10
+                    y1 = 10
+                    x2 = 30
+                    y2 = 40 ).
+    lo_label->line( x1 = 10
+                    y1 = 10
+                    x2 = '10.25'
+                    y2 = 20 ).
+
+    cl_abap_unit_assert=>assert_equals( exp = |^FO80,80^GD160,240,1,B,L^FS\n| &&
+                                              |^FO80,80^GD3,80,1,B,L^FS\n|
+                                        act = fields( lo_label ) ).
 
   ENDMETHOD.
 

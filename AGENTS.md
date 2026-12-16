@@ -155,6 +155,13 @@ Choices TODO.md left open, and what was taken.
   written. The facade checks what it can when an element is added - the position (not left of
   or above the label), the orientation, the 10 dots of the scalable font - so that `render( )`
   never raises for a label the facade built.
+- **Box and line (1.3)**: a box without a thickness gets one dot; width and height are raised
+  to the thickness, as the guide asks. No parameter "filled": a thickness of half the shorter
+  side fills the box, as on the printer. Lines are computed in dots: both points are converted,
+  then a horizontal line (the same row of dots) is a box as high as the line is thick, lying
+  below the points; a vertical one a box as wide, right of them; any other a diagonal line in
+  the box of both points, its width and height raised to 3 dots. Right-leaning when one point
+  is right of and above the other.
 - **Placeholder of task 0.1**: the facade itself, with a constant `product` (a constant called
   `name` does not transpile - it clashes with the `name` of a JavaScript class).
 
@@ -169,3 +176,7 @@ Each command the classes write, and where in the programming guide it was checke
   orientation N R I B, character height and width in dots, 10 to 32000 for the scalable font),
   `^FH` (field hexadecimal indicator, given as `\`), `^FD` ... `^FS` (field data, field
   separator).
+- **Box and line** (1.3): `^GBw,h,t,c,r` (graphic box: width and height from the thickness
+  on, thickness from 1 dot, colour B, rounding 0 to 8 - the guide gives the radius as
+  rounding / 8 times half the shorter side), `^GDw,h,t,c,o` (graphic diagonal line: width and
+  height from 3 dots, orientation R right-leaning `/` or L left-leaning `\`).
