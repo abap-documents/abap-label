@@ -52,8 +52,5 @@ for (const row of (await samples.samples()).array()) {
   names.push(name);
   console.log(`label-preview: ${name}.svg, ${name}.txt`);
 }
-// broken on purpose, to show the workflow red once: an unescaped ampersand
-fs.writeFileSync(path.join(folder, 'broken-on-purpose.svg'),
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><text>A & B</text></svg>\n');
 fs.writeFileSync(path.join(folder, 'samples.json'), `${JSON.stringify(names, null, 2)}\n`);
 console.log(`label-preview: ${names.length} samples in ${folder}`);
