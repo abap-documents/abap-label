@@ -186,6 +186,21 @@ CLASS zabaputil_cl_util_label DEFINITION
       RETURNING
         VALUE(result) TYPE REF TO zabaputil_cl_util_label.
 
+    "! A new template: a label whose texts and barcode data may hold
+    "! placeholders {name}, filled by zabaputil_cl_util_label_tmpl=>fill( ).
+    "! The data of its barcodes is checked when it is filled, not before;
+    "! render( ) and preview( ) of a template raise - fill it first
+    "! @parameter width      | the width in millimetres
+    "! @parameter height     | the height in millimetres
+    "! @parameter resolution | dots per millimetre: 8, 12 or 24
+    CLASS-METHODS template
+      IMPORTING
+        width         TYPE ty_mm
+        height        TYPE ty_mm
+        resolution    TYPE i
+      RETURNING
+        VALUE(result) TYPE REF TO zabaputil_cl_util_label.
+
     "! A length in dots of the printer, rounded half away from zero
     "! @parameter mm         | the length in millimetres
     "! @parameter resolution | dots per millimetre
@@ -409,6 +424,11 @@ CLASS zabaputil_cl_util_label DEFINITION
       RETURNING
         VALUE(result) TYPE REF TO zabaputil_cl_util_label.
 
+    "! Whether this is a template, made by template( )
+    METHODS is_template
+      RETURNING
+        VALUE(result) TYPE abap_bool.
+
     "! The model of the label
     METHODS get
       RETURNING
@@ -423,6 +443,10 @@ CLASS zabaputil_cl_util_label DEFINITION
   PRIVATE SECTION.
 
     DATA ms_label TYPE ty_s_label.
+    DATA mv_template TYPE abap_bool.
+
+    "! Raises for a template: it is filled before it is rendered
+    METHODS check_filled.
 
     "! Raises for a position left of or above the label
     METHODS check_position
@@ -491,6 +515,31 @@ CLASS zabaputil_cl_util_label IMPLEMENTATION.
     result->ms_label-width      = width.
     result->ms_label-height     = height.
     result->ms_label-resolution = resolution.
+
+  ENDMETHOD.
+
+  METHOD template.
+
+    result = create( width      = width
+                     height     = height
+                     resolution = resolution ).
+    result->mv_template = abap_true.
+
+  ENDMETHOD.
+
+  METHOD is_template.
+
+    result = mv_template.
+
+  ENDMETHOD.
+
+  METHOD check_filled.
+
+    IF mv_template = abap_true.
+      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+        EXPORTING
+          val = `Label: this is a template - fill it with zabaputil_cl_util_label_tmpl=>fill( ) first`.
+    ENDIF.
 
   ENDMETHOD.
 
@@ -656,7 +705,22 @@ CLASS zabaputil_cl_util_label IMPLEMENTATION.
           val = `Label: the printer prints a text with a linear barcode only`.
     ENDIF.
 
-    CASE ls_element-barcode.
+    " a template checks the type; its data holds placeholders until it is
+    " filled
+    IF mv_template = abap_true.
+      IF ls_element-barcode <> cs_barcode-code128 AND ls_element-barcode <> cs_barcode-gs1_128
+          AND ls_element-barcode <> cs_barcode-ean13 AND ls_element-barcode <> cs_barcode-qr
+          AND ls_element-barcode <> cs_barcode-datamatrix.
+        RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+          EXPORTING
+            val = |Label: the barcode type "{ type }" is none of CODE128, GS1_128, EAN13, QR, DATAMATRIX|.
+      ENDIF.
+      IF ls_element-barcode = cs_barcode-qr.
+        ls_element-ecc = to_upper( ecc ).
+      ENDIF.
+    ENDIF.
+
+    CASE COND string( WHEN mv_template = abap_false THEN ls_element-barcode ).
       WHEN cs_barcode-code128.
         " the copy reads data in parentheses as GS1 data
         IF strlen( ls_element-text ) > 0 AND ls_element-text(1) = `(`.
@@ -688,6 +752,8 @@ CLASS zabaputil_cl_util_label IMPLEMENTATION.
                                            ecc = ls_element-ecc ).
       WHEN cs_barcode-datamatrix.
         zabaputil_cl_util_label_bcode=>datamatrix( ls_element-text ).
+      WHEN ``.
+        " a template: checked when it is filled
       WHEN OTHERS.
         RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
           EXPORTING
@@ -926,12 +992,14 @@ CLASS zabaputil_cl_util_label IMPLEMENTATION.
 
   METHOD render.
 
+    check_filled( ).
     result = zabaputil_cl_util_label_render=>render( ms_label ).
 
   ENDMETHOD.
 
   METHOD preview.
 
+    check_filled( ).
     result = zabaputil_cl_util_label_svg=>svg( ms_label ).
 
   ENDMETHOD.

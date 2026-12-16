@@ -16,6 +16,7 @@ documentation.
 | Barcodes | `zabaputil_cl_util_label_bcode` | Copy of the barcode class of abap-pdf: the modules of the symbols |
 | Preview | `zabaputil_cl_util_label_svg` | The model as SVG |
 | Image | `zabaputil_cl_util_label_image` | A monochrome bitmap: checked, packed into a graphic field |
+| Template | `zabaputil_cl_util_label_tmpl` | A label with named fields, filled with data |
 | Context | `zabaputil_cl_util_label_ctx` | Copy of the context class of abap-util/technical-api |
 | Exception | `zabaputil_cx_util_label_error` | Copy of the exception of abap-util/technical-api |
 
@@ -325,6 +326,18 @@ Choices TODO.md left open, and what was taken.
   digits (`gs1_text( )`), the 13 digits of an EAN-13. What the printer prints for GS1-128 in
   mode N (the invocation codes are not printed, but are the parentheses?) is an open question
   of README.
+- **Templates (4.1)**: a template is a label of the facade made by `template( )` instead of
+  `create( )` - the same methods build it, and the model is the same. In a template the data
+  of a barcode is not checked when it is added (it holds placeholders; the type is), and
+  `render( )` and `preview( )` raise. `zabaputil_cl_util_label_tmpl=>fill( template t_value )`
+  builds a new label element by element through the facade with the placeholders of texts
+  and barcode data filled - so a filled template is checked exactly as a label built by hand.
+  `fill( )` takes name / value pairs; a second method `fill_structure( )` takes a flat
+  structure (its components by `rtti_get_t_attri_by_any( )` of the context, a value as a
+  string template writes it) - two methods rather than one of a generic type, which would
+  have to guess between a table of pairs and a structure. Names are compared in upper case;
+  `{{` and `}}` are the braces; a placeholder without a value, an unclosed `{` and a lone `}`
+  raise. `names( )` lists the placeholders. Images have no placeholders.
 - **Placeholder of task 0.1**: the facade itself, with a constant `product` (a constant called
   `name` does not transpile - it clashes with the `name` of a JavaScript class).
 

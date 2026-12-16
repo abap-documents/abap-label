@@ -191,7 +191,7 @@ Where the code has to name the language, it says "the printer language" (rule 6)
 
 ## 4 - Templates
 
-- [ ] **4.1 Named fields.** `zabaputil_cl_util_label_tmpl`: a label whose texts and barcode
+- [x] **4.1 Named fields.** `zabaputil_cl_util_label_tmpl`: a label whose texts and barcode
   data hold placeholders `{name}`; `fill( )` takes the values as name / value pairs or as a
   structure and returns the filled label. A placeholder without a value raises; `{{` and `}}`
   are the braces themselves.
