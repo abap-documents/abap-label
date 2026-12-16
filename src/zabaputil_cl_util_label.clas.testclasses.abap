@@ -773,7 +773,8 @@ CLASS ltcl_label IMPLEMENTATION.
 
   METHOD image.
 
-    " ten dots wide: two bytes a row, six bytes in all
+    " ten dots wide: two bytes a row, six bytes in all - FFC0 8040 FFC0,
+    " compressed: white to the end of a row a comma, a repeated row a colon
     DATA(lo_label) = label_8( ).
     lo_label->image( x    = 5
                      y    = 5
@@ -781,7 +782,7 @@ CLASS ltcl_label IMPLEMENTATION.
                                      ( `1000000001` )
                                      ( `1111111111` ) ) ).
 
-    cl_abap_unit_assert=>assert_equals( exp = |^FO40,40^GFA,6,6,2,FFC08040FFC0^FS\n|
+    cl_abap_unit_assert=>assert_equals( exp = |^FO40,40^GFA,6,6,2,FFC,804,FFC,^FS\n|
                                         act = fields( lo_label ) ).
 
   ENDMETHOD.

@@ -9,6 +9,18 @@ CLASS ltcl_image DEFINITION FINAL
     METHODS bmp_bottom_up FOR TESTING.
     METHODS bmp_top_down FOR TESTING.
     METHODS bmp_refused FOR TESTING.
+    METHODS compress_forms FOR TESTING.
+    METHODS compress_counts FOR TESTING.
+    METHODS compress_same_dots FOR TESTING.
+
+    "! The hexadecimal digits of the compressed form, written out again -
+    "! as the printer reads it
+    CLASS-METHODS decompress
+      IMPORTING
+        val           TYPE string
+        digits        TYPE i
+      RETURNING
+        VALUE(result) TYPE string.
 
 ENDCLASS.
 
@@ -102,6 +114,128 @@ CLASS ltcl_image IMPLEMENTATION.
         cl_abap_unit_assert=>fail( `cut short` ).
       CATCH zabaputil_cx_util_label_error ##NO_HANDLER.
     ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD decompress.
+
+    DATA lv_count    TYPE i.
+    DATA lv_row      TYPE string.
+    DATA lv_previous TYPE string.
+
+    DO strlen( val ) TIMES.
+      DATA(lv_char) = substring( val = val
+                                 off = sy-index - 1
+                                 len = 1 ).
+      DATA(lv_unit) = find( val = `GHIJKLMNOPQRSTUVWXY`
+                            sub = lv_char ).
+      DATA(lv_twenty) = find( val = `ghijklmnopqrstuvwxyz`
+                              sub = lv_char ).
+      IF lv_unit >= 0.
+        lv_count = lv_count + lv_unit + 1.
+      ELSEIF lv_twenty >= 0.
+        lv_count = lv_count + ( lv_twenty + 1 ) * 20.
+      ELSEIF lv_char = `:`.
+        result = result && lv_previous.
+      ELSE.
+        CASE lv_char.
+          WHEN `,`.
+            WHILE strlen( lv_row ) < digits.
+              lv_row = lv_row && `0`.
+            ENDWHILE.
+          WHEN `!`.
+            WHILE strlen( lv_row ) < digits.
+              lv_row = lv_row && `F`.
+            ENDWHILE.
+          WHEN OTHERS.
+            DO nmax( val1 = lv_count
+                     val2 = 1 ) TIMES.
+              lv_row = lv_row && lv_char.
+            ENDDO.
+        ENDCASE.
+        lv_count = 0.
+        IF strlen( lv_row ) = digits.
+          result = result && lv_row.
+          lv_previous = lv_row.
+          CLEAR lv_row.
+        ENDIF.
+      ENDIF.
+    ENDDO.
+
+  ENDMETHOD.
+
+  METHOD compress_forms.
+
+    " a row white to its end, black to its end, all white, a repeated row
+    DATA(lt_row) = VALUE string_table( ( `1111111111` )
+                                       ( `0000000011111111` )
+                                       ( `0000000000000000` )
+                                       ( `0000000000000000` )
+                                       ( `1111000011110000` ) ).
+
+    cl_abap_unit_assert=>assert_equals( exp = `FFC,00!,:F0F,`
+                                        act = zabaputil_cl_util_label_image=>compress( lt_row ) ).
+
+  ENDMETHOD.
+
+  METHOD compress_counts.
+
+    " 800 dots of a pattern 0101: 200 digits 5 - p (200); 327 digits A in
+    " a row of 1310 dots: v (320) and M (7), the rest white
+    DATA lv_row TYPE string.
+
+    DO 200 TIMES.
+      lv_row = lv_row && `0101`.
+    ENDDO.
+    cl_abap_unit_assert=>assert_equals( exp = `p5`
+                                        act = zabaputil_cl_util_label_image=>compress( VALUE #( ( lv_row ) ) ) ).
+
+    CLEAR lv_row.
+    DO 327 TIMES.
+      lv_row = lv_row && `1010`.
+    ENDDO.
+    lv_row = lv_row && `00`.
+    cl_abap_unit_assert=>assert_equals( exp = `vMA,`
+                                        act = zabaputil_cl_util_label_image=>compress( VALUE #( ( lv_row ) ) ) ).
+
+    " 1000 digits: z twice and 200
+    CLEAR lv_row.
+    DO 1000 TIMES.
+      lv_row = lv_row && `0011`.
+    ENDDO.
+    cl_abap_unit_assert=>assert_equals( exp = `zzp3`
+                                        act = zabaputil_cl_util_label_image=>compress( VALUE #( ( lv_row ) ) ) ).
+
+  ENDMETHOD.
+
+  METHOD compress_same_dots.
+
+    " a bitmap of 45 x 30 dots, written out again from its compressed form:
+    " the same digits as uncompressed, and fewer of them
+    DATA lt_row TYPE string_table.
+    DATA lv_row TYPE string.
+
+    DO 30 TIMES.
+      DATA(lv_y) = sy-index - 1.
+      CLEAR lv_row.
+      DO 45 TIMES.
+        DATA(lv_x) = sy-index - 1.
+        IF lv_x < 3 OR lv_y < 2 OR lv_x = lv_y OR ( lv_y > 20 AND lv_x > 30 ).
+          lv_row = lv_row && `1`.
+        ELSE.
+          lv_row = lv_row && `0`.
+        ENDIF.
+      ENDDO.
+      INSERT lv_row INTO TABLE lt_row.
+    ENDDO.
+
+    DATA(lv_hex) = zabaputil_cl_util_label_image=>hex( lt_row ).
+    DATA(lv_compressed) = zabaputil_cl_util_label_image=>compress( lt_row ).
+    cl_abap_unit_assert=>assert_equals(
+        exp = lv_hex
+        act = decompress( val    = lv_compressed
+                          digits = zabaputil_cl_util_label_image=>bytes_per_row( lt_row ) * 2 ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( strlen( lv_compressed ) < strlen( lv_hex ) ) ).
 
   ENDMETHOD.
 

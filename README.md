@@ -152,6 +152,9 @@ and can be drawn - not that a printer prints the label as the preview shows it.
   Older firmware accepts sizes up to 49 by 49 modules only; is that limit still relevant? And
   does the printer encode a character above U+007F, received in UTF-8, as the preview does
   (Latin-1 with an upper shift)?
+- **Compressed images**: the graphic field is written in the compression scheme the guide
+  describes for downloaded graphics (repeat counts, `,` `!` `:`); its description of the graphic
+  field names only the comma. To be checked on a printer.
 - **Other printer languages**: which ones, and how far does the model of step 1 hold for them?
 - **Templates**: fields as placeholders in the model only, or also as formats stored in the
   printer?

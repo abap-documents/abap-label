@@ -177,7 +177,7 @@ Where the code has to name the language, it says "the printer language" (rule 6)
   hexadecimal; the preview draws its dots. `zabaputil_cl_util_label_image` packs the rows.
 - [x] **3.2 A bitmap file.** `zabaputil_cl_util_label_image=>from_bmp( )` reads a BMP of 1 bit
   per pixel into the rows of 3.1. Other formats and colour images stay out (README).
-- [ ] **3.3 Compression.** The graphic field in the compressed ASCII form the guide describes;
+- [x] **3.3 Compression.** The graphic field in the compressed ASCII form the guide describes;
   the output is shorter and prints the same dots (a test decompresses it).
 - [ ] **3.4 More fonts.** The bitmap fonts built into the printer, each with its size; the
   preview maps each to a font of the browser.

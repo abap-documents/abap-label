@@ -272,6 +272,14 @@ Choices TODO.md left open, and what was taken.
   the palette (the lower sum of red, green and blue), whichever index it has. Any other depth
   or a compression raises; converting a colour image stays out of scope. Pure byte arithmetic
   on the `xstring` - no system call.
+- **Compression (3.3)**: the graphic field is always written compressed - never longer than
+  the plain hexadecimal. A row equal to the one before is `:`; a run of 0 or F to the end of a
+  row is `,` or `!`; any other run of three digits or more is its count and the digit (two
+  digits stay as they are - no shorter with a count); counts above 400 repeat `z`. The scheme
+  is described for `~DG`; that `^GF` takes all of it (not only the comma its own description
+  names) is common practice and listed as an open question in README. A unit test writes the
+  compressed form out again, as the printer reads it, and compares it with the plain
+  hexadecimal.
 - **Placeholder of task 0.1**: the facade itself, with a constant `product` (a constant called
   `name` does not transpile - it clashes with the `name` of a JavaScript class).
 
@@ -308,3 +316,8 @@ Each command the classes write, and where in the programming guide it was checke
 - **Images** (3.1): `^GFa,b,c,d,data` (graphic field: `A` for ASCII hexadecimal, the byte
   count - for the ASCII form the same as the next -, the graphic field count, the bytes per
   row, then two hexadecimal digits per byte).
+- **Compression** (3.3): the alternative data compression scheme of the guide (chapter on
+  advanced techniques, written for `~DG` and `~DB`): G to Y the counts 1 to 19, g to z the
+  counts 20 to 400 in steps of 20, several added up (`vMB` are 327 digits B); `,` fills a
+  row with 0, `!` with 1 (F), `:` repeats the row before. The description of `^GF` itself
+  names the comma for its ASCII data.

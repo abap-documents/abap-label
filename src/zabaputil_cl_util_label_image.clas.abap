@@ -33,6 +33,18 @@ CLASS zabaputil_cl_util_label_image DEFINITION
       RETURNING
         VALUE(result) TYPE string.
 
+    "! The bitmap as hexadecimal digits in the compressed form of the
+    "! printer language: a run of one digit as its count and the digit (G
+    "! to Y for 1 to 19, g to z for 20 to 400 in steps of 20, added up), a
+    "! comma for white to the end of a row, an exclamation mark for black
+    "! to its end, a colon for a row that repeats the one before
+    "! @parameter rows | the rows from the top
+    CLASS-METHODS compress
+      IMPORTING
+        !rows         TYPE string_table
+      RETURNING
+        VALUE(result) TYPE string.
+
     "! The rows of a BMP file of one bit per pixel, uncompressed, stored
     "! bottom up or top down: a pixel of the darker of the two colours of
     "! the palette is black. Raises for anything else - another depth, a
@@ -50,6 +62,13 @@ CLASS zabaputil_cl_util_label_image DEFINITION
     TYPES ty_number TYPE p LENGTH 16 DECIMALS 0.
 
     CONSTANTS c_digits TYPE string VALUE `0123456789ABCDEF`.
+
+    "! The count of a run as the letters of the compressed form
+    CLASS-METHODS count
+      IMPORTING
+        val           TYPE i
+      RETURNING
+        VALUE(result) TYPE string.
 
     "! An unsigned number of the file, little endian
     CLASS-METHODS number
@@ -73,6 +92,93 @@ ENDCLASS.
 
 
 CLASS zabaputil_cl_util_label_image IMPLEMENTATION.
+
+  METHOD compress.
+
+    DATA lv_previous TYPE string.
+    DATA lv_fill     TYPE string.
+    DATA lv_index    TYPE i.
+
+    DATA(lv_digits) = bytes_per_row( rows ) * 2.
+    DATA(lv_hex) = hex( rows ).
+
+    DO lines( rows ) TIMES.
+      DATA(lv_row) = substring( val = lv_hex
+                                off = ( sy-index - 1 ) * lv_digits
+                                len = lv_digits ).
+      IF sy-index > 1 AND lv_row = lv_previous.
+        result = result && `:`.
+        CONTINUE.
+      ENDIF.
+      lv_previous = lv_row.
+
+      " white or black to the end of the row: a comma, an exclamation mark
+      DATA(lv_end) = lv_digits.
+      CLEAR lv_fill.
+      DATA(lv_last) = substring( val = lv_row
+                                 off = lv_digits - 1
+                                 len = 1 ).
+      IF lv_last = `0` OR lv_last = `F`.
+        WHILE lv_end > 0 AND substring( val = lv_row
+                                        off = lv_end - 1
+                                        len = 1 ) = lv_last.
+          lv_end = lv_end - 1.
+        ENDWHILE.
+        IF lv_last = `0`.
+          lv_fill = `,`.
+        ELSE.
+          lv_fill = `!`.
+        ENDIF.
+      ENDIF.
+
+      " the rest in runs: a digit alone or twice as it is, more with a count
+      lv_index = 0.
+      WHILE lv_index < lv_end.
+        DATA(lv_digit) = substring( val = lv_row
+                                    off = lv_index
+                                    len = 1 ).
+        DATA(lv_run) = 1.
+        WHILE lv_index + lv_run < lv_end AND substring( val = lv_row
+                                                        off = lv_index + lv_run
+                                                        len = 1 ) = lv_digit.
+          lv_run = lv_run + 1.
+        ENDWHILE.
+        IF lv_run <= 2.
+          DO lv_run TIMES.
+            result = result && lv_digit.
+          ENDDO.
+        ELSE.
+          result = result && count( lv_run ) && lv_digit.
+        ENDIF.
+        lv_index = lv_index + lv_run.
+      ENDWHILE.
+      result = result && lv_fill.
+    ENDDO.
+
+  ENDMETHOD.
+
+  METHOD count.
+
+    CONSTANTS lc_units TYPE string VALUE `GHIJKLMNOPQRSTUVWXY`.
+    CONSTANTS lc_twenties TYPE string VALUE `ghijklmnopqrstuvwxyz`.
+
+    DATA(lv_rest) = val.
+    WHILE lv_rest >= 400.
+      result = result && `z`.
+      lv_rest = lv_rest - 400.
+    ENDWHILE.
+    IF lv_rest >= 20.
+      result = result && substring( val = lc_twenties
+                                    off = lv_rest DIV 20 - 1
+                                    len = 1 ).
+    ENDIF.
+    IF lv_rest MOD 20 > 0.
+      result = result && substring( val = lc_units
+                                    off = lv_rest MOD 20 - 1
+                                    len = 1 ).
+    ENDIF.
+
+  ENDMETHOD.
 
   METHOD from_bmp.
 

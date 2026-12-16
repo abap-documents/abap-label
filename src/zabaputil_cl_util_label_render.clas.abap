@@ -438,8 +438,9 @@ CLASS zabaputil_cl_util_label_render IMPLEMENTATION.
 
   METHOD image.
 
-    " the graphic field in ASCII hexadecimal: the number of bytes twice
-    " (sent and of the image - the same for this form), the bytes of a row
+    " the graphic field in ASCII hexadecimal, compressed: the number of
+    " bytes twice (for the ASCII form both are those of the image), the
+    " bytes of a row
     DATA(lv_bytes) = zabaputil_cl_util_label_image=>bytes_per_row( element-t_row ).
     DATA(lv_total) = lv_bytes * lines( element-t_row ).
 
@@ -447,7 +448,7 @@ CLASS zabaputil_cl_util_label_render IMPLEMENTATION.
                      y          = element-y
                      resolution = resolution ) &&
              |^GFA,{ lv_total },{ lv_total },{ lv_bytes },| &&
-             zabaputil_cl_util_label_image=>hex( element-t_row ) && |^FS\n|.
+             zabaputil_cl_util_label_image=>compress( element-t_row ) && |^FS\n|.
 
   ENDMETHOD.
 
