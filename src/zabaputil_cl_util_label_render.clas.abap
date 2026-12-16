@@ -178,6 +178,11 @@ CLASS zabaputil_cl_util_label_render IMPLEMENTATION.
       result = result && lv_field.
     ENDLOOP.
 
+    " the print quantity, when it is more than one
+    IF label-copies > 1.
+      result = |{ result }^PQ{ label-copies }\n|.
+    ENDIF.
+
     result = |{ result }^XZ\n|.
 
   ENDMETHOD.

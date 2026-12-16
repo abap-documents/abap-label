@@ -154,6 +154,8 @@ CLASS zabaputil_cl_util_label DEFINITION
         resolution TYPE i,
         "! the elements, in the order they were added
         t_element  TYPE ty_t_element,
+        "! the number of labels to print; initial: one
+        copies     TYPE i,
       END OF ty_s_label.
 
     "! A new label without elements. Raises for a size that is not
@@ -378,6 +380,15 @@ CLASS zabaputil_cl_util_label DEFINITION
     METHODS preview
       RETURNING
         VALUE(result) TYPE string.
+
+    "! The number of labels the printer prints of this one. Raises for less
+    "! than 1 or more than 99,999,999
+    "! @parameter val | the number of labels
+    METHODS copies
+      IMPORTING
+        val           TYPE i
+      RETURNING
+        VALUE(result) TYPE REF TO zabaputil_cl_util_label.
 
     "! The model of the label
     METHODS get
@@ -861,6 +872,18 @@ CLASS zabaputil_cl_util_label IMPLEMENTATION.
         EXPORTING
           val = |Label: { what } is { lv_dots } dots, the printer needs { min } at least|.
     ENDIF.
+
+  ENDMETHOD.
+
+  METHOD copies.
+
+    IF val < 1 OR val > 99999999.
+      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+        EXPORTING
+          val = |Label: { val } copies - 1 to 99,999,999|.
+    ENDIF.
+    ms_label-copies = val.
+    result = me.
 
   ENDMETHOD.
 

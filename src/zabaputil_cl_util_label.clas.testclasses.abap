@@ -27,6 +27,8 @@ CLASS ltcl_label DEFINITION FINAL
     METHODS color_unknown FOR TESTING.
     METHODS ellipse FOR TESTING.
     METHODS ellipse_refused FOR TESTING.
+    METHODS copies FOR TESTING.
+    METHODS copies_refused FOR TESTING.
     METHODS box_frame FOR TESTING.
     METHODS box_filled FOR TESTING.
     METHODS box_rounded FOR TESTING.
@@ -494,6 +496,32 @@ CLASS ltcl_label IMPLEMENTATION.
     TRY.
         label_8( )->ellipse( x = 0 y = 0 width = '0.25' height = 5 ).
         cl_abap_unit_assert=>fail( `an ellipse of 2 dots` ).
+      CATCH zabaputil_cx_util_label_error ##NO_HANDLER.
+    ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD copies.
+
+    " three labels: the print quantity before the end of the format; one is
+    " the printer's default and is not written
+    DATA(lo_label) = label_8( ).
+    lo_label->text( x = 5 y = 5 height = 5 text = `ACME GmbH` ).
+
+    cl_abap_unit_assert=>assert_equals(
+        exp = |^XA\n^CI28\n^PW800\n^LL400\n^LH0,0\n^FO40,40^A0N,40,40^FDACME GmbH^FS\n^PQ3\n^XZ\n|
+        act = lo_label->copies( 3 )->render( ) ).
+    cl_abap_unit_assert=>assert_equals(
+        exp = |^XA\n^CI28\n^PW800\n^LL400\n^LH0,0\n^FO40,40^A0N,40,40^FDACME GmbH^FS\n^XZ\n|
+        act = lo_label->copies( 1 )->render( ) ).
+
+  ENDMETHOD.
+
+  METHOD copies_refused.
+
+    TRY.
+        label_8( )->copies( 0 ).
+        cl_abap_unit_assert=>fail( `no copies` ).
       CATCH zabaputil_cx_util_label_error ##NO_HANDLER.
     ENDTRY.
 

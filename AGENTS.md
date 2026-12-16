@@ -312,6 +312,9 @@ Choices TODO.md left open, and what was taken.
   dots at least (the least the guide accepts), the size 3 to 4095 dots (else it raises). The
   preview draws the ring inside the box like the frame of a box - a stroke along the middle
   of the thickness -, or a filled ellipse when the thickness reaches half the shorter side.
+- **Copies (3.8)**: `copies( n )` of the facade, `copies` of the model; `^PQn` before the
+  end of the format, only when n is more than one (one is the default of the printer). The
+  preview shows one label.
 - **Placeholder of task 0.1**: the facade itself, with a constant `product` (a constant called
   `name` does not transpile - it clashes with the `name` of a JavaScript class).
 
@@ -367,3 +370,5 @@ Each command the classes write, and where in the programming guide it was checke
 - **Ellipse and circle** (3.7): `^GEw,h,t,c` (graphic ellipse: width and height 3 to 4095
   dots, thickness 2 to 4095, colour) and `^GCd,t,c` (graphic circle: diameter 3 to 4095,
   thickness extending inward from the outline, colour).
+- **Copies** (3.8): `^PQq` (print quantity: the total number of labels, 1 to 99,999,999; the
+  pause, replicate and override parameters left at their defaults).
