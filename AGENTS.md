@@ -76,7 +76,7 @@ signature it should get in technical-api.
 ## The barcode copy
 
 `zabaputil_cl_util_label_bcode` is a renamed copy of `zabaputil_cl_util_pdf_barcode` of
-[abap-pdf](https://github.com/abap-util/abap-pdf), taken at commit `41e59886`, with its unit
+[abap-pdf](https://github.com/abap-documents/abap-pdf), taken at commit `41e59886`, with its unit
 tests. `modules( type val )` returns the matrix of a symbol independent of PDF: one row for
 Code 128 and EAN-13, the rows of a QR code or a Data Matrix; `1` is a dark module.
 

@@ -179,7 +179,7 @@ previewed; `names( )` lists its fields.
 | `zabaputil_cl_util_label` | The facade and the model: `create( )`, `template( )`, the elements, `render( )`, `preview( )` |
 | `zabaputil_cl_util_label_render` | The model in the printer language |
 | `zabaputil_cl_util_label_svg` | The model as SVG |
-| `zabaputil_cl_util_label_bcode` | The modules of every symbol, for the preview - a renamed copy of the barcode class of [abap-pdf](https://github.com/abap-util/abap-pdf) |
+| `zabaputil_cl_util_label_bcode` | The modules of every symbol, for the preview - a renamed copy of the barcode class of [abap-pdf](https://github.com/abap-documents/abap-pdf) |
 | `zabaputil_cl_util_label_image` | Bitmaps: checked, packed and compressed; BMP files read |
 | `zabaputil_cl_util_label_tmpl` | Templates filled with data |
 | `zabaputil_cl_util_label_demo` | A sample label |
