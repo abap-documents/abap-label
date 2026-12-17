@@ -21,22 +21,23 @@ without further questions.
 
 | Object | Name | Contents | Phase |
 | --- | --- | --- | --- |
-| Facade | `zabaputil_cl_util_label` | `create( )`, the elements, `render( )`, `preview( )`, the types of the model | 1 |
-| Render | `zabaputil_cl_util_label_render` | The model in the printer language of phase 1 | 1 |
-| Barcodes | `zabaputil_cl_util_label_bcode` | Copy of `zabaputil_cl_util_pdf_barcode` of abap-pdf: the modules of the symbols | 1 |
-| Preview | `zabaputil_cl_util_label_svg` | The model as SVG | 2 |
-| Image | `zabaputil_cl_util_label_image` | A monochrome bitmap: read, packed into a graphic field | 3 |
-| Template | `zabaputil_cl_util_label_tmpl` | A label with named fields, filled with data | 4 |
-| Reader | `zabaputil_cl_util_label_read` | The program of a printer back into the model | 6 |
-| Language | `zabaputil_if_util_label_lang` | What a printer language implements: the model in, the program out | 7 |
-| Other languages | `zabaputil_cl_util_label_<lang>` | One class per further language; `<lang>` has at most 6 characters and is neither a trademark nor the name of a maker - fixed by task 7.1 | 7 |
-| Sample | `zabaputil_cl_util_label_demo` | A complete sample label to try the classes with | 8 |
-| Context | `zabaputil_cl_util_label_ctx` | Copy of the context class of abap-util/technical-api | 0 |
-| Exception | `zabaputil_cx_util_label_error` | Copy of the exception of abap-util/technical-api | 0 |
-| System calls | `zabaputil_cl_util_label_sys` | Only if a call is missing in the context class (rule 3) | - |
+| Facade | `zabapdoc_cl_adoc_label` | `create( )`, the elements, `render( )`, `preview( )`, the types of the model | 1 |
+| Render | `zabapdoc_cl_adoc_label_render` | The model in the printer language of phase 1 | 1 |
+| Barcodes | `zabapdoc_cl_adoc_label_bcode` | Copy of `zabapdoc_cl_adoc_pdf_barcode` of abap-pdf: the modules of the symbols | 1 |
+| Preview | `zabapdoc_cl_adoc_label_svg` | The model as SVG | 2 |
+| Image | `zabapdoc_cl_adoc_label_image` | A monochrome bitmap: read, packed into a graphic field | 3 |
+| Template | `zabapdoc_cl_adoc_label_tmpl` | A label with named fields, filled with data | 4 |
+| Reader | `zabapdoc_cl_adoc_label_read` | The program of a printer back into the model | 6 |
+| Language | `zabapdoc_if_adoc_label_lang` | What a printer language implements: the model in, the program out | 7 |
+| Other languages | `zabapdoc_cl_adoc_label_<lang>` | One class per further language; `<lang>` has at most 6 characters and is neither a trademark nor the name of a maker - fixed by task 7.1 | 7 |
+| Sample | `zabapdoc_cl_adoc_label_demo` | A complete sample label to try the classes with | 8 |
+| Context | `zabapdoc_cl_adoc_label_ctx` | Copy of the context class of abap-util/technical-api | 0 |
+| Exception | `zabapdoc_cx_adoc_label_error` | Copy of the exception of abap-util/technical-api | 0 |
+| System calls | `zabapdoc_cl_adoc_label_sys` | Only if a call is missing in the context class (rule 3) | - |
 
 A class name has at most 30 characters, a table name at most 16. The context copy is
-`..._label_ctx`, not `..._label_context`: that would have 31 characters. The prefix can be
+`..._label_ctx`, not `..._label_context`: that had 31 characters under the former prefix,
+and the rename to `zabapdoc_cl_adoc_` kept the rest of every name. The prefix can be
 swapped as a whole later (`npm run rename` checks that every class still lints after the swap)
 - so build with these.
 
@@ -49,8 +50,8 @@ Where the code has to name the language, it says "the printer language" (rule 6)
 2. No statement that only one of the two language versions knows. Never `RETURNING` together
    with `EXPORTING` or `CHANGING` in one method.
 3. **No SAP API in the classes.** Everything system-specific goes through
-   `zabaputil_cl_util_label_ctx`. Look the call up in `API.md` of technical-api first. If it is
-   really missing, put it into ONE class, `zabaputil_cl_util_label_sys`, one small method per
+   `zabapdoc_cl_adoc_label_ctx`. Look the call up in `API.md` of technical-api first. If it is
+   really missing, put it into ONE class, `zabapdoc_cl_adoc_label_sys`, one small method per
    missing call, and list each under "Needed in technical-api" in `AGENTS.md` with the
    signature it should get there.
 4. **No install dependency.** abapGit installs this repository alone. What is taken over from a
@@ -84,8 +85,8 @@ Where the code has to name the language, it says "the printer language" (rule 6)
   *Done when:* all workflows that run on a pull request are green. `auto_downport` and
   `ABAP_702` run only after a push to `main` (or to `702`) and cannot be checked on a pull
   request.
-- [x] **0.3 The context class.** Take over `zabaputil_cl_util_label_ctx` and
-  `zabaputil_cx_util_label_error` as copies from abap-util/technical-api, trimmed to the methods
+- [x] **0.3 The context class.** Take over `zabapdoc_cl_adoc_label_ctx` and
+  `zabapdoc_cx_adoc_label_error` as copies from abap-util/technical-api, trimmed to the methods
   the classes here name - with `.github/scripts/vendor-context.mjs`, `.github/abap-util.json`
   and the workflow `sync` as in abap-pdf. The copies are never edited here.
   *Done when:* the script reproduces the copies, and the sync check fails for a change made
@@ -97,7 +98,7 @@ Where the code has to name the language, it says "the printer language" (rule 6)
 
 ## 1 - The label and its output
 
-- [x] **1.1 The model and the frame.** In `zabaputil_cl_util_label`: `create( width height
+- [x] **1.1 The model and the frame.** In `zabapdoc_cl_adoc_label`: `create( width height
   resolution )` returns a label; `width` and `height` in millimetres, `resolution` in dots per
   millimetre, one of 8, 12, 24 - any other raises. The model `ty_s_label` (size, resolution,
   the table of elements `ty_t_element`) and `get( )` to read it. `dots( mm resolution )`
@@ -119,8 +120,8 @@ Where the code has to name the language, it says "the printer language" (rule 6)
   thickness, others as a diagonal line in the box of both points. Every length is at least
   one dot.
   *Done when:* tests compare a frame, a filled box, a rounded box, the four kinds of line.
-- [x] **1.4 The barcode copy.** `zabaputil_cl_util_label_bcode`: a renamed copy of
-  `zabaputil_cl_util_pdf_barcode` of abap-pdf, trimmed to the modules of the symbols (the
+- [x] **1.4 The barcode copy.** `zabapdoc_cl_adoc_label_bcode`: a renamed copy of
+  `zabapdoc_cl_adoc_pdf_barcode` of abap-pdf, trimmed to the modules of the symbols (the
   methods that draw on a PDF page go). Its exception and context are the copies of 0.3. The
   notices of abap-pdf and of the tables it holds go into `LICENSES-THIRD-PARTY.txt` in the same
   change. The copy is changed only where the trimming and the renaming ask for it.
@@ -149,7 +150,7 @@ Where the code has to name the language, it says "the printer language" (rule 6)
 
 ## 2 - The preview
 
-- [x] **2.1 The frame, box and line.** `zabaputil_cl_util_label_svg=>svg( label )` and
+- [x] **2.1 The frame, box and line.** `zabapdoc_cl_adoc_label_svg=>svg( label )` and
   `preview( )` of the facade: an SVG of the size of the label in millimetres, its coordinates in
   dots of the printer, white background; boxes, rounded boxes and lines as the printer draws
   them.
@@ -159,7 +160,7 @@ Where the code has to name the language, it says "the printer language" (rule 6)
   escaped for XML.
   *Done when:* tests compare the SVG of the texts of 1.2; README says that widths are an
   approximation.
-- [x] **2.3 Barcodes.** The modules of `zabaputil_cl_util_label_bcode`, drawn in the dots of the
+- [x] **2.3 Barcodes.** The modules of `zabapdoc_cl_adoc_label_bcode`, drawn in the dots of the
   printer: the bars of a linear code at its module width and height, the modules of a matrix
   code as squares; rotated as the field is.
   *Done when:* tests compare the SVG of the barcodes of 1.5 to 1.7.
@@ -174,8 +175,8 @@ Where the code has to name the language, it says "the printer language" (rule 6)
 
 - [x] **3.1 Images.** `image( x y rows )`: a monochrome bitmap, its rows from the top, `1` a
   black dot, one character per dot of the printer - sent as a graphic field in ASCII
-  hexadecimal; the preview draws its dots. `zabaputil_cl_util_label_image` packs the rows.
-- [x] **3.2 A bitmap file.** `zabaputil_cl_util_label_image=>from_bmp( )` reads a BMP of 1 bit
+  hexadecimal; the preview draws its dots. `zabapdoc_cl_adoc_label_image` packs the rows.
+- [x] **3.2 A bitmap file.** `zabapdoc_cl_adoc_label_image=>from_bmp( )` reads a BMP of 1 bit
   per pixel into the rows of 3.1. Other formats and colour images stay out (README).
 - [x] **3.3 Compression.** The graphic field in the compressed ASCII form the guide describes;
   the output is shorter and prints the same dots (a test decompresses it).
@@ -191,7 +192,7 @@ Where the code has to name the language, it says "the printer language" (rule 6)
 
 ## 4 - Templates
 
-- [x] **4.1 Named fields.** `zabaputil_cl_util_label_tmpl`: a label whose texts and barcode
+- [x] **4.1 Named fields.** `zabapdoc_cl_adoc_label_tmpl`: a label whose texts and barcode
   data hold placeholders `{name}`; `fill( )` takes the values as name / value pairs or as a
   structure and returns the filled label. A placeholder without a value raises; `{{` and `}}`
   are the braces themselves.
@@ -206,7 +207,7 @@ Where the code has to name the language, it says "the printer language" (rule 6)
 
 ## 6 - Reading a label back
 
-- [ ] **6.1 `zabaputil_cl_util_label_read=>read( program )`** returns the model of a label from
+- [ ] **6.1 `zabapdoc_cl_adoc_label_read=>read( program )`** returns the model of a label from
   the program of the printer: every command `render( )` writes. A command it does not know is
   skipped and listed by `skipped( )`.
 - [ ] **6.2 Round trip.** Built, rendered, read, rendered again: the same output - for every
@@ -218,7 +219,7 @@ Where the code has to name the language, it says "the printer language" (rule 6)
 
 - [ ] **7.1 The choice.** Decide which further languages, from their public guides; fix their
   class names (see "Names") and write them into this file and `AGENTS.md`.
-- [ ] **7.2 The interface.** `zabaputil_if_util_label_lang`; `zabaputil_cl_util_label_render`
+- [ ] **7.2 The interface.** `zabapdoc_if_adoc_label_lang`; `zabapdoc_cl_adoc_label_render`
   implements it, `render( )` of the facade takes the language.
 - [ ] **7.3** One task per language: the elements of phase 1 in that language, tests comparing
   the exact output.
@@ -227,5 +228,5 @@ Where the code has to name the language, it says "the printer language" (rule 6)
 
 - [x] **8.1 README.** Replace the plan by the documentation of what exists: building a label,
   rendering, the preview and what it approximates, what is not supported.
-- [x] **8.2 A sample label.** `zabaputil_cl_util_label_demo=>label( )` returns a complete label
+- [x] **8.2 A sample label.** `zabapdoc_cl_adoc_label_demo=>label( )` returns a complete label
   to try the classes with.

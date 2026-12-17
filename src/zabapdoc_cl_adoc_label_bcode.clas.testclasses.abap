@@ -26,26 +26,26 @@ CLASS ltcl_barcode IMPLEMENTATION.
     " start C, 47, 11, check character, stop: 4 x 11 + 13 modules
     cl_abap_unit_assert=>assert_equals(
         exp = `110100111001000111011011000100100100110100001100011101011`
-        act = zabaputil_cl_util_label_bcode=>code128( `4711` ) ).
+        act = zabapdoc_cl_adoc_label_bcode=>code128( `4711` ) ).
   ENDMETHOD.
 
   METHOD text_in_code_b.
     cl_abap_unit_assert=>assert_equals(
         exp = `1101001000010100011000100010110001000100011010011011100100111001101100111001011001011100101100001001100011101011`
-        act = zabaputil_cl_util_label_bcode=>code128( `ABC-123` ) ).
+        act = zabapdoc_cl_adoc_label_bcode=>code128( `ABC-123` ) ).
   ENDMETHOD.
 
   METHOD a_blank_is_a_symbol.
     cl_abap_unit_assert=>assert_equals(
         exp = `11010010000101000110001101100110010011100110100111100101100011101011`
-        act = zabaputil_cl_util_label_bcode=>code128( `A 1` ) ).
+        act = zabapdoc_cl_adoc_label_bcode=>code128( `A 1` ) ).
   ENDMETHOD.
 
   METHOD gs1_sscc.
     " start C, FNC1, 00 and the 18 digits of the SSCC in pairs
     cl_abap_unit_assert=>assert_equals(
         exp = `110100111001111010111011011001100100010110001100110110011101101110101110110001101100110011011001100110110011001101100110011001110010100110000101100011101011`
-        act = zabaputil_cl_util_label_bcode=>code128( `(00)340123450000000018` ) ).
+        act = zabapdoc_cl_adoc_label_bcode=>code128( `(00)340123450000000018` ) ).
   ENDMETHOD.
 
   METHOD gs1_variable_length.
@@ -54,7 +54,7 @@ CLASS ltcl_barcode IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals(
         exp = `11010011100111101011101100110011010010001100110011011001110110111010111011000110110011001101100110011001001000100011010001` &&
               `11010011001111010111011001000100101111011101000110111010001110110110111000101100100111011001110010110000100101100011101011`
-        act = zabaputil_cl_util_label_bcode=>code128( `(02)04012345000009(37)24(10)LOT42` ) ).
+        act = zabapdoc_cl_adoc_label_bcode=>code128( `(02)04012345000009(37)24(10)LOT42` ) ).
   ENDMETHOD.
 
   METHOD gs1_check_digit.
@@ -62,24 +62,24 @@ CLASS ltcl_barcode IMPLEMENTATION.
     " the SSCC of gs1_sscc, whose last digit is not its check digit - is
     " encoded as it is
     cl_abap_unit_assert=>assert_equals(
-        exp = zabaputil_cl_util_label_bcode=>code128( `(00)340123450000000017` )
-        act = zabaputil_cl_util_label_bcode=>code128( `(00)34012345000000001` ) ).
+        exp = zabapdoc_cl_adoc_label_bcode=>code128( `(00)340123450000000017` )
+        act = zabapdoc_cl_adoc_label_bcode=>code128( `(00)34012345000000001` ) ).
     cl_abap_unit_assert=>assert_equals(
-        exp = zabaputil_cl_util_label_bcode=>code128( `(02)04012345000009(37)24(10)LOT42` )
-        act = zabaputil_cl_util_label_bcode=>code128( `(02)0401234500000(37)24(10)LOT42` ) ).
+        exp = zabapdoc_cl_adoc_label_bcode=>code128( `(02)04012345000009(37)24(10)LOT42` )
+        act = zabapdoc_cl_adoc_label_bcode=>code128( `(02)0401234500000(37)24(10)LOT42` ) ).
     cl_abap_unit_assert=>assert_equals(
         exp = `(00)340123450000000017(37)24`
-        act = zabaputil_cl_util_label_bcode=>gs1_text( `(00)34012345000000001(37)24` ) ).
+        act = zabapdoc_cl_adoc_label_bcode=>gs1_text( `(00)34012345000000001(37)24` ) ).
     cl_abap_unit_assert=>assert_equals(
         exp = `(00)340123450000000018`
-        act = zabaputil_cl_util_label_bcode=>gs1_text( `(00)340123450000000018` ) ).
+        act = zabapdoc_cl_adoc_label_bcode=>gs1_text( `(00)340123450000000018` ) ).
   ENDMETHOD.
 
   METHOD no_such_character.
     TRY.
-        zabaputil_cl_util_label_bcode=>code128( |A{ cl_abap_char_utilities=>horizontal_tab }B| ).
+        zabapdoc_cl_adoc_label_bcode=>code128( |A{ cl_abap_char_utilities=>horizontal_tab }B| ).
         cl_abap_unit_assert=>fail( `a tab is no character of Code 128 B` ).
-      CATCH zabaputil_cx_util_label_error INTO DATA(lx_error).
+      CATCH zabapdoc_cx_adoc_label_error INTO DATA(lx_error).
         cl_abap_unit_assert=>assert_char_cp( exp = `*position 2*`
                                              act = lx_error->get_text( ) ).
     ENDTRY.
@@ -87,17 +87,17 @@ CLASS ltcl_barcode IMPLEMENTATION.
 
   METHOD nothing_to_encode.
     TRY.
-        zabaputil_cl_util_label_bcode=>code128( `` ).
+        zabapdoc_cl_adoc_label_bcode=>code128( `` ).
         cl_abap_unit_assert=>fail( `an empty text has no symbol` ).
-      CATCH zabaputil_cx_util_label_error ##NO_HANDLER.
+      CATCH zabapdoc_cx_adoc_label_error ##NO_HANDLER.
     ENDTRY.
   ENDMETHOD.
 
   METHOD no_gs1_data.
     TRY.
-        zabaputil_cl_util_label_bcode=>code128( `(AB)12` ).
+        zabapdoc_cl_adoc_label_bcode=>code128( `(AB)12` ).
         cl_abap_unit_assert=>fail( `an identifier is a number` ).
-      CATCH zabaputil_cx_util_label_error ##NO_HANDLER.
+      CATCH zabapdoc_cx_adoc_label_error ##NO_HANDLER.
     ENDTRY.
   ENDMETHOD.
 
@@ -105,9 +105,9 @@ CLASS ltcl_barcode IMPLEMENTATION.
     " which identifiers there are is what the GS1 utilities of the context
     " know - 23 is none
     TRY.
-        zabaputil_cl_util_label_bcode=>code128( `(23)12345` ).
+        zabapdoc_cl_adoc_label_bcode=>code128( `(23)12345` ).
         cl_abap_unit_assert=>fail( `23 is no application identifier` ).
-      CATCH zabaputil_cx_util_label_error INTO DATA(lx_error).
+      CATCH zabapdoc_cx_adoc_label_error INTO DATA(lx_error).
         cl_abap_unit_assert=>assert_char_cp( exp = `*(23)*`
                                              act = lx_error->get_text( ) ).
     ENDTRY.
@@ -144,23 +144,23 @@ CLASS ltcl_symbols IMPLEMENTATION.
     lv_exp = `101000110101001110101111011110100010010110011010101000010100001010000101110100100001011001` &&
              `10101`.
     cl_abap_unit_assert=>assert_equals( exp = lv_exp
-                                        act = zabaputil_cl_util_label_bcode=>ean13( `400638133393` ) ).
+                                        act = zabapdoc_cl_adoc_label_bcode=>ean13( `400638133393` ) ).
     " with its check digit: the same
     cl_abap_unit_assert=>assert_equals( exp = lv_exp
-                                        act = zabaputil_cl_util_label_bcode=>ean13( `4006381333931` ) ).
+                                        act = zabapdoc_cl_adoc_label_bcode=>ean13( `4006381333931` ) ).
   ENDMETHOD.
 
   METHOD ean13_check_digit.
     TRY.
-        zabaputil_cl_util_label_bcode=>ean13( `4006381333932` ).
+        zabapdoc_cl_adoc_label_bcode=>ean13( `4006381333932` ).
         cl_abap_unit_assert=>fail( ).
-      CATCH zabaputil_cx_util_label_error INTO DATA(lx).
+      CATCH zabapdoc_cx_adoc_label_error INTO DATA(lx).
         cl_abap_unit_assert=>assert_true( xsdbool( lx->get_text( ) CS `is 1` ) ).
     ENDTRY.
     TRY.
-        zabaputil_cl_util_label_bcode=>ean13( `12345` ).
+        zabapdoc_cl_adoc_label_bcode=>ean13( `12345` ).
         cl_abap_unit_assert=>fail( ).
-      CATCH zabaputil_cx_util_label_error ##NO_HANDLER.
+      CATCH zabapdoc_cx_adoc_label_error ##NO_HANDLER.
     ENDTRY.
   ENDMETHOD.
 
@@ -189,7 +189,7 @@ CLASS ltcl_symbols IMPLEMENTATION.
         ( `101110101010101010101` )
         ( `100000100011000010010` )
         ( `111111101101101100111` ) )
-        act = zabaputil_cl_util_label_bcode=>qr( val  = `HELLO WORLD`
+        act = zabapdoc_cl_adoc_label_bcode=>qr( val  = `HELLO WORLD`
                                             ecc  = `M`
                                             mask = 0 ) ).
   ENDMETHOD.
@@ -197,31 +197,31 @@ CLASS ltcl_symbols IMPLEMENTATION.
   METHOD qr_sizes.
     DATA lv_text TYPE string.
     " the smallest version: 21 + 4 modules per version
-    cl_abap_unit_assert=>assert_equals( exp = 21 act = lines( zabaputil_cl_util_label_bcode=>qr( `abc` ) ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 21 act = lines( zabapdoc_cl_adoc_label_bcode=>qr( `abc` ) ) ).
     lv_text = repeat( val = `x`
                       occ = 300 ).
     cl_abap_unit_assert=>assert_equals( exp = 69
-                                        act = lines( zabaputil_cl_util_label_bcode=>qr( val = lv_text
+                                        act = lines( zabapdoc_cl_adoc_label_bcode=>qr( val = lv_text
                                                                                    ecc = `M` ) ) ).
     " a higher error correction needs more room
     cl_abap_unit_assert=>assert_equals( exp = 25
-                                        act = lines( zabaputil_cl_util_label_bcode=>qr( val = `HELLO WORLD`
+                                        act = lines( zabapdoc_cl_adoc_label_bcode=>qr( val = `HELLO WORLD`
                                                                                    ecc = `H` ) ) ).
   ENDMETHOD.
 
   METHOD qr_refused.
     TRY.
-        zabaputil_cl_util_label_bcode=>qr( val = `x`
+        zabapdoc_cl_adoc_label_bcode=>qr( val = `x`
                                       ecc = `X` ).
         cl_abap_unit_assert=>fail( ).
-      CATCH zabaputil_cx_util_label_error ##NO_HANDLER.
+      CATCH zabapdoc_cx_adoc_label_error ##NO_HANDLER.
     ENDTRY.
     TRY.
-        zabaputil_cl_util_label_bcode=>qr( val = repeat( val = `x`
+        zabapdoc_cl_adoc_label_bcode=>qr( val = repeat( val = `x`
                                                     occ = 3000 )
                                       ecc = `H` ).
         cl_abap_unit_assert=>fail( ).
-      CATCH zabaputil_cx_util_label_error ##NO_HANDLER.
+      CATCH zabapdoc_cx_adoc_label_error ##NO_HANDLER.
     ENDTRY.
   ENDMETHOD.
 
@@ -238,7 +238,7 @@ CLASS ltcl_symbols IMPLEMENTATION.
         ( `1100111101` )
         ( `1100001000` )
         ( `1111111111` ) )
-        act = zabaputil_cl_util_label_bcode=>datamatrix( `A` ) ).
+        act = zabapdoc_cl_adoc_label_bcode=>datamatrix( `A` ) ).
   ENDMETHOD.
 
   METHOD datamatrix_digits.
@@ -255,28 +255,28 @@ CLASS ltcl_symbols IMPLEMENTATION.
         ( `1111011001` )
         ( `1001110100` )
         ( `1111111111` ) )
-        act = zabaputil_cl_util_label_bcode=>datamatrix( `123456` ) ).
+        act = zabapdoc_cl_adoc_label_bcode=>datamatrix( `123456` ) ).
   ENDMETHOD.
 
   METHOD datamatrix_sizes.
     " 40 characters need 40 codewords: 26 x 26 has 44; 500 need 88 x 88
     cl_abap_unit_assert=>assert_equals( exp = 26
-                                        act = lines( zabaputil_cl_util_label_bcode=>datamatrix( repeat( val = `x`
+                                        act = lines( zabapdoc_cl_adoc_label_bcode=>datamatrix( repeat( val = `x`
                                                                                                     occ = 40 ) ) ) ).
     cl_abap_unit_assert=>assert_equals( exp = 88
-                                        act = lines( zabaputil_cl_util_label_bcode=>datamatrix( repeat( val = `q`
+                                        act = lines( zabapdoc_cl_adoc_label_bcode=>datamatrix( repeat( val = `q`
                                                                                                     occ = 500 ) ) ) ).
   ENDMETHOD.
 
   METHOD modules_by_type.
     cl_abap_unit_assert=>assert_equals( exp = 1
-                                        act = lines( zabaputil_cl_util_label_bcode=>modules( type = `code128`
+                                        act = lines( zabapdoc_cl_adoc_label_bcode=>modules( type = `code128`
                                                                                         val  = `x` ) ) ).
     TRY.
-        zabaputil_cl_util_label_bcode=>modules( type = `PDF417`
+        zabapdoc_cl_adoc_label_bcode=>modules( type = `PDF417`
                                            val  = `x` ).
         cl_abap_unit_assert=>fail( ).
-      CATCH zabaputil_cx_util_label_error ##NO_HANDLER.
+      CATCH zabapdoc_cx_adoc_label_error ##NO_HANDLER.
     ENDTRY.
   ENDMETHOD.
 

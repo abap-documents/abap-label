@@ -18,7 +18,7 @@ technical-api  -  MIT
 https://github.com/abap-util/technical-api
 ============================================================================
 
-zabaputil_cl_util_label_ctx and zabaputil_cx_util_label_error are copies of
+zabapdoc_cl_adoc_label_ctx and zabapdoc_cx_adoc_label_error are copies of
 its context and exception classes (zabaputil_cl_util_util_context,
 zabaputil_cx_util_util_error), the context class trimmed to what the label
 classes need - see AGENTS.md. The commit they were taken from is in
@@ -55,8 +55,8 @@ The build setup (package.json, the abaplint configurations, node/setup/),
 the workflows and .github/scripts/vendor-context.mjs are taken from it,
 under the names of this repository.
 
-zabaputil_cl_util_label_bcode is a copy of its barcode class
-zabaputil_cl_util_pdf_barcode (with its unit tests), renamed and trimmed to
+zabapdoc_cl_adoc_label_bcode is a copy of its barcode class
+zabapdoc_cl_adoc_pdf_barcode (with its unit tests), renamed and trimmed to
 the modules of the symbols: the methods that draw on a PDF page were taken
 out, and its messages begin with "Barcode:" instead of "PDF:". The tables
 it holds come from the two projects below - see AGENTS.md for the commit
@@ -89,8 +89,8 @@ python-barcode  -  MIT
 https://github.com/WhyNotHugo/python-barcode
 ============================================================================
 
-The table of the Code 128 patterns in zabaputil_cl_util_pdf_barcode of
-abap-pdf - and so in its copy zabaputil_cl_util_label_bcode - was taken
+The table of the Code 128 patterns in zabapdoc_cl_adoc_pdf_barcode of
+abap-pdf - and so in its copy zabapdoc_cl_adoc_label_bcode - was taken
 from this project; the encoder around it is abap-pdf's own.
 
 Copyright (c) 2017-2023 Hugo Osvaldo Barrera <hugo@whynothugo.nl>, et al
@@ -121,8 +121,8 @@ https://github.com/heuer/segno
 
 The tables of the QR code - the error correction blocks of every version
 and level, the positions of the alignment patterns - in
-zabaputil_cl_util_pdf_barcode of abap-pdf - and so in its copy
-zabaputil_cl_util_label_bcode - were taken from this project; the encoder
+zabapdoc_cl_adoc_pdf_barcode of abap-pdf - and so in its copy
+zabapdoc_cl_adoc_label_bcode - were taken from this project; the encoder
 around them is abap-pdf's own.
 
 Copyright (c) 2016 - 2025, Lars Heuer

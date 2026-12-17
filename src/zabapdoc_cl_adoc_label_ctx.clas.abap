@@ -1,4 +1,4 @@
-CLASS zabaputil_cl_util_label_ctx DEFINITION
+CLASS zabapdoc_cl_adoc_label_ctx DEFINITION
   PUBLIC
   CREATE PUBLIC.
 
@@ -298,7 +298,7 @@ CLASS zabaputil_cl_util_label_ctx DEFINITION
     "! output (optional symbology identifier such as `]C1`/`]d2`/`]Q3`,
     "! variable-length fields terminated by the group separator GS, ASCII 29)
     "! and the human-readable form `(01)09506000134352(10)ABC123`.
-    "! Raises zabaputil_cx_util_label_error for an unknown AI, a field that is too
+    "! Raises zabapdoc_cx_adoc_label_error for an unknown AI, a field that is too
     "! short or too long, non-digits in a numeric field, an invalid date or
     "! (check_digit = abap_true) a wrong check digit in SSCC, GTIN and GLN.
     "! Also raises for an AI without a value and, in the form with
@@ -841,7 +841,7 @@ CLASS zabaputil_cl_util_label_ctx DEFINITION
     CLASS-DATA mt_attri_cache TYPE HASHED TABLE OF ty_s_attri_cache WITH UNIQUE KEY absolute_name.
 
     " Guards uuid_get_c32 against re-entering itself through the exception it
-    " raises (zabaputil_cx_util_label_error reads a uuid for its full report).
+    " raises (zabapdoc_cx_adoc_label_error reads a uuid for its full report).
     CLASS-DATA gv_uuid_failed TYPE abap_bool.
 
     CLASS-METHODS check_msg_container
@@ -881,7 +881,7 @@ CLASS zabaputil_cl_util_label_ctx DEFINITION
 
 ENDCLASS.
 
-CLASS zabaputil_cl_util_label_ctx IMPLEMENTATION.
+CLASS zabapdoc_cl_adoc_label_ctx IMPLEMENTATION.
 
   METHOD class_constructor.
 
@@ -966,7 +966,7 @@ CLASS zabaputil_cl_util_label_ctx IMPLEMENTATION.
     TRY.
         sdescr ?= type.
       CATCH cx_sy_move_cast_error INTO DATA(lx_cast).
-        RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+        RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
           EXPORTING
             val      = |Include type '{ type->absolute_name }' is not a structure|
             previous = lx_cast.
@@ -982,7 +982,7 @@ CLASS zabaputil_cl_util_label_ctx IMPLEMENTATION.
     " readable error instead of a stack-overflow dump. 16 nested include
     " levels is far beyond any real DDIC structure
     IF depth > 16.
-      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+      RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
         EXPORTING
           val = `RTTI_INCLUDE_RECURSION - include expansion exceeded 16 levels (cyclic include?)`.
     ENDIF.
@@ -1020,7 +1020,7 @@ CLASS zabaputil_cl_util_label_ctx IMPLEMENTATION.
                                                  EXCEPTIONS reference_is_initial = 1
                                                             OTHERS               = 2 ).
     IF sy-subrc <> 0.
-      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+      RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
         EXPORTING
           val = `RTTI_REFERENCE_IS_INITIAL`.
     ENDIF.
@@ -1048,7 +1048,7 @@ CLASS zabaputil_cl_util_label_ctx IMPLEMENTATION.
                                                EXCEPTIONS reference_is_initial = 1
                                                           OTHERS               = 2 ).
       IF sy-subrc <> 0.
-        RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+        RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
           EXPORTING
             val = `RTTI_REFERENCE_IS_INITIAL`.
       ENDIF.
@@ -1067,7 +1067,7 @@ CLASS zabaputil_cl_util_label_ctx IMPLEMENTATION.
             lo_struct ?= lo_type.
         ENDCASE.
       CATCH cx_sy_move_cast_error INTO DATA(lx_cast).
-        RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+        RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
           EXPORTING
             val      = `RTTI_GET_T_ATTRI_BY_ANY: val is no structure and no table of structures`
             previous = lx_cast.
@@ -1808,7 +1808,7 @@ CLASS zabaputil_cl_util_label_ctx IMPLEMENTATION.
                                    IMPORTING result   = result
                                              invalid  = lv_invalid ).
     IF lv_invalid = abap_true.
-      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+      RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
         EXPORTING
           val = `INVALID_UTF8 - the bytes are no valid UTF-8`.
     ENDIF.
@@ -1859,7 +1859,7 @@ CLASS zabaputil_cl_util_label_ctx IMPLEMENTATION.
             buffer = result.
 
       CATCH cx_root.
-        RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+        RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
           EXPORTING
             val      = |UNSUPPORTED_CODEPAGE_API - neither CL_ABAP_CONV_CODEPAGE | &&
                        |nor CL_ABAP_CONV_OUT_CE could convert here|
@@ -1894,7 +1894,7 @@ CLASS zabaputil_cl_util_label_ctx IMPLEMENTATION.
                 error_message = 1
                 OTHERS        = 2.
             IF sy-subrc <> 0.
-              RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+              RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
                 EXPORTING
                   val = `GUID_CREATE_FAILED`.
             ENDIF.
@@ -1908,7 +1908,7 @@ CLASS zabaputil_cl_util_label_ctx IMPLEMENTATION.
         " consumer's single top-level catch can turn it into a handled error.
         " ASSERT would raise the uncatchable ASSERTION_FAILED and bypass that
         " catch (short dump instead of a handled error response).
-        " zabaputil_cx_util_label_error reads a uuid when it renders its full report,
+        " zabapdoc_cx_adoc_label_error reads a uuid when it renders its full report,
         " so a renderer running while the raise below is on its way would
         " re-enter this method. gv_uuid_failed makes that nested call return an
         " empty UUID instead of raising again.
@@ -1917,7 +1917,7 @@ CLASS zabaputil_cl_util_label_ctx IMPLEMENTATION.
         ENDIF.
         gv_uuid_failed = abap_true.
         TRY.
-            RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+            RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
               EXPORTING
                 val = lx_uuid.
           CLEANUP.
@@ -2590,7 +2590,7 @@ CLASS zabaputil_cl_util_label_ctx IMPLEMENTATION.
           gv_xml_escape_controls = conv_get_string_by_xstring(
               CONV xstring( `000102030405060708` && `0B0C` && `0E0F101112131415161718191A1B1C1D1E1F`
                             && `EFBFBE` && `EFBFBF` ) ).
-        CATCH zabaputil_cx_util_label_error.
+        CATCH zabapdoc_cx_adoc_label_error.
           " No codepage API here (UNSUPPORTED_CODEPAGE_API). Degrade instead of
           " failing: the set stays empty, the CA scan below then matches no
           " control character and the drop loop never runs, while `&`, `<`, `>`,
@@ -2772,7 +2772,7 @@ CLASS zabaputil_cl_util_label_ctx IMPLEMENTATION.
         DATA(lv_close) = find( val = lv_part
                                sub = `)` ).
         IF lv_close <= 0.
-          RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+          RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
             EXPORTING
               val = |GS1: missing closing bracket after ({ lv_part }|.
         ENDIF.
@@ -2785,12 +2785,12 @@ CLASS zabaputil_cl_util_label_ctx IMPLEMENTATION.
                             occ  = 0 ).
         DATA(ls_rule) = barcode_gs1_find_rule( lv_ai ).
         IF ls_rule IS INITIAL OR ls_rule-ai_len <> strlen( lv_ai ) OR lv_ai CN `0123456789`.
-          RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+          RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
             EXPORTING
               val = |GS1: unknown application identifier ({ lv_ai })|.
         ENDIF.
         IF ls_rule-var = abap_false AND strlen( lv_value ) <> ls_rule-len.
-          RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+          RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
             EXPORTING
               val = |GS1: AI ({ lv_ai }) needs exactly { ls_rule-len } characters|.
         ENDIF.
@@ -2821,14 +2821,14 @@ CLASS zabaputil_cl_util_label_ctx IMPLEMENTATION.
                                  off = lv_pos ).
       ls_rule = barcode_gs1_find_rule( lv_rest ).
       IF ls_rule IS INITIAL OR strlen( lv_rest ) < ls_rule-ai_len.
-        RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+        RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
           EXPORTING
             val = |GS1: unknown application identifier at position { lv_pos + 1 }: { c_truncate( val = lv_rest
                                                                                               max = 8 ) }|.
       ENDIF.
       lv_ai = lv_rest(ls_rule-ai_len).
       IF lv_ai CN `0123456789`.
-        RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+        RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
           EXPORTING
             val = |GS1: unknown application identifier ({ lv_ai })|.
       ENDIF.
@@ -2837,7 +2837,7 @@ CLASS zabaputil_cl_util_label_ctx IMPLEMENTATION.
 
       IF ls_rule-var = abap_false.
         IF strlen( lv_data ) < ls_rule-len.
-          RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+          RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
             EXPORTING
               val = |GS1: AI ({ lv_ai }) needs { ls_rule-len } characters, only { strlen( lv_data ) } left|.
         ENDIF.
@@ -2867,22 +2867,22 @@ CLASS zabaputil_cl_util_label_ctx IMPLEMENTATION.
 
     DATA(lv_len) = strlen( value ).
     IF lv_len = 0.
-      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+      RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
         EXPORTING
           val = |GS1: AI ({ ai }) has no value|.
     ENDIF.
     IF lv_len > rule-len.
-      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+      RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
         EXPORTING
           val = |GS1: AI ({ ai }) allows at most { rule-len } characters, got { lv_len }|.
     ENDIF.
     IF rule-numeric = abap_true AND value CN `0123456789`.
-      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+      RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
         EXPORTING
           val = |GS1: AI ({ ai }) allows digits only: { value }|.
     ENDIF.
     IF rule-check = abap_true AND check_digit = abap_true AND check_is_gs1_check_digit( value ) = abap_false.
-      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+      RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
         EXPORTING
           val = |GS1: wrong check digit in AI ({ ai }): { value }|.
     ENDIF.
@@ -2923,7 +2923,7 @@ CLASS zabaputil_cl_util_label_ctx IMPLEMENTATION.
     DATA(lv_year) = lv_century + lv_yy.
 
     IF lv_mm < 1 OR lv_mm > 12.
-      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+      RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
         EXPORTING
           val = |GS1: invalid date { val }|.
     ENDIF.
@@ -2940,7 +2940,7 @@ CLASS zabaputil_cl_util_label_ctx IMPLEMENTATION.
     IF lv_dd = 0.
       result = lv_last.
     ELSEIF lv_dd > lv_last_day.
-      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+      RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
         EXPORTING
           val = |GS1: invalid date { val }|.
     ELSE.
@@ -2969,7 +2969,7 @@ CLASS zabaputil_cl_util_label_ctx IMPLEMENTATION.
         CONTINUE.
       ENDIF.
       IF ls_rule IS INITIAL OR ls_rule-ai_len <> strlen( ls_gs1-ai ).
-        RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+        RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
           EXPORTING
             val = |GS1: unknown application identifier ({ ls_gs1-ai })|.
       ENDIF.
@@ -2988,7 +2988,7 @@ CLASS zabaputil_cl_util_label_ctx IMPLEMENTATION.
 
     DATA(lv_val) = c_trim( CONV string( val ) ).
     IF lv_val IS INITIAL OR lv_val CN `0123456789`.
-      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+      RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
         EXPORTING
           val = |GS1: check digit needs digits only: { lv_val }|.
     ENDIF.
@@ -3291,7 +3291,7 @@ CLASS zabaputil_cl_util_label_ctx IMPLEMENTATION.
         invalid = abap_true.
 
       CATCH cx_root.
-        RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+        RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
           EXPORTING
             val      = |UNSUPPORTED_CODEPAGE_API - neither CL_ABAP_CONV_CODEPAGE | &&
                        |nor CL_ABAP_CONV_IN_CE could convert here|

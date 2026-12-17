@@ -27,7 +27,7 @@ Standard ABAP from 7.50 on; for 7.02 to 7.40 install the branch `702`, which is 
 ## A label in a few lines
 
 ```abap
-DATA(lo_label) = zabaputil_cl_util_label=>create( width      = 100
+DATA(lo_label) = zabapdoc_cl_adoc_label=>create( width      = 100
                                                   height     = 50
                                                   resolution = 8 ).
 
@@ -35,12 +35,12 @@ lo_label->box( x = 2 y = 2 width = 96 height = 46 thickness = '0.5' ).
 lo_label->text( x = 5 y = 5 height = 5 text = `ACME GmbH` ).
 lo_label->text( x = 5 y = 12 height = 3 text = `Bin 04-12-3 · Müllerstraße` ).
 lo_label->line( x1 = 2 y1 = 18 x2 = 98 y2 = 18 thickness = '0.3' ).
-lo_label->barcode( type   = zabaputil_cl_util_label=>cs_barcode-gs1_128
+lo_label->barcode( type   = zabapdoc_cl_adoc_label=>cs_barcode-gs1_128
                    x      = 5
                    y      = 22
                    height = 15
                    data   = `(00)34012345000000001` ).
-lo_label->barcode( type   = zabaputil_cl_util_label=>cs_barcode-qr
+lo_label->barcode( type   = zabapdoc_cl_adoc_label=>cs_barcode-qr
                    x      = 75
                    y      = 22
                    module = '0.5'
@@ -69,12 +69,12 @@ DATA(lv_svg) = lo_label->preview( ).
 
 Sending it to the printer - spool, socket, print service - is the caller's. `preview( )`
 returns an SVG of the size of the label, to be shown in a browser.
-`zabaputil_cl_util_label_demo=>label( )` returns a complete sample label - a shipping label
+`zabapdoc_cl_adoc_label_demo=>label( )` returns a complete sample label - a shipping label
 with every kind of element - to try the classes with.
 
 ## The label
 
-`zabaputil_cl_util_label=>create( width height resolution )`: the size in millimetres and the
+`zabapdoc_cl_adoc_label=>create( width height resolution )`: the size in millimetres and the
 resolution of the printer - 8, 12 or 24 dots per millimetre (203, 300, 600 dpi). Every position
 and size is given in millimetres (two decimals); the library computes the dots, rounded half
 away from zero. A position is the top left corner of the element; turned elements turn about
@@ -92,7 +92,7 @@ it.
 | `copies( n )` | The number of labels the printer prints of this one |
 
 The methods return the label, so that the next one can be called on the result. What a
-method cannot take raises `zabaputil_cx_util_label_error` when the element is added - a
+method cannot take raises `zabapdoc_cx_adoc_label_error` when the element is added - a
 position outside of the label, a font or a barcode type that does not exist, data a barcode
 cannot hold - so that `render( )` and `preview( )` of a label do not raise. `get( )` returns
 the model: the size, the resolution and the elements as ABAP data.
@@ -130,7 +130,7 @@ yourself.
 ### Images
 
 `image( )` takes the rows of a bitmap, one character per dot of the printer - no scaling.
-`zabaputil_cl_util_label_image=>from_bmp( )` reads a BMP file of 1 bit per pixel into such
+`zabapdoc_cl_adoc_label_image=>from_bmp( )` reads a BMP file of 1 bit per pixel into such
 rows; the darker colour of its palette is black. The printer gets the bitmap as a compressed
 graphic field.
 
@@ -139,17 +139,17 @@ graphic field.
 A template is a label with named fields: `{name}` in a text or in the data of a barcode.
 
 ```abap
-DATA(lo_template) = zabaputil_cl_util_label=>template( width      = 100
+DATA(lo_template) = zabapdoc_cl_adoc_label=>template( width      = 100
                                                        height     = 50
                                                        resolution = 8 ).
 lo_template->text( x = 5 y = 5 height = 5 text = `{name}` ).
-lo_template->barcode( type   = zabaputil_cl_util_label=>cs_barcode-gs1_128
+lo_template->barcode( type   = zabapdoc_cl_adoc_label=>cs_barcode-gs1_128
                       x      = 5
                       y      = 15
                       height = 15
                       data   = `(00){sscc}` ).
 
-DATA(lo_label) = zabaputil_cl_util_label_tmpl=>fill(
+DATA(lo_label) = zabapdoc_cl_adoc_label_tmpl=>fill(
     template = lo_template
     t_value  = VALUE #( ( name = `name` value = `ACME GmbH` )
                         ( name = `sscc` value = `34012345000000001` ) ) ).
@@ -176,14 +176,14 @@ previewed; `names( )` lists its fields.
 
 | Class | Does |
 | --- | --- |
-| `zabaputil_cl_util_label` | The facade and the model: `create( )`, `template( )`, the elements, `render( )`, `preview( )` |
-| `zabaputil_cl_util_label_render` | The model in the printer language |
-| `zabaputil_cl_util_label_svg` | The model as SVG |
-| `zabaputil_cl_util_label_bcode` | The modules of every symbol, for the preview - a renamed copy of the barcode class of [abap-pdf](https://github.com/abap-documents/abap-pdf) |
-| `zabaputil_cl_util_label_image` | Bitmaps: checked, packed and compressed; BMP files read |
-| `zabaputil_cl_util_label_tmpl` | Templates filled with data |
-| `zabaputil_cl_util_label_demo` | A sample label |
-| `zabaputil_cl_util_label_ctx`, `zabaputil_cx_util_label_error` | Copies of the context class and the exception of [abap-util/technical-api](https://github.com/abap-util/technical-api): everything system-specific goes through them |
+| `zabapdoc_cl_adoc_label` | The facade and the model: `create( )`, `template( )`, the elements, `render( )`, `preview( )` |
+| `zabapdoc_cl_adoc_label_render` | The model in the printer language |
+| `zabapdoc_cl_adoc_label_svg` | The model as SVG |
+| `zabapdoc_cl_adoc_label_bcode` | The modules of every symbol, for the preview - a renamed copy of the barcode class of [abap-pdf](https://github.com/abap-documents/abap-pdf) |
+| `zabapdoc_cl_adoc_label_image` | Bitmaps: checked, packed and compressed; BMP files read |
+| `zabapdoc_cl_adoc_label_tmpl` | Templates filled with data |
+| `zabapdoc_cl_adoc_label_demo` | A sample label |
+| `zabapdoc_cl_adoc_label_ctx`, `zabapdoc_cx_adoc_label_error` | Copies of the context class and the exception of [abap-util/technical-api](https://github.com/abap-util/technical-api): everything system-specific goes through them |
 
 The class names can be moved to another namespace as a whole; `npm run rename` checks that
 every class still lints after the swap.

@@ -11,20 +11,20 @@ documentation.
 
 | Object | Name | Contents |
 | --- | --- | --- |
-| Facade | `zabaputil_cl_util_label` | `create( )`, the elements, `render( )`, `preview( )`, the types of the model |
-| Render | `zabaputil_cl_util_label_render` | The model in the printer language |
-| Barcodes | `zabaputil_cl_util_label_bcode` | Copy of the barcode class of abap-pdf: the modules of the symbols |
-| Preview | `zabaputil_cl_util_label_svg` | The model as SVG |
-| Image | `zabaputil_cl_util_label_image` | A monochrome bitmap: checked, packed into a graphic field |
-| Template | `zabaputil_cl_util_label_tmpl` | A label with named fields, filled with data |
-| Sample | `zabaputil_cl_util_label_demo` | A complete sample label to try the classes with |
-| Context | `zabaputil_cl_util_label_ctx` | Copy of the context class of abap-util/technical-api |
-| Exception | `zabaputil_cx_util_label_error` | Copy of the exception of abap-util/technical-api |
+| Facade | `zabapdoc_cl_adoc_label` | `create( )`, the elements, `render( )`, `preview( )`, the types of the model |
+| Render | `zabapdoc_cl_adoc_label_render` | The model in the printer language |
+| Barcodes | `zabapdoc_cl_adoc_label_bcode` | Copy of the barcode class of abap-pdf: the modules of the symbols |
+| Preview | `zabapdoc_cl_adoc_label_svg` | The model as SVG |
+| Image | `zabapdoc_cl_adoc_label_image` | A monochrome bitmap: checked, packed into a graphic field |
+| Template | `zabapdoc_cl_adoc_label_tmpl` | A label with named fields, filled with data |
+| Sample | `zabapdoc_cl_adoc_label_demo` | A complete sample label to try the classes with |
+| Context | `zabapdoc_cl_adoc_label_ctx` | Copy of the context class of abap-util/technical-api |
+| Exception | `zabapdoc_cx_adoc_label_error` | Copy of the exception of abap-util/technical-api |
 
 The classes of the later phases (image, template, reader, further languages, sample) are named
 in TODO.md. The names are fixed there; do not invent others. A class name has at most 30
 characters, a table name at most 16. The prefix can be swapped as a whole (`npm run rename`
-checks that every class still lints after the swap `zabaputil_<type>_util_` ->
+checks that every class still lints after the swap `zabapdoc_<type>_adoc_` ->
 `znamespace_<type>_`).
 
 ## The printer language
@@ -47,13 +47,13 @@ technical-api's, and this repository carries copies:
 
 | Here | Master in technical-api |
 | --- | --- |
-| `zabaputil_cl_util_label_ctx` - trimmed to what the classes here name | `zabaputil_cl_util_util_context` |
-| `zabaputil_cx_util_label_error` | `zabaputil_cx_util_util_error` |
+| `zabapdoc_cl_adoc_label_ctx` - trimmed to what the classes here name | `zabaputil_cl_util_util_context` |
+| `zabapdoc_cx_adoc_label_error` | `zabaputil_cx_util_util_error` |
 
 - **The copies are never edited here.** A fix or a method the classes need is made in
   technical-api (with its test there) and taken over with
   `node .github/scripts/vendor-context.mjs <technical-api checkout>`: it keeps the members the
-  classes here and their tests name (`zabaputil_cl_util_label_ctx=>name`), the
+  classes here and their tests name (`zabapdoc_cl_adoc_label_ctx=>name`), the
   `class_constructor` and everything those name in turn, under the names of this repository.
   Then move `commit` in `.github/abap-util.json` to the technical-api commit they were taken
   from.
@@ -67,7 +67,7 @@ technical-api's, and this repository carries copies:
 ### Needed in technical-api
 
 What the classes here need and the context class lacks. Until it is added there (with its
-test) and taken over, it lives in ONE class of this repository, `zabaputil_cl_util_label_sys`,
+test) and taken over, it lives in ONE class of this repository, `zabapdoc_cl_adoc_label_sys`,
 one small method per missing call - no system call anywhere else. Each entry names the
 signature it should get in technical-api.
 
@@ -75,7 +75,7 @@ signature it should get in technical-api.
 
 ## The barcode copy
 
-`zabaputil_cl_util_label_bcode` is a renamed copy of `zabaputil_cl_util_pdf_barcode` of
+`zabapdoc_cl_adoc_label_bcode` is a renamed copy of `zabapdoc_cl_adoc_pdf_barcode` of
 [abap-pdf](https://github.com/abap-documents/abap-pdf), taken at commit `41e59886`, with its unit
 tests. `modules( type val )` returns the matrix of a symbol independent of PDF: one row for
 Code 128 and EAN-13, the rows of a QR code or a Data Matrix; `1` is a dark module.
@@ -84,7 +84,7 @@ Code 128 and EAN-13, the rows of a QR code or a Data Matrix; `1` is a dark modul
   page. The messages begin with `Barcode:` instead of `PDF:`. Nothing else was changed; a fix
   is made in abap-pdf and taken over again, with the commit moved here.
 - Its exception and context are the copies of this repository
-  (`zabaputil_cx_util_label_error`, `zabaputil_cl_util_label_ctx`) - the same masters of
+  (`zabapdoc_cx_adoc_label_error`, `zabapdoc_cl_adoc_label_ctx`) - the same masters of
   technical-api.
 - The tables it holds (the Code 128 patterns, the QR block structure) come from python-barcode
   and segno; their notices are in `LICENSES-THIRD-PARTY.txt`.
@@ -107,7 +107,7 @@ part of the repository and is not listed there.
 npm ci
 npm run lint                  # Standard ABAP (v750)
 npm run lint:cloud            # ABAP Cloud
-npm run rename                # the prefix swap: zabaputil_<type>_util_ -> znamespace_<type>_, 0 issues
+npm run rename                # the prefix swap: zabapdoc_<type>_adoc_ -> znamespace_<type>_, 0 issues
 npm run auto_transpile        # ABAP -> JS
 npm run unit                  # the unit tests in Node.js
 npm test                      # all of the above
@@ -123,7 +123,7 @@ twice (`test_unit`: as `main` ships and after the downport, linted at v702) and 
 `auto_downport` pushes the downport to the branch `702` on every push to `main`, `ABAP_702`
 lints it. Every action is pinned to a commit sha with the tag as a comment.
 
-**The samples.** `ltcl_samples=>samples( )`, a local test class of `zabaputil_cl_util_label`,
+**The samples.** `ltcl_samples=>samples( )`, a local test class of `zabapdoc_cl_adoc_label`,
 holds the sample labels: the example of README, texts, graphics, the five barcodes, barcodes
 turned, a small label at 24 dots per millimetre. The unit tests check every one; a new sample
 is added there, and nowhere else. `node .github/scripts/label-preview.mjs <folder>` (after
@@ -153,7 +153,7 @@ preview shows it. Say which checks ran; never claim a system test or a printed l
    together with `EXPORTING` or `CHANGING`** in one method (`mix_returning`): it does not
    compile before 7.40.
 3. **No SAP API in the classes** - everything system-specific goes through
-   `zabaputil_cl_util_label_ctx`; a method it lacks goes into `zabaputil_cl_util_label_sys`
+   `zabapdoc_cl_adoc_label_ctx`; a method it lacks goes into `zabapdoc_cl_adoc_label_sys`
    and under "Needed in technical-api".
 4. **No install dependency** - abapGit installs this repository alone; what is taken over is a
    renamed copy with its notice in `LICENSES-THIRD-PARTY.txt` in the same change.
@@ -174,9 +174,10 @@ preview shows it. Say which checks ran; never claim a system test or a printed l
 
 Choices TODO.md left open, and what was taken.
 
-- **The name of the context copy (0.3)**: `zabaputil_cl_util_label_ctx`. The name the plan
-  first had, `zabaputil_cl_util_label_context`, has 31 characters - one more than a class name
-  may have.
+- **The name of the context copy (0.3)**: `zabapdoc_cl_adoc_label_ctx`. The name the plan
+  first had, `..._label_context`, had 31 characters under the former prefix (one character
+  longer than `zabapdoc_cl_adoc_`) - one more than a class name may have. The new prefix is one character shorter; the name
+  stays `_ctx`, as the prefix swap changes nothing behind the prefix.
 - **The model (1.1)**: one structure `ty_s_label` with a table of elements `ty_s_element`;
   one element type for every kind, with the fields its kind uses (a box has no text, a text no
   rounding). Lengths are `ty_mm`, packed with 2 decimals - a hundredth of a millimetre is finer
@@ -201,7 +202,7 @@ Choices TODO.md left open, and what was taken.
   is right of and above the other.
 - **Code 128 and GS1-128 (1.5)**: mode N with the code sets given in the data - not the
   automatic mode of the printer, whose choice may differ from the copy's and give a symbol of
-  another width than the preview. `zabaputil_cl_util_label_render=>code128_data( )` makes the
+  another width than the preview. `zabapdoc_cl_adoc_label_render=>code128_data( )` makes the
   copy's choice (C for four digits at the start or behind FNC1, for a run of six, for four
   at the end; an odd run starts after its first digit) and a test checks for every case that
   it has as many symbol characters as the copy's modules. The GS1 parsing (the pairs, the
@@ -226,7 +227,7 @@ Choices TODO.md left open, and what was taken.
   in UTF-8 (`^CI28`) - whether it encodes the same is open (to be checked on a printer). The
   module of a matrix code defaults to 0.5 mm; 1 to 10 dots for QR (the magnification of the
   guide), 1 dot at least for Data Matrix.
-- **The preview (2.1)**: `zabaputil_cl_util_label_svg=>svg( label )`, and `preview( )` of the
+- **The preview (2.1)**: `zabapdoc_cl_adoc_label_svg=>svg( label )`, and `preview( )` of the
   facade. The SVG has the size of the label in millimetres (`width="100mm"`) and a `viewBox`
   in dots of the printer, so that every element is drawn from the same integer dots as the
   program for the printer - computed again from the model with the same rules, not parsed
@@ -263,11 +264,11 @@ Choices TODO.md left open, and what was taken.
   its data.
 - **Images (3.1)**: `image( x y rows )` takes the bitmap as rows of `0` and `1`, one character
   per dot of the printer - no scaling, so that what the caller gives is what the printer
-  prints. `zabaputil_cl_util_label_image` checks the rows (at least one, of one length, 0 and
+  prints. `zabapdoc_cl_adoc_label_image` checks the rows (at least one, of one length, 0 and
   1 only) and packs them: eight dots to a byte, the first dot in the highest bit, a row filled
   with white to whole bytes. The model keeps the rows (`t_row` of the element). The preview
   draws a rectangle per run of black dots in a row.
-- **A bitmap file (3.2)**: `zabaputil_cl_util_label_image=>from_bmp( )` reads the BMP format
+- **A bitmap file (3.2)**: `zabapdoc_cl_adoc_label_image=>from_bmp( )` reads the BMP format
   of Windows as far as a monochrome image needs it: the file header, an information header of
   40 bytes or more, 1 bit per pixel, no compression, rows bottom up or (a negative height) top
   down, each stored in whole groups of four bytes. Black is the darker of the two colours of
@@ -330,7 +331,7 @@ Choices TODO.md left open, and what was taken.
 - **Templates (4.1)**: a template is a label of the facade made by `template( )` instead of
   `create( )` - the same methods build it, and the model is the same. In a template the data
   of a barcode is not checked when it is added (it holds placeholders; the type is), and
-  `render( )` and `preview( )` raise. `zabaputil_cl_util_label_tmpl=>fill( template t_value )`
+  `render( )` and `preview( )` raise. `zabapdoc_cl_adoc_label_tmpl=>fill( template t_value )`
   builds a new label element by element through the facade with the placeholders of texts
   and barcode data filled - so a filled template is checked exactly as a label built by hand.
   `fill( )` takes name / value pairs; a second method `fill_structure( )` takes a flat
@@ -348,7 +349,7 @@ Choices TODO.md left open, and what was taken.
   approximates, the classes, what is checked, what is not supported, what is still to come,
   the questions only a printer can answer. Both examples of README run as unit tests
   (`readme_example` of the facade and of the template class).
-- **The sample label (8.2)**: `zabaputil_cl_util_label_demo=>label( )` is a shipping label
+- **The sample label (8.2)**: `zabapdoc_cl_adoc_label_demo=>label( )` is a shipping label
   of 100 x 150 mm at 8 dots per millimetre with every kind of element; its logo, a bitmap built
   in the class, is `logo( )`. It is also the sample `demo` of `ltcl_samples`, so the workflow
   `label_preview` draws it.

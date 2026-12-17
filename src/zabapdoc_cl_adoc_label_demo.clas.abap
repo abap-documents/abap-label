@@ -1,4 +1,4 @@
-CLASS zabaputil_cl_util_label_demo DEFINITION
+CLASS zabapdoc_cl_adoc_label_demo DEFINITION
   PUBLIC
   FINAL
   CREATE PUBLIC.
@@ -14,7 +14,7 @@ CLASS zabaputil_cl_util_label_demo DEFINITION
     "! The sample label
     CLASS-METHODS label
       RETURNING
-        VALUE(result) TYPE REF TO zabaputil_cl_util_label.
+        VALUE(result) TYPE REF TO zabapdoc_cl_adoc_label.
 
     "! The logo of the sample: a bitmap of 64 x 64 dots
     CLASS-METHODS logo
@@ -28,13 +28,13 @@ ENDCLASS.
 
 
 
-CLASS zabaputil_cl_util_label_demo IMPLEMENTATION.
+CLASS zabapdoc_cl_adoc_label_demo IMPLEMENTATION.
 
   METHOD label.
 
-    result = zabaputil_cl_util_label=>create( width      = 100
+    result = zabapdoc_cl_adoc_label=>create( width      = 100
                                               height     = 150
-                                              resolution = zabaputil_cl_util_label=>cs_resolution-dpmm8 ).
+                                              resolution = zabapdoc_cl_adoc_label=>cs_resolution-dpmm8 ).
 
     " the frame, the sender with its logo
     result->box( x = 2 y = 2 width = 96 height = 146 thickness = '0.5' rounding = 1 ).
@@ -55,16 +55,16 @@ CLASS zabaputil_cl_util_label_demo IMPLEMENTATION.
     " the order: a QR code and the article as EAN-13
     result->text( x = 5 y = 53 height = 3 text = `ORDER` ).
     result->text( x = 5 y = 58 height = 5 text = `4500012345` ).
-    result->text( x = 5 y = 65 height = '2.25' font = zabaputil_cl_util_label=>cs_font-a
+    result->text( x = 5 y = 65 height = '2.25' font = zabapdoc_cl_adoc_label=>cs_font-a
                   text = `12 x Pump P-200, batch LOT42` ).
-    result->barcode( type     = zabaputil_cl_util_label=>cs_barcode-ean13
+    result->barcode( type     = zabapdoc_cl_adoc_label=>cs_barcode-ean13
                      x        = 5
                      y        = 70
                      height   = 12
                      module   = '0.33'
                      data     = `400638133393`
-                     readable = zabaputil_cl_util_label=>cs_readable-below ).
-    result->barcode( type = zabaputil_cl_util_label=>cs_barcode-qr
+                     readable = zabapdoc_cl_adoc_label=>cs_readable-below ).
+    result->barcode( type = zabapdoc_cl_adoc_label=>cs_barcode-qr
                      x    = 72
                      y    = 53
                      ecc  = `M`
@@ -74,21 +74,21 @@ CLASS zabaputil_cl_util_label_demo IMPLEMENTATION.
     " the pallet: its SSCC as GS1-128 with its text, a Data Matrix, a note
     " in reverse
     result->text( x = 5 y = 93 height = 3 text = `SSCC` ).
-    result->barcode( type     = zabaputil_cl_util_label=>cs_barcode-gs1_128
+    result->barcode( type     = zabapdoc_cl_adoc_label=>cs_barcode-gs1_128
                      x        = 8
                      y        = 98
                      height   = 25
                      module   = '0.375'
                      data     = `(00)34012345000000001`
-                     readable = zabaputil_cl_util_label=>cs_readable-below ).
+                     readable = zabapdoc_cl_adoc_label=>cs_readable-below ).
     result->box( x = 5 y = 132 width = 60 height = 12 thickness = 6 ).
     result->text( x = 8 y = 135 height = 6 text = `KEEP DRY` reverse = abap_true ).
-    result->barcode( type        = zabaputil_cl_util_label=>cs_barcode-datamatrix
+    result->barcode( type        = zabapdoc_cl_adoc_label=>cs_barcode-datamatrix
                      x           = 74
                      y           = 128
                      module      = '0.75'
                      data        = `4500012345/LOT42`
-                     orientation = zabaputil_cl_util_label=>cs_orientation-normal ).
+                     orientation = zabapdoc_cl_adoc_label=>cs_orientation-normal ).
 
   ENDMETHOD.
 

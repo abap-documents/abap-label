@@ -1,4 +1,4 @@
-CLASS zabaputil_cl_util_label_svg DEFINITION
+CLASS zabapdoc_cl_adoc_label_svg DEFINITION
   PUBLIC
   FINAL
   CREATE PUBLIC.
@@ -11,10 +11,10 @@ CLASS zabaputil_cl_util_label_svg DEFINITION
     " from the same dots as the program for the printer.
 
     "! The label as SVG
-    "! @parameter label | the model, as zabaputil_cl_util_label=>get( ) returns it
+    "! @parameter label | the model, as zabapdoc_cl_adoc_label=>get( ) returns it
     CLASS-METHODS svg
       IMPORTING
-        label         TYPE zabaputil_cl_util_label=>ty_s_label
+        label         TYPE zabapdoc_cl_adoc_label=>ty_s_label
       RETURNING
         VALUE(result) TYPE string.
 
@@ -44,7 +44,7 @@ CLASS zabaputil_cl_util_label_svg DEFINITION
 
     CLASS-METHODS text
       IMPORTING
-        element       TYPE zabaputil_cl_util_label=>ty_s_element
+        element       TYPE zabapdoc_cl_adoc_label=>ty_s_element
         resolution    TYPE i
       RETURNING
         VALUE(result) TYPE string.
@@ -58,21 +58,21 @@ CLASS zabaputil_cl_util_label_svg DEFINITION
 
     CLASS-METHODS barcode
       IMPORTING
-        element       TYPE zabaputil_cl_util_label=>ty_s_element
+        element       TYPE zabapdoc_cl_adoc_label=>ty_s_element
         resolution    TYPE i
       RETURNING
         VALUE(result) TYPE string.
 
     CLASS-METHODS image
       IMPORTING
-        element       TYPE zabaputil_cl_util_label=>ty_s_element
+        element       TYPE zabapdoc_cl_adoc_label=>ty_s_element
         resolution    TYPE i
       RETURNING
         VALUE(result) TYPE string.
 
     CLASS-METHODS ellipse
       IMPORTING
-        element       TYPE zabaputil_cl_util_label=>ty_s_element
+        element       TYPE zabapdoc_cl_adoc_label=>ty_s_element
         resolution    TYPE i
       RETURNING
         VALUE(result) TYPE string.
@@ -80,7 +80,7 @@ CLASS zabaputil_cl_util_label_svg DEFINITION
     "! The text the printer prints with a barcode
     CLASS-METHODS readable_text
       IMPORTING
-        element       TYPE zabaputil_cl_util_label=>ty_s_element
+        element       TYPE zabapdoc_cl_adoc_label=>ty_s_element
       RETURNING
         VALUE(result) TYPE string.
 
@@ -102,7 +102,7 @@ CLASS zabaputil_cl_util_label_svg DEFINITION
     "! with widths of characters that are an approximation
     CLASS-METHODS block
       IMPORTING
-        element       TYPE zabaputil_cl_util_label=>ty_s_element
+        element       TYPE zabapdoc_cl_adoc_label=>ty_s_element
         resolution    TYPE i
       RETURNING
         VALUE(result) TYPE string.
@@ -121,14 +121,14 @@ CLASS zabaputil_cl_util_label_svg DEFINITION
 
     CLASS-METHODS box
       IMPORTING
-        element       TYPE zabaputil_cl_util_label=>ty_s_element
+        element       TYPE zabapdoc_cl_adoc_label=>ty_s_element
         resolution    TYPE i
       RETURNING
         VALUE(result) TYPE string.
 
     CLASS-METHODS line
       IMPORTING
-        element       TYPE zabaputil_cl_util_label=>ty_s_element
+        element       TYPE zabapdoc_cl_adoc_label=>ty_s_element
         resolution    TYPE i
       RETURNING
         VALUE(result) TYPE string.
@@ -147,13 +147,13 @@ ENDCLASS.
 
 
 
-CLASS zabaputil_cl_util_label_svg IMPLEMENTATION.
+CLASS zabapdoc_cl_adoc_label_svg IMPLEMENTATION.
 
   METHOD svg.
 
-    DATA(lv_width) = zabaputil_cl_util_label=>dots( mm         = label-width
+    DATA(lv_width) = zabapdoc_cl_adoc_label=>dots( mm         = label-width
                                                     resolution = label-resolution ).
-    DATA(lv_height) = zabaputil_cl_util_label=>dots( mm         = label-height
+    DATA(lv_height) = zabapdoc_cl_adoc_label=>dots( mm         = label-height
                                                      resolution = label-resolution ).
 
     " the size in millimetres, the coordinates in dots
@@ -164,26 +164,26 @@ CLASS zabaputil_cl_util_label_svg IMPLEMENTATION.
     LOOP AT label-t_element INTO DATA(ls_element).
       DATA(lv_element) = ``.
       CASE ls_element-kind.
-        WHEN zabaputil_cl_util_label=>cs_kind-text.
+        WHEN zabapdoc_cl_adoc_label=>cs_kind-text.
           lv_element = text( element    = ls_element
                              resolution = label-resolution ).
-        WHEN zabaputil_cl_util_label=>cs_kind-box.
+        WHEN zabapdoc_cl_adoc_label=>cs_kind-box.
           lv_element = box( element    = ls_element
                             resolution = label-resolution ).
-        WHEN zabaputil_cl_util_label=>cs_kind-line.
+        WHEN zabapdoc_cl_adoc_label=>cs_kind-line.
           lv_element = line( element    = ls_element
                              resolution = label-resolution ).
-        WHEN zabaputil_cl_util_label=>cs_kind-barcode.
+        WHEN zabapdoc_cl_adoc_label=>cs_kind-barcode.
           lv_element = barcode( element    = ls_element
                                 resolution = label-resolution ).
-        WHEN zabaputil_cl_util_label=>cs_kind-image.
+        WHEN zabapdoc_cl_adoc_label=>cs_kind-image.
           lv_element = image( element    = ls_element
                               resolution = label-resolution ).
-        WHEN zabaputil_cl_util_label=>cs_kind-ellipse.
+        WHEN zabapdoc_cl_adoc_label=>cs_kind-ellipse.
           lv_element = ellipse( element    = ls_element
                                 resolution = label-resolution ).
       ENDCASE.
-      IF ls_element-color = zabaputil_cl_util_label=>cs_color-white.
+      IF ls_element-color = zabapdoc_cl_adoc_label=>cs_color-white.
         " white: its fill and its stroke
         lv_element = replace( val  = lv_element
                               sub  = `"#000"`
@@ -224,20 +224,20 @@ CLASS zabaputil_cl_util_label_svg IMPLEMENTATION.
     DATA lv_anchor    TYPE string.
     DATA lv_scale     TYPE ty_number.
 
-    DATA(lv_x) = zabaputil_cl_util_label=>dots( mm         = element-x
+    DATA(lv_x) = zabapdoc_cl_adoc_label=>dots( mm         = element-x
                                                 resolution = resolution ).
-    DATA(lv_y) = zabaputil_cl_util_label=>dots( mm         = element-y
+    DATA(lv_y) = zabapdoc_cl_adoc_label=>dots( mm         = element-y
                                                 resolution = resolution ).
     DATA lv_family TYPE string.
     DATA lv_weight TYPE string.
     DATA lv_wide   TYPE ty_number.
 
     " the size the printer gets
-    DATA(ls_size) = zabaputil_cl_util_label=>font_dots( element    = element
+    DATA(ls_size) = zabapdoc_cl_adoc_label=>font_dots( element    = element
                                                         resolution = resolution ).
     DATA(lv_height) = ls_size-height.
     DATA(lv_width) = ls_size-width.
-    IF element-font IS INITIAL OR element-font = zabaputil_cl_util_label=>cs_font-scalable.
+    IF element-font IS INITIAL OR element-font = zabapdoc_cl_adoc_label=>cs_font-scalable.
       lv_family = c_font.
       lv_weight = `bold`.
       lv_wide = lv_height.
@@ -251,12 +251,12 @@ CLASS zabaputil_cl_util_label_svg IMPLEMENTATION.
     " corner on (normal, rotated) or ends at it (inverted, bottom up), so
     " that its approximated width is not needed to place it
     CASE element-orientation.
-      WHEN zabaputil_cl_util_label=>cs_orientation-rotated.
+      WHEN zabapdoc_cl_adoc_label=>cs_orientation-rotated.
         lv_transform = |translate({ lv_x + lv_height },{ lv_y }) rotate(90)|.
-      WHEN zabaputil_cl_util_label=>cs_orientation-inverted.
+      WHEN zabapdoc_cl_adoc_label=>cs_orientation-inverted.
         lv_transform = |translate({ lv_x },{ lv_y + lv_height }) rotate(180)|.
         lv_anchor = ` text-anchor="end"`.
-      WHEN zabaputil_cl_util_label=>cs_orientation-bottom_up.
+      WHEN zabapdoc_cl_adoc_label=>cs_orientation-bottom_up.
         lv_transform = |translate({ lv_x },{ lv_y }) rotate(270)|.
         lv_anchor = ` text-anchor="end"`.
       WHEN OTHERS.
@@ -270,7 +270,7 @@ CLASS zabaputil_cl_util_label_svg IMPLEMENTATION.
 
     result = |<text transform="{ lv_transform }" y="{ num( lv_height * c_baseline ) }"{ lv_anchor } | &&
              |font-family="{ lv_family }" font-weight="{ lv_weight }" font-size="{ lv_height }" xml:space="preserve">| &&
-             |{ zabaputil_cl_util_label_ctx=>c_escape_xml( element-text ) }</text>\n|.
+             |{ zabapdoc_cl_adoc_label_ctx=>c_escape_xml( element-text ) }</text>\n|.
 
   ENDMETHOD.
 
@@ -292,9 +292,9 @@ CLASS zabaputil_cl_util_label_svg IMPLEMENTATION.
     DATA lv_x       TYPE ty_number.
     DATA lv_spans   TYPE string.
 
-    DATA(ls_size) = zabaputil_cl_util_label=>font_dots( element    = element
+    DATA(ls_size) = zabapdoc_cl_adoc_label=>font_dots( element    = element
                                                         resolution = resolution ).
-    IF element-font IS INITIAL OR element-font = zabaputil_cl_util_label=>cs_font-scalable.
+    IF element-font IS INITIAL OR element-font = zabapdoc_cl_adoc_label=>cs_font-scalable.
       lv_family = c_font.
       lv_weight = `bold`.
       lv_wide = ls_size-height.
@@ -310,9 +310,9 @@ CLASS zabaputil_cl_util_label_svg IMPLEMENTATION.
       lv_scale = ls_size-width / lv_wide.
     ENDIF.
 
-    DATA(lv_block) = zabaputil_cl_util_label=>dots( mm         = element-block_width
+    DATA(lv_block) = zabapdoc_cl_adoc_label=>dots( mm         = element-block_width
                                                     resolution = resolution ).
-    DATA(lv_pitch) = ls_size-height + zabaputil_cl_util_label=>dots( mm         = element-spacing
+    DATA(lv_pitch) = ls_size-height + zabapdoc_cl_adoc_label=>dots( mm         = element-spacing
                                                                      resolution = resolution ).
     DATA(lv_chars) = nmax( val1 = 1
                            val2 = CONV i( floor( lv_block / lv_advance ) ) ).
@@ -349,10 +349,10 @@ CLASS zabaputil_cl_util_label_svg IMPLEMENTATION.
 
     " the alignment; x in the scaled coordinates of the text
     CASE element-align.
-      WHEN zabaputil_cl_util_label=>cs_align-center.
+      WHEN zabapdoc_cl_adoc_label=>cs_align-center.
         lv_anchor = ` text-anchor="middle"`.
         lv_x = lv_block / 2 / lv_scale.
-      WHEN zabaputil_cl_util_label=>cs_align-right.
+      WHEN zabapdoc_cl_adoc_label=>cs_align-right.
         lv_anchor = ` text-anchor="end"`.
         lv_x = lv_block / lv_scale.
     ENDCASE.
@@ -362,17 +362,17 @@ CLASS zabaputil_cl_util_label_svg IMPLEMENTATION.
       DATA(lv_row) = nmin( val1 = sy-tabix
                            val2 = element-max_lines ) - 1.
       DATA(lv_length) = ``.
-      IF element-align = zabaputil_cl_util_label=>cs_align-justified AND ls_line-last = abap_false
+      IF element-align = zabapdoc_cl_adoc_label=>cs_align-justified AND ls_line-last = abap_false
           AND ls_line-text CA ` `.
         lv_length = | textLength="{ num( lv_block / lv_scale ) }" lengthAdjust="spacing"|.
       ENDIF.
       lv_spans = lv_spans && |<tspan x="{ num( lv_x ) }" y="{ num( lv_row * lv_pitch + ls_size-height * c_baseline ) }"| &&
-                 |{ lv_length }>{ zabaputil_cl_util_label_ctx=>c_escape_xml( ls_line-text ) }</tspan>|.
+                 |{ lv_length }>{ zabapdoc_cl_adoc_label_ctx=>c_escape_xml( ls_line-text ) }</tspan>|.
     ENDLOOP.
 
-    DATA(lv_transform) = turn( x           = zabaputil_cl_util_label=>dots( mm         = element-x
+    DATA(lv_transform) = turn( x           = zabapdoc_cl_adoc_label=>dots( mm         = element-x
                                                                             resolution = resolution )
-                               y           = zabaputil_cl_util_label=>dots( mm         = element-y
+                               y           = zabapdoc_cl_adoc_label=>dots( mm         = element-y
                                                                             resolution = resolution )
                                width       = lv_block
                                height      = element-max_lines * lv_pitch
@@ -392,26 +392,26 @@ CLASS zabaputil_cl_util_label_svg IMPLEMENTATION.
     DATA lv_width TYPE i.
     DATA lv_path  TYPE string.
 
-    DATA(lv_x) = zabaputil_cl_util_label=>dots( mm         = element-x
+    DATA(lv_x) = zabapdoc_cl_adoc_label=>dots( mm         = element-x
                                                 resolution = resolution ).
-    DATA(lv_y) = zabaputil_cl_util_label=>dots( mm         = element-y
+    DATA(lv_y) = zabapdoc_cl_adoc_label=>dots( mm         = element-y
                                                 resolution = resolution ).
-    DATA(lv_module) = zabaputil_cl_util_label=>dots( mm         = element-module
+    DATA(lv_module) = zabapdoc_cl_adoc_label=>dots( mm         = element-module
                                                      resolution = resolution ).
-    DATA(lv_height) = zabaputil_cl_util_label=>dots( mm         = element-height
+    DATA(lv_height) = zabapdoc_cl_adoc_label=>dots( mm         = element-height
                                                      resolution = resolution ).
 
     " the modules of the copy - the symbol the printer prints has as many
     CASE element-barcode.
-      WHEN zabaputil_cl_util_label=>cs_barcode-code128 OR zabaputil_cl_util_label=>cs_barcode-gs1_128.
-        INSERT zabaputil_cl_util_label_bcode=>code128( element-text ) INTO TABLE lt_row.
-      WHEN zabaputil_cl_util_label=>cs_barcode-ean13.
-        INSERT zabaputil_cl_util_label_bcode=>ean13( element-text ) INTO TABLE lt_row.
-      WHEN zabaputil_cl_util_label=>cs_barcode-qr.
-        lt_row = zabaputil_cl_util_label_bcode=>qr( val = element-text
+      WHEN zabapdoc_cl_adoc_label=>cs_barcode-code128 OR zabapdoc_cl_adoc_label=>cs_barcode-gs1_128.
+        INSERT zabapdoc_cl_adoc_label_bcode=>code128( element-text ) INTO TABLE lt_row.
+      WHEN zabapdoc_cl_adoc_label=>cs_barcode-ean13.
+        INSERT zabapdoc_cl_adoc_label_bcode=>ean13( element-text ) INTO TABLE lt_row.
+      WHEN zabapdoc_cl_adoc_label=>cs_barcode-qr.
+        lt_row = zabapdoc_cl_adoc_label_bcode=>qr( val = element-text
                                                     ecc = element-ecc ).
-      WHEN zabaputil_cl_util_label=>cs_barcode-datamatrix.
-        lt_row = zabaputil_cl_util_label_bcode=>datamatrix( element-text ).
+      WHEN zabapdoc_cl_adoc_label=>cs_barcode-datamatrix.
+        lt_row = zabapdoc_cl_adoc_label_bcode=>datamatrix( element-text ).
     ENDCASE.
     IF lt_row IS INITIAL.
       RETURN.
@@ -447,14 +447,14 @@ CLASS zabaputil_cl_util_label_svg IMPLEMENTATION.
     " the text of the barcode, centred below or above the bars, a gap of
     " two dots between; above, the bars move down by the text and the gap
     DATA(lv_text) = nmax( val1 = 10
-                          val2 = zabaputil_cl_util_label=>dots( mm         = zabaputil_cl_util_label=>readable_height
+                          val2 = zabapdoc_cl_adoc_label=>dots( mm         = zabapdoc_cl_adoc_label=>readable_height
                                                                 resolution = resolution ) ).
-    DATA(lv_line) = |<text x="{ num( lv_width / 2 ) }" y="{ num( COND #( WHEN element-readable = zabaputil_cl_util_label=>cs_readable-above
+    DATA(lv_line) = |<text x="{ num( lv_width / 2 ) }" y="{ num( COND #( WHEN element-readable = zabapdoc_cl_adoc_label=>cs_readable-above
                                                                    THEN lv_text * c_baseline
                                                                    ELSE lv_height + 2 + lv_text * c_baseline ) ) }" | &&
                     |text-anchor="middle" font-family="{ c_font }" font-weight="bold" font-size="{ lv_text }" fill="#000">| &&
-                    |{ zabaputil_cl_util_label_ctx=>c_escape_xml( readable_text( element ) ) }</text>|.
-    IF element-readable = zabaputil_cl_util_label=>cs_readable-above.
+                    |{ zabapdoc_cl_adoc_label_ctx=>c_escape_xml( readable_text( element ) ) }</text>|.
+    IF element-readable = zabapdoc_cl_adoc_label=>cs_readable-above.
       lv_path = |<path transform="translate(0,{ lv_text + 2 })" d="{ lv_path }" fill="#000"/>|.
     ELSE.
       lv_path = |<path d="{ lv_path }" fill="#000"/>|.
@@ -472,12 +472,12 @@ CLASS zabaputil_cl_util_label_svg IMPLEMENTATION.
     " what the printer prints: the data, GS1 data in parentheses with its
     " check digits, the 13 digits of an EAN-13
     CASE element-barcode.
-      WHEN zabaputil_cl_util_label=>cs_barcode-gs1_128.
-        result = zabaputil_cl_util_label=>gs1_text( element-text ).
-      WHEN zabaputil_cl_util_label=>cs_barcode-ean13.
+      WHEN zabapdoc_cl_adoc_label=>cs_barcode-gs1_128.
+        result = zabapdoc_cl_adoc_label=>gs1_text( element-text ).
+      WHEN zabapdoc_cl_adoc_label=>cs_barcode-ean13.
         result = substring( val = element-text
                             len = 12 ).
-        result = result && zabaputil_cl_util_label_ctx=>barcode_gs1_calc_check_digit( result ).
+        result = result && zabapdoc_cl_adoc_label_ctx=>barcode_gs1_calc_check_digit( result ).
       WHEN OTHERS.
         result = element-text.
     ENDCASE.
@@ -500,9 +500,9 @@ CLASS zabaputil_cl_util_label_svg IMPLEMENTATION.
       lv_path = `M0 0`.
     ENDIF.
 
-    result = |<path transform="translate({ zabaputil_cl_util_label=>dots( mm         = element-x
+    result = |<path transform="translate({ zabapdoc_cl_adoc_label=>dots( mm         = element-x
                                                                           resolution = resolution ) },| &&
-             |{ zabaputil_cl_util_label=>dots( mm         = element-y
+             |{ zabapdoc_cl_adoc_label=>dots( mm         = element-y
                                                resolution = resolution ) })" d="{ lv_path }" fill="#000"/>\n|.
 
   ENDMETHOD.
@@ -514,16 +514,16 @@ CLASS zabaputil_cl_util_label_svg IMPLEMENTATION.
     DATA lv_rx TYPE ty_number.
     DATA lv_ry TYPE ty_number.
 
-    DATA(lv_x) = zabaputil_cl_util_label=>dots( mm         = element-x
+    DATA(lv_x) = zabapdoc_cl_adoc_label=>dots( mm         = element-x
                                                 resolution = resolution ).
-    DATA(lv_y) = zabaputil_cl_util_label=>dots( mm         = element-y
+    DATA(lv_y) = zabapdoc_cl_adoc_label=>dots( mm         = element-y
                                                 resolution = resolution ).
-    DATA(lv_width) = zabaputil_cl_util_label=>dots( mm         = element-width
+    DATA(lv_width) = zabapdoc_cl_adoc_label=>dots( mm         = element-width
                                                     resolution = resolution ).
-    DATA(lv_height) = zabaputil_cl_util_label=>dots( mm         = element-height
+    DATA(lv_height) = zabapdoc_cl_adoc_label=>dots( mm         = element-height
                                                      resolution = resolution ).
     DATA(lv_thickness) = nmax( val1 = 2
-                               val2 = zabaputil_cl_util_label=>dots( mm         = element-thickness
+                               val2 = zabapdoc_cl_adoc_label=>dots( mm         = element-thickness
                                                                      resolution = resolution ) ).
     lv_cx = lv_x + lv_width / 2.
     lv_cy = lv_y + lv_height / 2.
@@ -573,11 +573,11 @@ CLASS zabaputil_cl_util_label_svg IMPLEMENTATION.
     " the field lies at 0,0 to width,height; turned, its top left corner is
     " moved to x,y again
     CASE orientation.
-      WHEN zabaputil_cl_util_label=>cs_orientation-rotated.
+      WHEN zabapdoc_cl_adoc_label=>cs_orientation-rotated.
         result = |translate({ x + height },{ y }) rotate(90)|.
-      WHEN zabaputil_cl_util_label=>cs_orientation-inverted.
+      WHEN zabapdoc_cl_adoc_label=>cs_orientation-inverted.
         result = |translate({ x + width },{ y + height }) rotate(180)|.
-      WHEN zabaputil_cl_util_label=>cs_orientation-bottom_up.
+      WHEN zabapdoc_cl_adoc_label=>cs_orientation-bottom_up.
         result = |translate({ x },{ y + width }) rotate(270)|.
       WHEN OTHERS.
         result = |translate({ x },{ y })|.
@@ -593,18 +593,18 @@ CLASS zabaputil_cl_util_label_svg IMPLEMENTATION.
 
     " the dots of the printer: width and height not less than the
     " thickness, the thickness one dot at least
-    DATA(lv_x) = zabaputil_cl_util_label=>dots( mm         = element-x
+    DATA(lv_x) = zabapdoc_cl_adoc_label=>dots( mm         = element-x
                                                 resolution = resolution ).
-    DATA(lv_y) = zabaputil_cl_util_label=>dots( mm         = element-y
+    DATA(lv_y) = zabapdoc_cl_adoc_label=>dots( mm         = element-y
                                                 resolution = resolution ).
     DATA(lv_thickness) = nmax( val1 = 1
-                               val2 = zabaputil_cl_util_label=>dots( mm         = element-thickness
+                               val2 = zabapdoc_cl_adoc_label=>dots( mm         = element-thickness
                                                                      resolution = resolution ) ).
     DATA(lv_width) = nmax( val1 = lv_thickness
-                           val2 = zabaputil_cl_util_label=>dots( mm         = element-width
+                           val2 = zabapdoc_cl_adoc_label=>dots( mm         = element-width
                                                                  resolution = resolution ) ).
     DATA(lv_height) = nmax( val1 = lv_thickness
-                            val2 = zabaputil_cl_util_label=>dots( mm         = element-height
+                            val2 = zabapdoc_cl_adoc_label=>dots( mm         = element-height
                                                                   resolution = resolution ) ).
     DATA(lv_shorter) = nmin( val1 = lv_width
                              val2 = lv_height ).
@@ -635,15 +635,15 @@ CLASS zabaputil_cl_util_label_svg IMPLEMENTATION.
   METHOD line.
 
     DATA(lv_thickness) = nmax( val1 = 1
-                               val2 = zabaputil_cl_util_label=>dots( mm         = element-thickness
+                               val2 = zabapdoc_cl_adoc_label=>dots( mm         = element-thickness
                                                                      resolution = resolution ) ).
-    DATA(lv_x1) = zabaputil_cl_util_label=>dots( mm         = element-x
+    DATA(lv_x1) = zabapdoc_cl_adoc_label=>dots( mm         = element-x
                                                  resolution = resolution ).
-    DATA(lv_y1) = zabaputil_cl_util_label=>dots( mm         = element-y
+    DATA(lv_y1) = zabapdoc_cl_adoc_label=>dots( mm         = element-y
                                                  resolution = resolution ).
-    DATA(lv_x2) = zabaputil_cl_util_label=>dots( mm         = element-x2
+    DATA(lv_x2) = zabapdoc_cl_adoc_label=>dots( mm         = element-x2
                                                  resolution = resolution ).
-    DATA(lv_y2) = zabaputil_cl_util_label=>dots( mm         = element-y2
+    DATA(lv_y2) = zabapdoc_cl_adoc_label=>dots( mm         = element-y2
                                                  resolution = resolution ).
     DATA(lv_left) = nmin( val1 = lv_x1
                           val2 = lv_x2 ).

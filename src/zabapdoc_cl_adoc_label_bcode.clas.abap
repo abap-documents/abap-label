@@ -1,4 +1,4 @@
-CLASS zabaputil_cl_util_label_bcode DEFINITION
+CLASS zabapdoc_cl_adoc_label_bcode DEFINITION
   PUBLIC
   FINAL
   CREATE PUBLIC.
@@ -19,7 +19,7 @@ CLASS zabaputil_cl_util_label_bcode DEFINITION
     " and gs1_text( ) is the text to print below the bars. A key of its full
     " length is encoded as it is.
     " Which identifiers there are and which have a fixed length is what
-    " zabaputil_cl_util_label_ctx=>barcode_gs1_build( ) knows - the same that
+    " zabapdoc_cl_adoc_label_ctx=>barcode_gs1_build( ) knows - the same that
     " barcode_gs1_parse( ) reads a scan with.
     "
     " The modules are drawn as bars, nothing else: the quiet zone of ten
@@ -243,7 +243,7 @@ CLASS zabaputil_cl_util_label_bcode DEFINITION
       IMPORTING
         val           TYPE string
       RETURNING
-        VALUE(result) TYPE zabaputil_cl_util_label_ctx=>ty_t_gs1.
+        VALUE(result) TYPE zabapdoc_cl_adoc_label_ctx=>ty_t_gs1.
 
     CLASS-METHODS gs1_symbols
       IMPORTING
@@ -262,7 +262,7 @@ CLASS zabaputil_cl_util_label_bcode DEFINITION
 ENDCLASS.
 
 
-CLASS zabaputil_cl_util_label_bcode IMPLEMENTATION.
+CLASS zabapdoc_cl_adoc_label_bcode IMPLEMENTATION.
 
   METHOD code128.
 
@@ -277,7 +277,7 @@ CLASS zabaputil_cl_util_label_bcode IMPLEMENTATION.
     DATA(lt_symbol) = symbols( val ).
     DATA(lv_count) = lines( lt_symbol ).
     IF lv_count = 0.
-      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+      RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
         EXPORTING
           val = `Barcode: there is no text to encode`.
     ENDIF.
@@ -392,7 +392,7 @@ CLASS zabaputil_cl_util_label_bcode IMPLEMENTATION.
                                  len = 1 ).
       IF find( val = c_ascii
                sub = lv_char ) < 0.
-        RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+        RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
           EXPORTING
             val = |Barcode: Code 128 has no character "{ lv_char }" (position { sy-index })|.
       ENDIF.
@@ -403,7 +403,7 @@ CLASS zabaputil_cl_util_label_bcode IMPLEMENTATION.
 
   METHOD gs1_text.
 
-    result = zabaputil_cl_util_label_ctx=>barcode_gs1_build( t_gs1          = gs1_pairs( |{ val }| )
+    result = zabapdoc_cl_adoc_label_ctx=>barcode_gs1_build( t_gs1          = gs1_pairs( |{ val }| )
                                                            human_readable = abap_true
                                                            check_digit    = abap_true ).
 
@@ -411,7 +411,7 @@ CLASS zabaputil_cl_util_label_bcode IMPLEMENTATION.
 
   METHOD gs1_pairs.
 
-    DATA ls_gs1   TYPE zabaputil_cl_util_label_ctx=>ty_s_gs1.
+    DATA ls_gs1   TYPE zabapdoc_cl_adoc_label_ctx=>ty_s_gs1.
     DATA lv_rest  TYPE string.
     DATA lv_close TYPE i.
     DATA lv_next  TYPE i.
@@ -422,7 +422,7 @@ CLASS zabaputil_cl_util_label_bcode IMPLEMENTATION.
       lv_close = find( val = lv_rest
                        sub = `)` ).
       IF lv_rest(1) <> `(` OR lv_close < 2.
-        RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+        RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
           EXPORTING
             val = |Barcode: { val } is no GS1 data - (AI)value(AI)value|.
       ENDIF.
@@ -453,8 +453,8 @@ CLASS zabaputil_cl_util_label_bcode IMPLEMENTATION.
     " the element string as the utilities of GS1 write it: a group separator
     " behind every value of a variable length that is followed by another -
     " where GS1-128 has FNC1. An identifier GS1 does not know raises there
-    DATA(lv_separator) = zabaputil_cl_util_label_ctx=>conv_get_string_by_xstring( CONV xstring( `1D` ) ).
-    DATA(lv_data) = zabaputil_cl_util_label_ctx=>barcode_gs1_build( t_gs1       = gs1_pairs( val )
+    DATA(lv_separator) = zabapdoc_cl_adoc_label_ctx=>conv_get_string_by_xstring( CONV xstring( `1D` ) ).
+    DATA(lv_data) = zabapdoc_cl_adoc_label_ctx=>barcode_gs1_build( t_gs1       = gs1_pairs( val )
                                                                   check_digit = abap_true ).
 
     INSERT c_fnc1 INTO TABLE result.
@@ -527,7 +527,7 @@ CLASS zabaputil_cl_util_label_bcode IMPLEMENTATION.
 
     DATA(lv_text) = condense( val ).
     IF lv_text CN `0123456789` OR ( strlen( lv_text ) <> 12 AND strlen( lv_text ) <> 13 ).
-      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+      RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
         EXPORTING
           val = |Barcode: { lv_text } is no EAN-13 - 12 or 13 digits|.
     ENDIF.
@@ -548,7 +548,7 @@ CLASS zabaputil_cl_util_label_bcode IMPLEMENTATION.
       IF substring( val = lv_text
                     off = 12
                     len = 1 ) <> |{ lv_check }|.
-        RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+        RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
           EXPORTING
             val = |Barcode: the check digit of the EAN-13 { lv_text } is { lv_check }|.
       ENDIF.
@@ -603,20 +603,20 @@ CLASS zabaputil_cl_util_label_bcode IMPLEMENTATION.
 
     DATA(lv_ecc) = to_upper( condense( ecc ) ).
     IF lv_ecc <> `L` AND lv_ecc <> `M` AND lv_ecc <> `Q` AND lv_ecc <> `H`.
-      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+      RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
         EXPORTING
           val = |Barcode: { ecc } is no error correction of a QR code (L, M, Q, H)|.
     ENDIF.
 
     " the text as bytes of UTF-8
-    DATA(lv_bytes) = zabaputil_cl_util_label_ctx=>conv_get_xstring_by_string( CONV string( val ) ).
+    DATA(lv_bytes) = zabapdoc_cl_adoc_label_ctx=>conv_get_xstring_by_string( CONV string( val ) ).
     DATA(lv_length) = xstrlen( lv_bytes ).
 
     " the smallest version the byte mode fits into
     lv_version = 1.
     DO.
       IF lv_version > 40.
-        RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+        RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
           EXPORTING
             val = |Barcode: the text is too long for a QR code ({ lv_length } bytes)|.
       ENDIF.
@@ -849,7 +849,7 @@ CLASS zabaputil_cl_util_label_bcode IMPLEMENTATION.
 
     " ASCII encodation: two digits in one codeword, a character above 127
     " after an upper shift
-    DATA(lt_cp) = zabaputil_cl_util_label_ctx=>c_get_codepoints( CONV string( val ) ).
+    DATA(lt_cp) = zabapdoc_cl_adoc_label_ctx=>c_get_codepoints( CONV string( val ) ).
     WHILE lv_pos < lines( lt_cp ).
       DATA(lv_cp) = lt_cp[ lv_pos + 1 ].
       IF lv_cp >= 48 AND lv_cp <= 57 AND lv_pos + 1 < lines( lt_cp ).
@@ -861,7 +861,7 @@ CLASS zabaputil_cl_util_label_bcode IMPLEMENTATION.
         ENDIF.
       ENDIF.
       IF lv_cp > 255.
-        RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+        RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
           EXPORTING
             val = `Barcode: a Data Matrix takes characters up to U+00FF`.
       ELSEIF lv_cp > 127.
@@ -880,7 +880,7 @@ CLASS zabaputil_cl_util_label_bcode IMPLEMENTATION.
       ENDIF.
     ENDLOOP.
     IF ls_size-data < lines( lt_word ).
-      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+      RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
         EXPORTING
           val = `Barcode: the text is too long for a Data Matrix`.
     ENDIF.
@@ -975,7 +975,7 @@ CLASS zabaputil_cl_util_label_bcode IMPLEMENTATION.
     ELSEIF lv_type = cs_type-datamatrix.
       result = datamatrix( val ).
     ELSE.
-      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+      RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
         EXPORTING
           val = |Barcode: { type } is no barcode type (CODE128, EAN13, QR, DATAMATRIX)|.
     ENDIF.

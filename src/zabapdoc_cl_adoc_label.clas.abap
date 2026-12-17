@@ -1,4 +1,4 @@
-CLASS zabaputil_cl_util_label DEFINITION
+CLASS zabapdoc_cl_adoc_label DEFINITION
   PUBLIC
   FINAL
   CREATE PRIVATE.
@@ -184,10 +184,10 @@ CLASS zabaputil_cl_util_label DEFINITION
         height        TYPE ty_mm
         resolution    TYPE i
       RETURNING
-        VALUE(result) TYPE REF TO zabaputil_cl_util_label.
+        VALUE(result) TYPE REF TO zabapdoc_cl_adoc_label.
 
     "! A new template: a label whose texts and barcode data may hold
-    "! placeholders {name}, filled by zabaputil_cl_util_label_tmpl=>fill( ).
+    "! placeholders {name}, filled by zabapdoc_cl_adoc_label_tmpl=>fill( ).
     "! The data of its barcodes is checked when it is filled, not before;
     "! render( ) and preview( ) of a template raise - fill it first
     "! @parameter width      | the width in millimetres
@@ -199,7 +199,7 @@ CLASS zabaputil_cl_util_label DEFINITION
         height        TYPE ty_mm
         resolution    TYPE i
       RETURNING
-        VALUE(result) TYPE REF TO zabaputil_cl_util_label.
+        VALUE(result) TYPE REF TO zabapdoc_cl_adoc_label.
 
     "! A length in dots of the printer, rounded half away from zero
     "! @parameter mm         | the length in millimetres
@@ -236,7 +236,7 @@ CLASS zabaputil_cl_util_label DEFINITION
         font          TYPE clike DEFAULT cs_font-scalable
         reverse       TYPE abap_bool DEFAULT abap_false
       RETURNING
-        VALUE(result) TYPE REF TO zabaputil_cl_util_label.
+        VALUE(result) TYPE REF TO zabapdoc_cl_adoc_label.
 
     "! A text in a block: its words wrapped into lines of a width, at most
     "! a number of lines - the printer prints what does not fit over the
@@ -269,7 +269,7 @@ CLASS zabaputil_cl_util_label DEFINITION
         font          TYPE clike DEFAULT cs_font-scalable
         reverse       TYPE abap_bool DEFAULT abap_false
       RETURNING
-        VALUE(result) TYPE REF TO zabaputil_cl_util_label.
+        VALUE(result) TYPE REF TO zabapdoc_cl_adoc_label.
 
     "! The size of the characters of a text in dots, as the printer gets
     "! it: for the scalable font the height and width asked for; for a
@@ -306,7 +306,7 @@ CLASS zabaputil_cl_util_label DEFINITION
         rounding      TYPE i DEFAULT 0
         color         TYPE clike DEFAULT cs_color-black
       RETURNING
-        VALUE(result) TYPE REF TO zabaputil_cl_util_label.
+        VALUE(result) TYPE REF TO zabapdoc_cl_adoc_label.
 
     "! A line from one point to another. A horizontal line lies below its
     "! points, a vertical one right of them; any other is drawn as a
@@ -326,7 +326,7 @@ CLASS zabaputil_cl_util_label DEFINITION
         thickness     TYPE ty_mm OPTIONAL
         color         TYPE clike DEFAULT cs_color-black
       RETURNING
-        VALUE(result) TYPE REF TO zabaputil_cl_util_label.
+        VALUE(result) TYPE REF TO zabapdoc_cl_adoc_label.
 
     "! An ellipse in the box of a width and a height - a circle when both
     "! are the same: a ring of a thickness inside the box, filled when the
@@ -347,7 +347,7 @@ CLASS zabaputil_cl_util_label DEFINITION
         thickness     TYPE ty_mm OPTIONAL
         color         TYPE clike DEFAULT cs_color-black
       RETURNING
-        VALUE(result) TYPE REF TO zabaputil_cl_util_label.
+        VALUE(result) TYPE REF TO zabapdoc_cl_adoc_label.
 
     "! A barcode, printed by the barcode commands of the printer. Code 128
     "! takes printable ASCII; GS1-128 GS1 data in parentheses,
@@ -384,7 +384,7 @@ CLASS zabaputil_cl_util_label DEFINITION
         reverse       TYPE abap_bool DEFAULT abap_false
         readable      TYPE clike DEFAULT cs_readable-none
       RETURNING
-        VALUE(result) TYPE REF TO zabaputil_cl_util_label.
+        VALUE(result) TYPE REF TO zabapdoc_cl_adoc_label.
 
     "! A monochrome bitmap, one character per dot of the printer: its rows
     "! from the top, `1` black, `0` white. Raises unless all rows are of the
@@ -398,7 +398,7 @@ CLASS zabaputil_cl_util_label DEFINITION
         y             TYPE ty_mm
         !rows         TYPE string_table
       RETURNING
-        VALUE(result) TYPE REF TO zabaputil_cl_util_label.
+        VALUE(result) TYPE REF TO zabapdoc_cl_adoc_label.
 
     "! GS1 data as it is printed below its bars, with the check digits the
     "! barcode adds: (00)34012345000000001 is (00)340123450000000017
@@ -422,7 +422,7 @@ CLASS zabaputil_cl_util_label DEFINITION
       IMPORTING
         val           TYPE i
       RETURNING
-        VALUE(result) TYPE REF TO zabaputil_cl_util_label.
+        VALUE(result) TYPE REF TO zabapdoc_cl_adoc_label.
 
     "! Whether this is a template, made by template( )
     METHODS is_template
@@ -496,17 +496,17 @@ ENDCLASS.
 
 
 
-CLASS zabaputil_cl_util_label IMPLEMENTATION.
+CLASS zabapdoc_cl_adoc_label IMPLEMENTATION.
 
   METHOD create.
 
     IF width <= 0 OR height <= 0.
-      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+      RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
         EXPORTING
           val = |Label: the size { width } x { height } mm is not positive|.
     ENDIF.
     IF resolution <> cs_resolution-dpmm8 AND resolution <> cs_resolution-dpmm12 AND resolution <> cs_resolution-dpmm24.
-      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+      RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
         EXPORTING
           val = |Label: the resolution { resolution } is none of 8, 12, 24 dots per millimetre|.
     ENDIF.
@@ -536,9 +536,9 @@ CLASS zabaputil_cl_util_label IMPLEMENTATION.
   METHOD check_filled.
 
     IF mv_template = abap_true.
-      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+      RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
         EXPORTING
-          val = `Label: this is a template - fill it with zabaputil_cl_util_label_tmpl=>fill( ) first`.
+          val = `Label: this is a template - fill it with zabapdoc_cl_adoc_label_tmpl=>fill( ) first`.
     ENDIF.
 
   ENDMETHOD.
@@ -578,7 +578,7 @@ CLASS zabaputil_cl_util_label IMPLEMENTATION.
                   min  = 10
                   what = `the width of the characters of a text` ).
     ELSEIF strlen( ls_element-font ) <> 1 OR ls_element-font CN `ABCDEFGH`.
-      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+      RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
         EXPORTING
           val = |Label: the font "{ font }" is none of 0, A to H|.
     ENDIF.
@@ -593,17 +593,17 @@ CLASS zabaputil_cl_util_label IMPLEMENTATION.
     check_position( x = x
                     y = y ).
     IF width <= 0 OR height <= 0.
-      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+      RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
         EXPORTING
           val = |Label: the size { width } x { height } mm of a box is not positive|.
     ENDIF.
     IF rounding < 0 OR rounding > 8.
-      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+      RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
         EXPORTING
           val = |Label: the rounding { rounding } of a box is not one of 0 to 8|.
     ENDIF.
     IF thickness < 0.
-      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+      RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
         EXPORTING
           val = |Label: the thickness { thickness } mm is negative|.
     ENDIF.
@@ -627,7 +627,7 @@ CLASS zabaputil_cl_util_label IMPLEMENTATION.
     check_position( x = x2
                     y = y2 ).
     IF thickness < 0.
-      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+      RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
         EXPORTING
           val = |Label: the thickness { thickness } mm is negative|.
     ENDIF.
@@ -656,12 +656,12 @@ CLASS zabaputil_cl_util_label IMPLEMENTATION.
     IF dots( mm         = width
              resolution = ms_label-resolution ) > 4095 OR dots( mm         = height
                                                                 resolution = ms_label-resolution ) > 4095.
-      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+      RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
         EXPORTING
           val = `Label: an ellipse of more than 4095 dots`.
     ENDIF.
     IF thickness < 0.
-      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+      RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
         EXPORTING
           val = |Label: the thickness { thickness } mm is negative|.
     ENDIF.
@@ -696,11 +696,11 @@ CLASS zabaputil_cl_util_label IMPLEMENTATION.
     IF ls_element-readable = cs_readable-none.
       CLEAR ls_element-readable.
     ELSEIF ls_element-readable <> cs_readable-below AND ls_element-readable <> cs_readable-above.
-      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+      RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
         EXPORTING
           val = |Label: the text of a barcode "{ readable }" is none of N, B, A|.
     ELSEIF ls_element-barcode = cs_barcode-qr OR ls_element-barcode = cs_barcode-datamatrix.
-      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+      RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
         EXPORTING
           val = `Label: the printer prints a text with a linear barcode only`.
     ENDIF.
@@ -711,7 +711,7 @@ CLASS zabaputil_cl_util_label IMPLEMENTATION.
       IF ls_element-barcode <> cs_barcode-code128 AND ls_element-barcode <> cs_barcode-gs1_128
           AND ls_element-barcode <> cs_barcode-ean13 AND ls_element-barcode <> cs_barcode-qr
           AND ls_element-barcode <> cs_barcode-datamatrix.
-        RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+        RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
           EXPORTING
             val = |Label: the barcode type "{ type }" is none of CODE128, GS1_128, EAN13, QR, DATAMATRIX|.
       ENDIF.
@@ -724,38 +724,38 @@ CLASS zabaputil_cl_util_label IMPLEMENTATION.
       WHEN cs_barcode-code128.
         " the copy reads data in parentheses as GS1 data
         IF strlen( ls_element-text ) > 0 AND ls_element-text(1) = `(`.
-          RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+          RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
             EXPORTING
               val = |Label: Code 128 data in parentheses is GS1 data - take the type { cs_barcode-gs1_128 }|.
         ENDIF.
-        zabaputil_cl_util_label_bcode=>code128( ls_element-text ).
+        zabapdoc_cl_adoc_label_bcode=>code128( ls_element-text ).
       WHEN cs_barcode-gs1_128.
         IF strlen( ls_element-text ) = 0 OR ls_element-text(1) <> `(`.
-          RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+          RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
             EXPORTING
               val = |Label: GS1-128 takes GS1 data in parentheses, (00)34012345000000001|.
         ENDIF.
-        zabaputil_cl_util_label_bcode=>code128( ls_element-text ).
+        zabapdoc_cl_adoc_label_bcode=>code128( ls_element-text ).
       WHEN cs_barcode-ean13.
         " 12 digits, or 13 with the right check digit
         ls_element-text = condense( ls_element-text ).
-        zabaputil_cl_util_label_bcode=>ean13( ls_element-text ).
+        zabapdoc_cl_adoc_label_bcode=>ean13( ls_element-text ).
       WHEN cs_barcode-qr.
         " the printer draws a QR code always upright
         ls_element-ecc = to_upper( ecc ).
         IF ls_element-orientation <> cs_orientation-normal.
-          RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+          RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
             EXPORTING
               val = `Label: a QR code is printed upright only - orientation N`.
         ENDIF.
-        zabaputil_cl_util_label_bcode=>qr( val = ls_element-text
+        zabapdoc_cl_adoc_label_bcode=>qr( val = ls_element-text
                                            ecc = ls_element-ecc ).
       WHEN cs_barcode-datamatrix.
-        zabaputil_cl_util_label_bcode=>datamatrix( ls_element-text ).
+        zabapdoc_cl_adoc_label_bcode=>datamatrix( ls_element-text ).
       WHEN ``.
         " a template: checked when it is filled
       WHEN OTHERS.
-        RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+        RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
           EXPORTING
             val = |Label: the barcode type "{ type }" is none of CODE128, GS1_128, EAN13, QR, DATAMATRIX|.
     ENDCASE.
@@ -780,7 +780,7 @@ CLASS zabaputil_cl_util_label IMPLEMENTATION.
                 what = `the module of a barcode` ).
     IF ls_element-barcode <> cs_barcode-datamatrix AND dots( mm         = ls_element-module
                                                              resolution = ms_label-resolution ) > 10.
-      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+      RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
         EXPORTING
           val = |Label: the module of a barcode is more than 10 dots|.
     ENDIF.
@@ -797,7 +797,7 @@ CLASS zabaputil_cl_util_label IMPLEMENTATION.
 
     check_position( x = x
                     y = y ).
-    zabaputil_cl_util_label_image=>check( rows ).
+    zabapdoc_cl_adoc_label_image=>check( rows ).
 
     INSERT VALUE #( kind  = cs_kind-image
                     x     = x
@@ -809,21 +809,21 @@ CLASS zabaputil_cl_util_label IMPLEMENTATION.
 
   METHOD gs1_text.
 
-    result = zabaputil_cl_util_label_bcode=>gs1_text( data ).
+    result = zabapdoc_cl_adoc_label_bcode=>gs1_text( data ).
 
   ENDMETHOD.
 
   METHOD text_block.
 
     IF max_lines < 1 OR max_lines > 9999.
-      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+      RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
         EXPORTING
           val = |Label: { max_lines } lines - a text block has 1 to 9999|.
     ENDIF.
     DATA(lv_align) = to_upper( align ).
     IF lv_align <> cs_align-left AND lv_align <> cs_align-center
         AND lv_align <> cs_align-right AND lv_align <> cs_align-justified.
-      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+      RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
         EXPORTING
           val = |Label: the alignment "{ align }" is none of L, C, R, J|.
     ENDIF.
@@ -930,7 +930,7 @@ CLASS zabaputil_cl_util_label IMPLEMENTATION.
   METHOD check_position.
 
     IF x < 0 OR y < 0.
-      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+      RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
         EXPORTING
           val = |Label: the position { x }, { y } mm is outside of the label|.
     ENDIF.
@@ -942,7 +942,7 @@ CLASS zabaputil_cl_util_label IMPLEMENTATION.
     result = to_upper( val ).
     IF result <> cs_orientation-normal AND result <> cs_orientation-rotated
         AND result <> cs_orientation-inverted AND result <> cs_orientation-bottom_up.
-      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+      RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
         EXPORTING
           val = |Label: the orientation "{ val }" is none of N, R, I, B|.
     ENDIF.
@@ -953,7 +953,7 @@ CLASS zabaputil_cl_util_label IMPLEMENTATION.
 
     result = to_upper( val ).
     IF result <> cs_color-black AND result <> cs_color-white.
-      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+      RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
         EXPORTING
           val = |Label: the colour "{ val }" is none of B, W|.
     ENDIF.
@@ -965,7 +965,7 @@ CLASS zabaputil_cl_util_label IMPLEMENTATION.
     DATA(lv_dots) = dots( mm         = mm
                           resolution = ms_label-resolution ).
     IF lv_dots < min.
-      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+      RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
         EXPORTING
           val = |Label: { what } is { lv_dots } dots, the printer needs { min } at least|.
     ENDIF.
@@ -975,7 +975,7 @@ CLASS zabaputil_cl_util_label IMPLEMENTATION.
   METHOD copies.
 
     IF val < 1 OR val > 99999999.
-      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+      RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
         EXPORTING
           val = |Label: { val } copies - 1 to 99,999,999|.
     ENDIF.
@@ -993,14 +993,14 @@ CLASS zabaputil_cl_util_label IMPLEMENTATION.
   METHOD render.
 
     check_filled( ).
-    result = zabaputil_cl_util_label_render=>render( ms_label ).
+    result = zabapdoc_cl_adoc_label_render=>render( ms_label ).
 
   ENDMETHOD.
 
   METHOD preview.
 
     check_filled( ).
-    result = zabaputil_cl_util_label_svg=>svg( ms_label ).
+    result = zabapdoc_cl_adoc_label_svg=>svg( ms_label ).
 
   ENDMETHOD.
 
