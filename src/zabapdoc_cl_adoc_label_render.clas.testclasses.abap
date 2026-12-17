@@ -34,22 +34,22 @@ CLASS ltcl_render IMPLEMENTATION.
 
   METHOD frame.
 
-    DATA(ls_label) = VALUE zabaputil_cl_util_label=>ty_s_label( width      = 50
+    DATA(ls_label) = VALUE zabapdoc_cl_adoc_label=>ty_s_label( width      = 50
                                                                 height     = 25
                                                                 resolution = 8 ).
 
     cl_abap_unit_assert=>assert_equals(
         exp = |^XA\n^CI28\n^PW400\n^LL200\n^LH0,0\n^XZ\n|
-        act = zabaputil_cl_util_label_render=>render( ls_label ) ).
+        act = zabapdoc_cl_adoc_label_render=>render( ls_label ) ).
 
   ENDMETHOD.
 
   METHOD assert_code128.
 
-    DATA(lv_data) = zabaputil_cl_util_label_render=>code128_data( val ).
+    DATA(lv_data) = zabapdoc_cl_adoc_label_render=>code128_data( val ).
     cl_abap_unit_assert=>assert_equals( exp = exp
                                         act = lv_data ).
-    DATA(lv_modules) = strlen( zabaputil_cl_util_label_bcode=>code128( val ) ).
+    DATA(lv_modules) = strlen( zabapdoc_cl_adoc_label_bcode=>code128( val ) ).
     cl_abap_unit_assert=>assert_equals( exp = ( lv_modules - 13 ) / 11 - 1
                                         act = symbol_count( lv_data )
                                         msg = |symbol characters of { val }| ).

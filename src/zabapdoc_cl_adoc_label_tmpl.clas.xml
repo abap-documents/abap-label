@@ -3,14 +3,14 @@
  <asx:abap xmlns:asx="http://www.sap.com/abapxml" version="1.0">
   <asx:values>
    <VSEOCLASS>
-    <CLSNAME>ZABAPUTIL_CX_UTIL_LABEL_ERROR</CLSNAME>
+    <CLSNAME>ZABAPDOC_CL_ADOC_LABEL_TMPL</CLSNAME>
     <LANGU>E</LANGU>
-    <DESCRIPT>util - exception</DESCRIPT>
-    <CATEGORY>40</CATEGORY>
+    <DESCRIPT>label - templates with named fields</DESCRIPT>
     <STATE>1</STATE>
     <CLSCCINCL>X</CLSCCINCL>
     <FIXPT>X</FIXPT>
     <UNICODE>X</UNICODE>
+    <WITH_UNIT_TESTS>X</WITH_UNIT_TESTS>
    </VSEOCLASS>
   </asx:values>
  </asx:abap>

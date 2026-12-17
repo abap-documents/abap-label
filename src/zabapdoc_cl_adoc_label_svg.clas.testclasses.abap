@@ -33,13 +33,13 @@ CLASS ltcl_svg DEFINITION FINAL
     "! The elements of the SVG: what lies between the background and the end
     CLASS-METHODS elements
       IMPORTING
-        label         TYPE REF TO zabaputil_cl_util_label
+        label         TYPE REF TO zabapdoc_cl_adoc_label
       RETURNING
         VALUE(result) TYPE string.
 
     CLASS-METHODS label_8
       RETURNING
-        VALUE(result) TYPE REF TO zabaputil_cl_util_label.
+        VALUE(result) TYPE REF TO zabapdoc_cl_adoc_label.
 
 ENDCLASS.
 
@@ -50,7 +50,7 @@ CLASS ltcl_svg IMPLEMENTATION.
 
     " Code 128, 4711: a module of 2 dots, bars of 80
     DATA(lo_label) = label_8( ).
-    lo_label->barcode( type = zabaputil_cl_util_label=>cs_barcode-code128
+    lo_label->barcode( type = zabapdoc_cl_adoc_label=>cs_barcode-code128
                        x    = 5
                        y    = 22
                        data = `4711` ).
@@ -69,12 +69,12 @@ CLASS ltcl_svg IMPLEMENTATION.
 
     " GS1-128 bottom up: the symbol of 156 modules of 2 dots turned about its corner
     DATA(lo_label) = label_8( ).
-    lo_label->barcode( type        = zabaputil_cl_util_label=>cs_barcode-gs1_128
+    lo_label->barcode( type        = zabapdoc_cl_adoc_label=>cs_barcode-gs1_128
                        x           = 5
                        y           = 22
                        height      = 15
                        data        = `(00)34012345000000001`
-                       orientation = zabaputil_cl_util_label=>cs_orientation-bottom_up ).
+                       orientation = zabapdoc_cl_adoc_label=>cs_orientation-bottom_up ).
 
     cl_abap_unit_assert=>assert_equals(
         exp = |<path transform="translate(40,488) rotate(270)" d="| &&
@@ -96,13 +96,13 @@ CLASS ltcl_svg IMPLEMENTATION.
 
     " EAN-13 inverted: 95 modules of 3 dots, 160 high
     DATA(lo_label) = label_8( ).
-    lo_label->barcode( type        = zabaputil_cl_util_label=>cs_barcode-ean13
+    lo_label->barcode( type        = zabapdoc_cl_adoc_label=>cs_barcode-ean13
                        x           = 10
                        y           = 10
                        height      = 20
                        module      = '0.33'
                        data        = `400638133393`
-                       orientation = zabaputil_cl_util_label=>cs_orientation-inverted ).
+                       orientation = zabapdoc_cl_adoc_label=>cs_orientation-inverted ).
 
     cl_abap_unit_assert=>assert_equals(
         exp = |<path transform="translate(365,240) rotate(180)" d="| &&
@@ -121,7 +121,7 @@ CLASS ltcl_svg IMPLEMENTATION.
 
     " QR, version 1: 21 rows of modules of 2 dots
     DATA(lo_label) = label_8( ).
-    lo_label->barcode( type   = zabaputil_cl_util_label=>cs_barcode-qr
+    lo_label->barcode( type   = zabapdoc_cl_adoc_label=>cs_barcode-qr
                        x      = 5
                        y      = 5
                        module = '0.25'
@@ -157,14 +157,14 @@ CLASS ltcl_svg IMPLEMENTATION.
   METHOD barcode_datamatrix.
 
     " Data Matrix rotated, at 12 dots per millimetre: 12 rows of modules of 6 dots
-    DATA(lo_label) = zabaputil_cl_util_label=>create( width      = 100
+    DATA(lo_label) = zabapdoc_cl_adoc_label=>create( width      = 100
                                                       height     = 50
                                                       resolution = 12 ).
-    lo_label->barcode( type        = zabaputil_cl_util_label=>cs_barcode-datamatrix
+    lo_label->barcode( type        = zabapdoc_cl_adoc_label=>cs_barcode-datamatrix
                        x           = 5
                        y           = 5
                        data        = `ABC123`
-                       orientation = zabaputil_cl_util_label=>cs_orientation-rotated ).
+                       orientation = zabapdoc_cl_adoc_label=>cs_orientation-rotated ).
 
     cl_abap_unit_assert=>assert_equals(
         exp = |<path transform="translate(132,60) rotate(90)" d="| &&
@@ -205,7 +205,7 @@ CLASS ltcl_svg IMPLEMENTATION.
                     y      = 5
                     height = '2.25'
                     text   = `Bin 04`
-                    font   = zabaputil_cl_util_label=>cs_font-a ).
+                    font   = zabapdoc_cl_adoc_label=>cs_font-a ).
 
     cl_abap_unit_assert=>assert_equals(
         exp = |<text transform="translate(40,40) scale(0.9259,1)" y="14.4" | &&
@@ -225,7 +225,7 @@ CLASS ltcl_svg IMPLEMENTATION.
                           block_width = 30
                           max_lines   = 3
                           height      = 3
-                          align       = zabaputil_cl_util_label=>cs_align-center
+                          align       = zabapdoc_cl_adoc_label=>cs_align-center
                           text        = `ACME GmbH, Müllerstraße 1, 12345 Example City` ).
     lo_label->text_block( x           = 5
                           y           = 25
@@ -233,7 +233,7 @@ CLASS ltcl_svg IMPLEMENTATION.
                           max_lines   = 3
                           height      = 3
                           spacing     = 1
-                          align       = zabaputil_cl_util_label=>cs_align-justified
+                          align       = zabapdoc_cl_adoc_label=>cs_align-justified
                           text        = |Keep dry and away from heat.\nTop| ).
 
     cl_abap_unit_assert=>assert_equals(
@@ -280,8 +280,8 @@ CLASS ltcl_svg IMPLEMENTATION.
     lo_label->text( x = 6 y = 6 height = 4 text = `SALE` reverse = abap_true ).
     lo_label->line( x1 = 5 y1 = 12 x2 = 45 y2 = 12 thickness = '0.5' color = `w` ).
     lo_label->box( x = 30 y = 30 width = 10 height = 10 thickness = 1
-                   color = zabaputil_cl_util_label=>cs_color-white ).
-    lo_label->barcode( type    = zabaputil_cl_util_label=>cs_barcode-ean13
+                   color = zabapdoc_cl_adoc_label=>cs_color-white ).
+    lo_label->barcode( type    = zabapdoc_cl_adoc_label=>cs_barcode-ean13
                        x       = 5
                        y       = 30
                        data    = `400638133393`
@@ -326,16 +326,16 @@ CLASS ltcl_svg IMPLEMENTATION.
     " below: the text under the bars, a gap of two dots; above: the bars
     " moved down by the text and the gap; the EAN-13 with its check digit
     DATA(lo_label) = label_8( ).
-    lo_label->barcode( type     = zabaputil_cl_util_label=>cs_barcode-code128
+    lo_label->barcode( type     = zabapdoc_cl_adoc_label=>cs_barcode-code128
                        x        = 5
                        y        = 5
                        data     = `4711`
-                       readable = zabaputil_cl_util_label=>cs_readable-below ).
-    lo_label->barcode( type     = zabaputil_cl_util_label=>cs_barcode-ean13
+                       readable = zabapdoc_cl_adoc_label=>cs_readable-below ).
+    lo_label->barcode( type     = zabapdoc_cl_adoc_label=>cs_barcode-ean13
                        x        = 50
                        y        = 5
                        data     = `400638133393`
-                       readable = zabaputil_cl_util_label=>cs_readable-above ).
+                       readable = zabapdoc_cl_adoc_label=>cs_readable-above ).
 
     SPLIT elements( lo_label ) AT |\n| INTO TABLE DATA(lt_line).
     cl_abap_unit_assert=>assert_char_cp(
@@ -379,12 +379,12 @@ CLASS ltcl_svg IMPLEMENTATION.
                     y           = 45
                     height      = 3
                     text        = `Example AG`
-                    orientation = zabaputil_cl_util_label=>cs_orientation-inverted ).
+                    orientation = zabapdoc_cl_adoc_label=>cs_orientation-inverted ).
     lo_label->text( x           = 1
                     y           = 40
                     height      = 2
                     text        = `up`
-                    orientation = zabaputil_cl_util_label=>cs_orientation-bottom_up ).
+                    orientation = zabapdoc_cl_adoc_label=>cs_orientation-bottom_up ).
 
     cl_abap_unit_assert=>assert_equals(
         exp = |<text transform="translate(100,16) rotate(90) scale(0.8,1)" y="16" { c_font } font-size="20" | &&
@@ -443,7 +443,7 @@ CLASS ltcl_svg IMPLEMENTATION.
 
   METHOD label_8.
 
-    result = zabaputil_cl_util_label=>create( width      = 100
+    result = zabapdoc_cl_adoc_label=>create( width      = 100
                                               height     = 50
                                               resolution = 8 ).
 
@@ -461,7 +461,7 @@ CLASS ltcl_svg IMPLEMENTATION.
         exp = |<svg xmlns="http://www.w3.org/2000/svg" width="101.6mm" height="152.4mm" viewBox="0 0 1219 1829">\n| &&
               |<rect width="1219" height="1829" fill="#fff"/>\n| &&
               |</svg>\n|
-        act = zabaputil_cl_util_label_svg=>svg( zabaputil_cl_util_label=>create( width      = '101.6'
+        act = zabapdoc_cl_adoc_label_svg=>svg( zabapdoc_cl_adoc_label=>create( width      = '101.6'
                                                                                  height     = '152.4'
                                                                                  resolution = 12 )->get( ) ) ).
 
@@ -513,7 +513,7 @@ CLASS ltcl_svg IMPLEMENTATION.
 
     " rounding 4 of 8: a radius of a quarter of the shorter side, 576 / 4;
     " the stroke runs half a thickness inside it
-    DATA(lo_label) = zabaputil_cl_util_label=>create( width      = 100
+    DATA(lo_label) = zabapdoc_cl_adoc_label=>create( width      = 100
                                                       height     = 50
                                                       resolution = 12 ).
     lo_label->box( x         = 1

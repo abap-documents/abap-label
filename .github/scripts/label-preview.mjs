@@ -6,7 +6,7 @@
  * The unit tests compare the SVG of the preview with what they expect;
  * whether it is well-formed XML and can be drawn only a parser and a
  * renderer can say. This script writes every sample of ltcl_samples=>samples( )
- * - the local test class of zabaputil_cl_util_label - with the transpiled
+ * - the local test class of zabapdoc_cl_adoc_label - with the transpiled
  * classes (run `npm run auto_transpile` first) into a folder:
  *
  *   <name>.svg   what preview( ) returns
@@ -39,7 +39,7 @@ if (!fs.existsSync(path.join(output, 'init.mjs'))) {
 const init = await import(pathToFileURL(path.join(output, 'init.mjs')).href);
 await init.initializeABAP();
 const { ltcl_samples: samples } = await import(
-  pathToFileURL(path.join(output, 'project', 'zabaputil_cl_util_label.clas.testclasses.mjs')).href);
+  pathToFileURL(path.join(output, 'project', 'zabapdoc_cl_adoc_label.clas.testclasses.mjs')).href);
 
 fs.mkdirSync(folder, { recursive: true });
 const names = [];

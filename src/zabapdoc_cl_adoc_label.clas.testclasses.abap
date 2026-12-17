@@ -64,13 +64,13 @@ CLASS ltcl_label DEFINITION FINAL
     "! The fields of the output: what lies between the frame and its end
     CLASS-METHODS fields
       IMPORTING
-        label         TYPE REF TO zabaputil_cl_util_label
+        label         TYPE REF TO zabapdoc_cl_adoc_label
       RETURNING
         VALUE(result) TYPE string.
 
     CLASS-METHODS label_8
       RETURNING
-        VALUE(result) TYPE REF TO zabaputil_cl_util_label.
+        VALUE(result) TYPE REF TO zabapdoc_cl_adoc_label.
 
 ENDCLASS.
 
@@ -80,13 +80,13 @@ CLASS ltcl_label IMPLEMENTATION.
   METHOD product.
 
     cl_abap_unit_assert=>assert_equals( exp = `abap-label`
-                                        act = zabaputil_cl_util_label=>product ).
+                                        act = zabapdoc_cl_adoc_label=>product ).
 
   ENDMETHOD.
 
   METHOD frame_8.
 
-    DATA(lo_label) = zabaputil_cl_util_label=>create( width      = 100
+    DATA(lo_label) = zabapdoc_cl_adoc_label=>create( width      = 100
                                                       height     = 50
                                                       resolution = 8 ).
 
@@ -98,7 +98,7 @@ CLASS ltcl_label IMPLEMENTATION.
 
   METHOD frame_12.
 
-    DATA(lo_label) = zabaputil_cl_util_label=>create( width      = '101.6'
+    DATA(lo_label) = zabapdoc_cl_adoc_label=>create( width      = '101.6'
                                                       height     = '152.4'
                                                       resolution = 12 ).
 
@@ -110,7 +110,7 @@ CLASS ltcl_label IMPLEMENTATION.
 
   METHOD frame_24.
 
-    DATA(lo_label) = zabaputil_cl_util_label=>create( width      = 57
+    DATA(lo_label) = zabapdoc_cl_adoc_label=>create( width      = 57
                                                       height     = 32
                                                       resolution = 24 ).
 
@@ -124,16 +124,16 @@ CLASS ltcl_label IMPLEMENTATION.
 
     " 12.48 dots down, 1.52 up, 0.48 to nothing
     cl_abap_unit_assert=>assert_equals( exp = 12
-                                        act = zabaputil_cl_util_label=>dots( mm         = '1.56'
+                                        act = zabapdoc_cl_adoc_label=>dots( mm         = '1.56'
                                                                              resolution = 8 ) ).
     cl_abap_unit_assert=>assert_equals( exp = 2
-                                        act = zabaputil_cl_util_label=>dots( mm         = '0.19'
+                                        act = zabapdoc_cl_adoc_label=>dots( mm         = '0.19'
                                                                              resolution = 8 ) ).
     cl_abap_unit_assert=>assert_equals( exp = 0
-                                        act = zabaputil_cl_util_label=>dots( mm         = '0.04'
+                                        act = zabapdoc_cl_adoc_label=>dots( mm         = '0.04'
                                                                              resolution = 12 ) ).
     cl_abap_unit_assert=>assert_equals( exp = 2400
-                                        act = zabaputil_cl_util_label=>dots( mm         = 100
+                                        act = zabapdoc_cl_adoc_label=>dots( mm         = 100
                                                                              resolution = 24 ) ).
 
   ENDMETHOD.
@@ -141,11 +141,11 @@ CLASS ltcl_label IMPLEMENTATION.
   METHOD resolution_unknown.
 
     TRY.
-        zabaputil_cl_util_label=>create( width      = 100
+        zabapdoc_cl_adoc_label=>create( width      = 100
                                          height     = 50
                                          resolution = 6 ).
         cl_abap_unit_assert=>fail( `a resolution of 6 dots per millimetre is not supported` ).
-      CATCH zabaputil_cx_util_label_error INTO DATA(lx_error).
+      CATCH zabapdoc_cx_adoc_label_error INTO DATA(lx_error).
         cl_abap_unit_assert=>assert_char_cp( exp = `*resolution 6*`
                                              act = lx_error->get_text( ) ).
     ENDTRY.
@@ -155,11 +155,11 @@ CLASS ltcl_label IMPLEMENTATION.
   METHOD size_not_positive.
 
     TRY.
-        zabaputil_cl_util_label=>create( width      = 0
+        zabapdoc_cl_adoc_label=>create( width      = 0
                                          height     = 50
                                          resolution = 8 ).
         cl_abap_unit_assert=>fail( `a label of no width` ).
-      CATCH zabaputil_cx_util_label_error.
+      CATCH zabapdoc_cx_adoc_label_error.
         RETURN.
     ENDTRY.
 
@@ -180,7 +180,7 @@ CLASS ltcl_label IMPLEMENTATION.
 
   METHOD label_8.
 
-    result = zabaputil_cl_util_label=>create( width      = 100
+    result = zabapdoc_cl_adoc_label=>create( width      = 100
                                               height     = 50
                                               resolution = 8 ).
 
@@ -212,12 +212,12 @@ CLASS ltcl_label IMPLEMENTATION.
                     y           = 45
                     height      = 3
                     text        = `Example AG`
-                    orientation = zabaputil_cl_util_label=>cs_orientation-inverted ).
+                    orientation = zabapdoc_cl_adoc_label=>cs_orientation-inverted ).
     lo_label->text( x           = 1
                     y           = 40
                     height      = 2
                     text        = `up`
-                    orientation = zabaputil_cl_util_label=>cs_orientation-bottom_up ).
+                    orientation = zabapdoc_cl_adoc_label=>cs_orientation-bottom_up ).
 
     cl_abap_unit_assert=>assert_equals( exp = |^FO80,16^A0R,20,16^FDBin 04^FS\n| &&
                                               |^FO720,360^A0I,24,24^FDExample AG^FS\n| &&
@@ -262,7 +262,7 @@ CLASS ltcl_label IMPLEMENTATION.
                           height = 1
                           text   = `small` ).
         cl_abap_unit_assert=>fail( `a text of 8 dots` ).
-      CATCH zabaputil_cx_util_label_error INTO DATA(lx_error).
+      CATCH zabapdoc_cx_adoc_label_error INTO DATA(lx_error).
         cl_abap_unit_assert=>assert_char_cp( exp = `*8 dots*10*`
                                              act = lx_error->get_text( ) ).
     ENDTRY.
@@ -278,7 +278,7 @@ CLASS ltcl_label IMPLEMENTATION.
                           text        = `x`
                           orientation = `X` ).
         cl_abap_unit_assert=>fail( `the orientation X` ).
-      CATCH zabaputil_cx_util_label_error.
+      CATCH zabapdoc_cx_adoc_label_error.
         RETURN.
     ENDTRY.
 
@@ -292,7 +292,7 @@ CLASS ltcl_label IMPLEMENTATION.
                           height = 3
                           text   = `x` ).
         cl_abap_unit_assert=>fail( `a text left of the label` ).
-      CATCH zabaputil_cx_util_label_error.
+      CATCH zabapdoc_cx_adoc_label_error.
         RETURN.
     ENDTRY.
 
@@ -307,7 +307,7 @@ CLASS ltcl_label IMPLEMENTATION.
                     y      = 5
                     height = '2.25'
                     text   = `Bin 04`
-                    font   = zabaputil_cl_util_label=>cs_font-a ).
+                    font   = zabapdoc_cl_adoc_label=>cs_font-a ).
     lo_label->text( x      = 5
                     y      = 10
                     height = '7.5'
@@ -319,7 +319,7 @@ CLASS ltcl_label IMPLEMENTATION.
                     y      = 20
                     height = '0.5'
                     text   = `tiny`
-                    font   = zabaputil_cl_util_label=>cs_font-d ).
+                    font   = zabapdoc_cl_adoc_label=>cs_font-d ).
 
     cl_abap_unit_assert=>assert_equals( exp = |^FO40,40^AAN,18,10^FDBin 04^FS\n| &&
                                               |^FO40,80^AGN,60,80^FDXL^FS\n| &&
@@ -332,20 +332,20 @@ CLASS ltcl_label IMPLEMENTATION.
 
     " E and H have other matrices from 12 dots per millimetre on: 42 x 20
     " and 34 x 22
-    DATA(lo_label) = zabaputil_cl_util_label=>create( width      = 100
+    DATA(lo_label) = zabapdoc_cl_adoc_label=>create( width      = 100
                                                       height     = 50
                                                       resolution = 12 ).
     lo_label->text( x      = 1
                     y      = 1
                     height = '3.5'
                     text   = `OCR-B`
-                    font   = zabaputil_cl_util_label=>cs_font-e ).
+                    font   = zabapdoc_cl_adoc_label=>cs_font-e ).
     lo_label->text( x           = 1
                     y           = 10
                     height      = 6
                     text        = `OCR-A`
-                    font        = zabaputil_cl_util_label=>cs_font-h
-                    orientation = zabaputil_cl_util_label=>cs_orientation-rotated ).
+                    font        = zabapdoc_cl_adoc_label=>cs_font-h
+                    orientation = zabapdoc_cl_adoc_label=>cs_orientation-rotated ).
 
     cl_abap_unit_assert=>assert_equals( exp = |^FO12,12^AEN,42,20^FDOCR-B^FS\n| &&
                                               |^FO12,120^AHR,68,44^FDOCR-A^FS\n|
@@ -362,7 +362,7 @@ CLASS ltcl_label IMPLEMENTATION.
                           text   = `x`
                           font   = `Z` ).
         cl_abap_unit_assert=>fail( `the font Z` ).
-      CATCH zabaputil_cx_util_label_error ##NO_HANDLER.
+      CATCH zabapdoc_cx_adoc_label_error ##NO_HANDLER.
     ENDTRY.
 
   ENDMETHOD.
@@ -376,7 +376,7 @@ CLASS ltcl_label IMPLEMENTATION.
                           block_width = 30
                           max_lines   = 3
                           height      = 3
-                          align       = zabaputil_cl_util_label=>cs_align-center
+                          align       = zabapdoc_cl_adoc_label=>cs_align-center
                           text        = `ACME GmbH, Müllerstraße 1, 12345 Example City` ).
     lo_label->text_block( x           = 50
                           y           = 5
@@ -385,7 +385,7 @@ CLASS ltcl_label IMPLEMENTATION.
                           height      = 3
                           spacing     = 1
                           align       = `j`
-                          font        = zabaputil_cl_util_label=>cs_font-d
+                          font        = zabapdoc_cl_adoc_label=>cs_font-d
                           text        = `Keep dry.` ).
 
     cl_abap_unit_assert=>assert_equals( exp = |^FO40,40^A0N,24,24^FB240,3,0,C,0| &&
@@ -423,7 +423,7 @@ CLASS ltcl_label IMPLEMENTATION.
                                 height      = 3
                                 text        = `x` ).
         cl_abap_unit_assert=>fail( `a block of no lines` ).
-      CATCH zabaputil_cx_util_label_error ##NO_HANDLER.
+      CATCH zabapdoc_cx_adoc_label_error ##NO_HANDLER.
     ENDTRY.
     TRY.
         label_8( )->text_block( x           = 0
@@ -434,7 +434,7 @@ CLASS ltcl_label IMPLEMENTATION.
                                 align       = `X`
                                 text        = `x` ).
         cl_abap_unit_assert=>fail( `the alignment X` ).
-      CATCH zabaputil_cx_util_label_error ##NO_HANDLER.
+      CATCH zabapdoc_cx_adoc_label_error ##NO_HANDLER.
     ENDTRY.
 
   ENDMETHOD.
@@ -448,8 +448,8 @@ CLASS ltcl_label IMPLEMENTATION.
     lo_label->text( x = 6 y = 6 height = 4 text = `SALE` reverse = abap_true ).
     lo_label->line( x1 = 5 y1 = 12 x2 = 45 y2 = 12 thickness = '0.5' color = `w` ).
     lo_label->box( x = 30 y = 30 width = 10 height = 10 thickness = 1
-                   color = zabaputil_cl_util_label=>cs_color-white ).
-    lo_label->barcode( type    = zabaputil_cl_util_label=>cs_barcode-code128
+                   color = zabapdoc_cl_adoc_label=>cs_color-white ).
+    lo_label->barcode( type    = zabapdoc_cl_adoc_label=>cs_barcode-code128
                        x       = 5
                        y       = 30
                        data    = `4711`
@@ -469,7 +469,7 @@ CLASS ltcl_label IMPLEMENTATION.
     TRY.
         label_8( )->box( x = 0 y = 0 width = 5 height = 5 color = `R` ).
         cl_abap_unit_assert=>fail( `the colour R` ).
-      CATCH zabaputil_cx_util_label_error ##NO_HANDLER.
+      CATCH zabapdoc_cx_adoc_label_error ##NO_HANDLER.
     ENDTRY.
 
   ENDMETHOD.
@@ -498,7 +498,7 @@ CLASS ltcl_label IMPLEMENTATION.
     TRY.
         label_8( )->ellipse( x = 0 y = 0 width = '0.25' height = 5 ).
         cl_abap_unit_assert=>fail( `an ellipse of 2 dots` ).
-      CATCH zabaputil_cx_util_label_error ##NO_HANDLER.
+      CATCH zabapdoc_cx_adoc_label_error ##NO_HANDLER.
     ENDTRY.
 
   ENDMETHOD.
@@ -524,7 +524,7 @@ CLASS ltcl_label IMPLEMENTATION.
     TRY.
         label_8( )->copies( 0 ).
         cl_abap_unit_assert=>fail( `no copies` ).
-      CATCH zabaputil_cx_util_label_error ##NO_HANDLER.
+      CATCH zabapdoc_cx_adoc_label_error ##NO_HANDLER.
     ENDTRY.
 
   ENDMETHOD.
@@ -533,12 +533,12 @@ CLASS ltcl_label IMPLEMENTATION.
 
     " the text below and above the bars, in the scalable font at 2.5 mm
     DATA(lo_label) = label_8( ).
-    lo_label->barcode( type     = zabaputil_cl_util_label=>cs_barcode-code128
+    lo_label->barcode( type     = zabapdoc_cl_adoc_label=>cs_barcode-code128
                        x        = 5
                        y        = 5
                        data     = `4711`
-                       readable = zabaputil_cl_util_label=>cs_readable-below ).
-    lo_label->barcode( type     = zabaputil_cl_util_label=>cs_barcode-ean13
+                       readable = zabapdoc_cl_adoc_label=>cs_readable-below ).
+    lo_label->barcode( type     = zabapdoc_cl_adoc_label=>cs_barcode-ean13
                        x        = 50
                        y        = 5
                        data     = `400638133393`
@@ -554,13 +554,13 @@ CLASS ltcl_label IMPLEMENTATION.
 
     " no text with a matrix code
     TRY.
-        label_8( )->barcode( type     = zabaputil_cl_util_label=>cs_barcode-qr
+        label_8( )->barcode( type     = zabapdoc_cl_adoc_label=>cs_barcode-qr
                              x        = 0
                              y        = 0
                              data     = `4711`
-                             readable = zabaputil_cl_util_label=>cs_readable-below ).
+                             readable = zabapdoc_cl_adoc_label=>cs_readable-below ).
         cl_abap_unit_assert=>fail( `a text with a QR code` ).
-      CATCH zabaputil_cx_util_label_error ##NO_HANDLER.
+      CATCH zabapdoc_cx_adoc_label_error ##NO_HANDLER.
     ENDTRY.
 
   ENDMETHOD.
@@ -609,7 +609,7 @@ CLASS ltcl_label IMPLEMENTATION.
 
   METHOD box_rounded.
 
-    DATA(lo_label) = zabaputil_cl_util_label=>create( width      = 100
+    DATA(lo_label) = zabapdoc_cl_adoc_label=>create( width      = 100
                                                       height     = 50
                                                       resolution = 12 ).
     lo_label->box( x         = 1
@@ -633,7 +633,7 @@ CLASS ltcl_label IMPLEMENTATION.
                          height   = 10
                          rounding = 9 ).
         cl_abap_unit_assert=>fail( `a rounding of 9` ).
-      CATCH zabaputil_cx_util_label_error.
+      CATCH zabapdoc_cx_adoc_label_error.
         RETURN.
     ENDTRY.
 
@@ -716,7 +716,7 @@ CLASS ltcl_label IMPLEMENTATION.
 
     " module 0.25 mm and 10 mm high by default: 2 and 80 dots
     DATA(lo_label) = label_8( ).
-    lo_label->barcode( type = zabaputil_cl_util_label=>cs_barcode-code128
+    lo_label->barcode( type = zabapdoc_cl_adoc_label=>cs_barcode-code128
                        x    = 5
                        y    = 22
                        data = `4711` ).
@@ -735,15 +735,15 @@ CLASS ltcl_label IMPLEMENTATION.
 
   METHOD code128_rotated.
 
-    DATA(lo_label) = zabaputil_cl_util_label=>create( width      = 100
+    DATA(lo_label) = zabapdoc_cl_adoc_label=>create( width      = 100
                                                       height     = 50
                                                       resolution = 12 ).
-    lo_label->barcode( type        = zabaputil_cl_util_label=>cs_barcode-code128
+    lo_label->barcode( type        = zabapdoc_cl_adoc_label=>cs_barcode-code128
                        x           = 80
                        y           = 5
                        data        = `A12345678`
                        height      = 15
-                       orientation = zabaputil_cl_util_label=>cs_orientation-rotated ).
+                       orientation = zabapdoc_cl_adoc_label=>cs_orientation-rotated ).
 
     cl_abap_unit_assert=>assert_equals( exp = |^FO960,60^BY3^BCR,180,N,N,N,N^FD>:A>512345678^FS\n|
                                         act = fields( lo_label ) ).
@@ -753,7 +753,7 @@ CLASS ltcl_label IMPLEMENTATION.
   METHOD code128_reserved.
 
     DATA(lo_label) = label_8( ).
-    lo_label->barcode( type = zabaputil_cl_util_label=>cs_barcode-code128
+    lo_label->barcode( type = zabapdoc_cl_adoc_label=>cs_barcode-code128
                        x    = 0
                        y    = 0
                        data = `A>B^C~D\E` ).
@@ -767,20 +767,20 @@ CLASS ltcl_label IMPLEMENTATION.
 
     " a tab is no character of Code 128 B; parentheses ask for GS1-128
     TRY.
-        label_8( )->barcode( type = zabaputil_cl_util_label=>cs_barcode-code128
+        label_8( )->barcode( type = zabapdoc_cl_adoc_label=>cs_barcode-code128
                              x    = 0
                              y    = 0
                              data = |A{ cl_abap_char_utilities=>horizontal_tab }B| ).
         cl_abap_unit_assert=>fail( `a tab in Code 128` ).
-      CATCH zabaputil_cx_util_label_error ##NO_HANDLER.
+      CATCH zabapdoc_cx_adoc_label_error ##NO_HANDLER.
     ENDTRY.
     TRY.
-        label_8( )->barcode( type = zabaputil_cl_util_label=>cs_barcode-code128
+        label_8( )->barcode( type = zabapdoc_cl_adoc_label=>cs_barcode-code128
                              x    = 0
                              y    = 0
                              data = `(00)34012345000000001` ).
         cl_abap_unit_assert=>fail( `GS1 data as Code 128` ).
-      CATCH zabaputil_cx_util_label_error INTO DATA(lx_error).
+      CATCH zabapdoc_cx_adoc_label_error INTO DATA(lx_error).
         cl_abap_unit_assert=>assert_char_cp( exp = `*GS1_128*`
                                              act = lx_error->get_text( ) ).
     ENDTRY.
@@ -790,12 +790,12 @@ CLASS ltcl_label IMPLEMENTATION.
   METHOD gs1_128.
 
     DATA(lo_label) = label_8( ).
-    lo_label->barcode( type   = zabaputil_cl_util_label=>cs_barcode-gs1_128
+    lo_label->barcode( type   = zabapdoc_cl_adoc_label=>cs_barcode-gs1_128
                        x      = 5
                        y      = 22
                        height = 15
                        data   = `(00)34012345000000001` ).
-    lo_label->barcode( type = zabaputil_cl_util_label=>cs_barcode-gs1_128
+    lo_label->barcode( type = zabapdoc_cl_adoc_label=>cs_barcode-gs1_128
                        x    = 5
                        y    = 40
                        data = `(02)04012345000009(37)24(10)LOT42` ).
@@ -809,7 +809,7 @@ CLASS ltcl_label IMPLEMENTATION.
   METHOD gs1_128_text.
 
     cl_abap_unit_assert=>assert_equals( exp = `(00)340123450000000017`
-                                        act = zabaputil_cl_util_label=>gs1_text( `(00)34012345000000001` ) ).
+                                        act = zabapdoc_cl_adoc_label=>gs1_text( `(00)34012345000000001` ) ).
 
   ENDMETHOD.
 
@@ -817,20 +817,20 @@ CLASS ltcl_label IMPLEMENTATION.
 
     " no parentheses; an identifier GS1 does not know
     TRY.
-        label_8( )->barcode( type = zabaputil_cl_util_label=>cs_barcode-gs1_128
+        label_8( )->barcode( type = zabapdoc_cl_adoc_label=>cs_barcode-gs1_128
                              x    = 0
                              y    = 0
                              data = `0034012345000000001` ).
         cl_abap_unit_assert=>fail( `GS1-128 without parentheses` ).
-      CATCH zabaputil_cx_util_label_error ##NO_HANDLER.
+      CATCH zabapdoc_cx_adoc_label_error ##NO_HANDLER.
     ENDTRY.
     TRY.
-        label_8( )->barcode( type = zabaputil_cl_util_label=>cs_barcode-gs1_128
+        label_8( )->barcode( type = zabapdoc_cl_adoc_label=>cs_barcode-gs1_128
                              x    = 0
                              y    = 0
                              data = `(23)12345` ).
         cl_abap_unit_assert=>fail( `the identifier 23` ).
-      CATCH zabaputil_cx_util_label_error ##NO_HANDLER.
+      CATCH zabapdoc_cx_adoc_label_error ##NO_HANDLER.
     ENDTRY.
 
   ENDMETHOD.
@@ -839,22 +839,22 @@ CLASS ltcl_label IMPLEMENTATION.
 
     " 0.1 mm is 1 dot at 8 dots per millimetre, 0.05 mm none; 1.5 mm are 12
     TRY.
-        label_8( )->barcode( type   = zabaputil_cl_util_label=>cs_barcode-code128
+        label_8( )->barcode( type   = zabapdoc_cl_adoc_label=>cs_barcode-code128
                              x      = 0
                              y      = 0
                              data   = `4711`
                              module = '0.05' ).
         cl_abap_unit_assert=>fail( `a module of no dot` ).
-      CATCH zabaputil_cx_util_label_error ##NO_HANDLER.
+      CATCH zabapdoc_cx_adoc_label_error ##NO_HANDLER.
     ENDTRY.
     TRY.
-        label_8( )->barcode( type   = zabaputil_cl_util_label=>cs_barcode-code128
+        label_8( )->barcode( type   = zabapdoc_cl_adoc_label=>cs_barcode-code128
                              x      = 0
                              y      = 0
                              data   = `4711`
                              module = '1.5' ).
         cl_abap_unit_assert=>fail( `a module of 12 dots` ).
-      CATCH zabaputil_cx_util_label_error ##NO_HANDLER.
+      CATCH zabapdoc_cx_adoc_label_error ##NO_HANDLER.
     ENDTRY.
 
   ENDMETHOD.
@@ -867,7 +867,7 @@ CLASS ltcl_label IMPLEMENTATION.
                              y    = 0
                              data = `4711` ).
         cl_abap_unit_assert=>fail( `Code 39` ).
-      CATCH zabaputil_cx_util_label_error ##NO_HANDLER.
+      CATCH zabapdoc_cx_adoc_label_error ##NO_HANDLER.
     ENDTRY.
 
   ENDMETHOD.
@@ -876,17 +876,17 @@ CLASS ltcl_label IMPLEMENTATION.
 
     " 12 digits, or 13 with the right check digit: the printer gets the 12
     DATA(lo_label) = label_8( ).
-    lo_label->barcode( type   = zabaputil_cl_util_label=>cs_barcode-ean13
+    lo_label->barcode( type   = zabapdoc_cl_adoc_label=>cs_barcode-ean13
                        x      = 10
                        y      = 10
                        height = 20
                        module = '0.33'
                        data   = `400638133393` ).
-    lo_label->barcode( type        = zabaputil_cl_util_label=>cs_barcode-ean13
+    lo_label->barcode( type        = zabapdoc_cl_adoc_label=>cs_barcode-ean13
                        x           = 60
                        y           = 10
                        data        = ` 4006381333931 `
-                       orientation = zabaputil_cl_util_label=>cs_orientation-inverted ).
+                       orientation = zabapdoc_cl_adoc_label=>cs_orientation-inverted ).
 
     cl_abap_unit_assert=>assert_equals( exp = |^FO80,80^BY3^BEN,160,N,N^FD400638133393^FS\n| &&
                                               |^FO480,80^BY2^BEI,80,N,N^FD400638133393^FS\n|
@@ -898,22 +898,22 @@ CLASS ltcl_label IMPLEMENTATION.
 
     " a wrong check digit; too few digits
     TRY.
-        label_8( )->barcode( type = zabaputil_cl_util_label=>cs_barcode-ean13
+        label_8( )->barcode( type = zabapdoc_cl_adoc_label=>cs_barcode-ean13
                              x    = 0
                              y    = 0
                              data = `4006381333932` ).
         cl_abap_unit_assert=>fail( `a wrong check digit` ).
-      CATCH zabaputil_cx_util_label_error INTO DATA(lx_error).
+      CATCH zabapdoc_cx_adoc_label_error INTO DATA(lx_error).
         cl_abap_unit_assert=>assert_char_cp( exp = `*check digit*`
                                              act = lx_error->get_text( ) ).
     ENDTRY.
     TRY.
-        label_8( )->barcode( type = zabaputil_cl_util_label=>cs_barcode-ean13
+        label_8( )->barcode( type = zabapdoc_cl_adoc_label=>cs_barcode-ean13
                              x    = 0
                              y    = 0
                              data = `12345` ).
         cl_abap_unit_assert=>fail( `five digits` ).
-      CATCH zabaputil_cx_util_label_error ##NO_HANDLER.
+      CATCH zabapdoc_cx_adoc_label_error ##NO_HANDLER.
     ENDTRY.
 
   ENDMETHOD.
@@ -922,11 +922,11 @@ CLASS ltcl_label IMPLEMENTATION.
 
     " a module of 0.5 mm by default: 4 dots; error correction M
     DATA(lo_label) = label_8( ).
-    lo_label->barcode( type = zabaputil_cl_util_label=>cs_barcode-qr
+    lo_label->barcode( type = zabapdoc_cl_adoc_label=>cs_barcode-qr
                        x    = 75
                        y    = 22
                        data = `https://example.com/p/4711` ).
-    lo_label->barcode( type   = zabaputil_cl_util_label=>cs_barcode-qr
+    lo_label->barcode( type   = zabapdoc_cl_adoc_label=>cs_barcode-qr
                        x      = 5
                        y      = 5
                        module = 1
@@ -943,12 +943,12 @@ CLASS ltcl_label IMPLEMENTATION.
 
     " the length counts the bytes of UTF-8: ü and ß two each
     DATA(lo_label) = label_8( ).
-    lo_label->barcode( type = zabaputil_cl_util_label=>cs_barcode-qr
+    lo_label->barcode( type = zabapdoc_cl_adoc_label=>cs_barcode-qr
                        x    = 0
                        y    = 0
                        ecc  = `Q`
                        data = `Grüße` ).
-    lo_label->barcode( type = zabaputil_cl_util_label=>cs_barcode-qr
+    lo_label->barcode( type = zabapdoc_cl_adoc_label=>cs_barcode-qr
                        x    = 0
                        y    = 0
                        ecc  = `L`
@@ -964,22 +964,22 @@ CLASS ltcl_label IMPLEMENTATION.
 
     " an error correction X; a QR code turned
     TRY.
-        label_8( )->barcode( type = zabaputil_cl_util_label=>cs_barcode-qr
+        label_8( )->barcode( type = zabapdoc_cl_adoc_label=>cs_barcode-qr
                              x    = 0
                              y    = 0
                              ecc  = `X`
                              data = `4711` ).
         cl_abap_unit_assert=>fail( `the error correction X` ).
-      CATCH zabaputil_cx_util_label_error ##NO_HANDLER.
+      CATCH zabapdoc_cx_adoc_label_error ##NO_HANDLER.
     ENDTRY.
     TRY.
-        label_8( )->barcode( type        = zabaputil_cl_util_label=>cs_barcode-qr
+        label_8( )->barcode( type        = zabapdoc_cl_adoc_label=>cs_barcode-qr
                              x           = 0
                              y           = 0
-                             orientation = zabaputil_cl_util_label=>cs_orientation-rotated
+                             orientation = zabapdoc_cl_adoc_label=>cs_orientation-rotated
                              data        = `4711` ).
         cl_abap_unit_assert=>fail( `a QR code rotated` ).
-      CATCH zabaputil_cx_util_label_error ##NO_HANDLER.
+      CATCH zabapdoc_cx_adoc_label_error ##NO_HANDLER.
     ENDTRY.
 
   ENDMETHOD.
@@ -987,10 +987,10 @@ CLASS ltcl_label IMPLEMENTATION.
   METHOD qr_module_24.
 
     " 0.5 mm would be 12 dots - the default is 10, the most the printer takes
-    DATA(lo_label) = zabaputil_cl_util_label=>create( width      = 40
+    DATA(lo_label) = zabapdoc_cl_adoc_label=>create( width      = 40
                                                       height     = 20
                                                       resolution = 24 ).
-    lo_label->barcode( type = zabaputil_cl_util_label=>cs_barcode-qr
+    lo_label->barcode( type = zabapdoc_cl_adoc_label=>cs_barcode-qr
                        x    = 1
                        y    = 1
                        data = `4711` ).
@@ -1004,18 +1004,18 @@ CLASS ltcl_label IMPLEMENTATION.
 
     " ABC123 are five codewords in ASCII encodation (12 a pair of digits):
     " the square of 12 x 12 modules holds them
-    DATA(lo_label) = zabaputil_cl_util_label=>create( width      = 50
+    DATA(lo_label) = zabapdoc_cl_adoc_label=>create( width      = 50
                                                       height     = 30
                                                       resolution = 12 ).
-    lo_label->barcode( type = zabaputil_cl_util_label=>cs_barcode-datamatrix
+    lo_label->barcode( type = zabapdoc_cl_adoc_label=>cs_barcode-datamatrix
                        x    = 5
                        y    = 5
                        data = `ABC123` ).
-    lo_label->barcode( type        = zabaputil_cl_util_label=>cs_barcode-datamatrix
+    lo_label->barcode( type        = zabapdoc_cl_adoc_label=>cs_barcode-datamatrix
                        x           = 30
                        y           = 5
                        module      = 1
-                       orientation = zabaputil_cl_util_label=>cs_orientation-bottom_up
+                       orientation = zabapdoc_cl_adoc_label=>cs_orientation-bottom_up
                        data        = `Müller` ).
 
     cl_abap_unit_assert=>assert_equals( exp = |^FO60,60^BXN,6,200,12,12,,_^FDABC123^FS\n| &&
@@ -1028,7 +1028,7 @@ CLASS ltcl_label IMPLEMENTATION.
 
     " the underscore is the escape character of the symbol: written twice
     DATA(lo_label) = label_8( ).
-    lo_label->barcode( type = zabaputil_cl_util_label=>cs_barcode-datamatrix
+    lo_label->barcode( type = zabapdoc_cl_adoc_label=>cs_barcode-datamatrix
                        x    = 0
                        y    = 0
                        data = `LOT_42^7` ).
@@ -1042,12 +1042,12 @@ CLASS ltcl_label IMPLEMENTATION.
 
     " a character above U+00FF
     TRY.
-        label_8( )->barcode( type = zabaputil_cl_util_label=>cs_barcode-datamatrix
+        label_8( )->barcode( type = zabapdoc_cl_adoc_label=>cs_barcode-datamatrix
                              x    = 0
                              y    = 0
                              data = `Łódź` ).
         cl_abap_unit_assert=>fail( `Ł in a Data Matrix` ).
-      CATCH zabaputil_cx_util_label_error ##NO_HANDLER.
+      CATCH zabapdoc_cx_adoc_label_error ##NO_HANDLER.
     ENDTRY.
 
   ENDMETHOD.
@@ -1075,7 +1075,7 @@ CLASS ltcl_label IMPLEMENTATION.
                            y    = 0
                            rows = VALUE #( ( `11` ) ( `1` ) ) ).
         cl_abap_unit_assert=>fail( `rows of different lengths` ).
-      CATCH zabaputil_cx_util_label_error ##NO_HANDLER.
+      CATCH zabapdoc_cx_adoc_label_error ##NO_HANDLER.
     ENDTRY.
 
   ENDMETHOD.
@@ -1083,7 +1083,7 @@ CLASS ltcl_label IMPLEMENTATION.
   METHOD readme_example.
 
     " the example of README.md, as it stands there
-    DATA(lo_label) = zabaputil_cl_util_label=>create( width      = 100
+    DATA(lo_label) = zabapdoc_cl_adoc_label=>create( width      = 100
                                                       height     = 50
                                                       resolution = 8 ).
 
@@ -1091,12 +1091,12 @@ CLASS ltcl_label IMPLEMENTATION.
     lo_label->text( x = 5 y = 5 height = 5 text = `ACME GmbH` ).
     lo_label->text( x = 5 y = 12 height = 3 text = `Bin 04-12-3 · Müllerstraße` ).
     lo_label->line( x1 = 2 y1 = 18 x2 = 98 y2 = 18 thickness = '0.3' ).
-    lo_label->barcode( type   = zabaputil_cl_util_label=>cs_barcode-gs1_128
+    lo_label->barcode( type   = zabapdoc_cl_adoc_label=>cs_barcode-gs1_128
                        x      = 5
                        y      = 22
                        height = 15
                        data   = `(00)34012345000000001` ).
-    lo_label->barcode( type   = zabaputil_cl_util_label=>cs_barcode-qr
+    lo_label->barcode( type   = zabapdoc_cl_adoc_label=>cs_barcode-qr
                        x      = 75
                        y      = 22
                        module = '0.5'
@@ -1124,7 +1124,7 @@ CLASS ltcl_label IMPLEMENTATION.
 
   METHOD get_model.
 
-    DATA(ls_label) = zabaputil_cl_util_label=>create( width      = '62.5'
+    DATA(ls_label) = zabapdoc_cl_adoc_label=>create( width      = '62.5'
                                                       height     = 29
                                                       resolution = 12 )->get( ).
 
@@ -1152,7 +1152,7 @@ CLASS ltcl_samples DEFINITION FINAL
     TYPES:
       BEGIN OF ty_s_sample,
         name  TYPE string,
-        label TYPE REF TO zabaputil_cl_util_label,
+        label TYPE REF TO zabapdoc_cl_adoc_label,
       END OF ty_s_sample.
     TYPES ty_t_sample TYPE STANDARD TABLE OF ty_s_sample WITH EMPTY KEY.
 
@@ -1167,39 +1167,39 @@ CLASS ltcl_samples DEFINITION FINAL
 
     CLASS-METHODS readme
       RETURNING
-        VALUE(result) TYPE REF TO zabaputil_cl_util_label.
+        VALUE(result) TYPE REF TO zabapdoc_cl_adoc_label.
 
     CLASS-METHODS texts
       RETURNING
-        VALUE(result) TYPE REF TO zabaputil_cl_util_label.
+        VALUE(result) TYPE REF TO zabapdoc_cl_adoc_label.
 
     CLASS-METHODS graphics
       RETURNING
-        VALUE(result) TYPE REF TO zabaputil_cl_util_label.
+        VALUE(result) TYPE REF TO zabapdoc_cl_adoc_label.
 
     CLASS-METHODS barcodes
       RETURNING
-        VALUE(result) TYPE REF TO zabaputil_cl_util_label.
+        VALUE(result) TYPE REF TO zabapdoc_cl_adoc_label.
 
     CLASS-METHODS rotated
       RETURNING
-        VALUE(result) TYPE REF TO zabaputil_cl_util_label.
+        VALUE(result) TYPE REF TO zabapdoc_cl_adoc_label.
 
     CLASS-METHODS small_24
       RETURNING
-        VALUE(result) TYPE REF TO zabaputil_cl_util_label.
+        VALUE(result) TYPE REF TO zabapdoc_cl_adoc_label.
 
     CLASS-METHODS image
       RETURNING
-        VALUE(result) TYPE REF TO zabaputil_cl_util_label.
+        VALUE(result) TYPE REF TO zabapdoc_cl_adoc_label.
 
     CLASS-METHODS blocks
       RETURNING
-        VALUE(result) TYPE REF TO zabaputil_cl_util_label.
+        VALUE(result) TYPE REF TO zabapdoc_cl_adoc_label.
 
     CLASS-METHODS filled
       RETURNING
-        VALUE(result) TYPE REF TO zabaputil_cl_util_label.
+        VALUE(result) TYPE REF TO zabapdoc_cl_adoc_label.
 
 ENDCLASS.
 
@@ -1217,7 +1217,7 @@ CLASS ltcl_samples IMPLEMENTATION.
                       ( name = `image`    label = image( ) )
                       ( name = `blocks`   label = blocks( ) )
                       ( name = `template` label = filled( ) )
-                      ( name = `demo`     label = zabaputil_cl_util_label_demo=>label( ) ) ).
+                      ( name = `demo`     label = zabapdoc_cl_adoc_label_demo=>label( ) ) ).
 
   ENDMETHOD.
 
@@ -1289,19 +1289,19 @@ CLASS ltcl_samples IMPLEMENTATION.
   METHOD readme.
 
     " the example of README.md
-    result = zabaputil_cl_util_label=>create( width      = 100
+    result = zabapdoc_cl_adoc_label=>create( width      = 100
                                               height     = 50
                                               resolution = 8 ).
     result->box( x = 2 y = 2 width = 96 height = 46 thickness = '0.5' ).
     result->text( x = 5 y = 5 height = 5 text = `ACME GmbH` ).
     result->text( x = 5 y = 12 height = 3 text = `Bin 04-12-3 · Müllerstraße` ).
     result->line( x1 = 2 y1 = 18 x2 = 98 y2 = 18 thickness = '0.3' ).
-    result->barcode( type   = zabaputil_cl_util_label=>cs_barcode-gs1_128
+    result->barcode( type   = zabapdoc_cl_adoc_label=>cs_barcode-gs1_128
                      x      = 5
                      y      = 22
                      height = 15
                      data   = `(00)34012345000000001` ).
-    result->barcode( type   = zabaputil_cl_util_label=>cs_barcode-qr
+    result->barcode( type   = zabapdoc_cl_adoc_label=>cs_barcode-qr
                      x      = 75
                      y      = 22
                      module = '0.5'
@@ -1313,7 +1313,7 @@ CLASS ltcl_samples IMPLEMENTATION.
 
     " the four orientations, narrow and wide characters, what XML and the
     " printer language reserve, characters beyond ASCII
-    result = zabaputil_cl_util_label=>create( width      = 100
+    result = zabapdoc_cl_adoc_label=>create( width      = 100
                                               height     = 60
                                               resolution = 8 ).
     result->box( x = 1 y = 1 width = 98 height = 58 thickness = '0.25' ).
@@ -1328,25 +1328,25 @@ CLASS ltcl_samples IMPLEMENTATION.
                   y           = 4
                   height      = 3
                   text        = `rotated`
-                  orientation = zabaputil_cl_util_label=>cs_orientation-rotated ).
+                  orientation = zabapdoc_cl_adoc_label=>cs_orientation-rotated ).
     " the field lies right of and below its origin, whichever way it is
     " turned: as on the printer
     result->text( x           = 5
                   y           = 30
                   height      = 3
                   text        = `bottom up`
-                  orientation = zabaputil_cl_util_label=>cs_orientation-bottom_up ).
+                  orientation = zabapdoc_cl_adoc_label=>cs_orientation-bottom_up ).
     result->text( x           = 60
                   y           = 50
                   height      = 4
                   text        = `inverted`
-                  orientation = zabaputil_cl_util_label=>cs_orientation-inverted ).
+                  orientation = zabapdoc_cl_adoc_label=>cs_orientation-inverted ).
 
   ENDMETHOD.
 
   METHOD graphics.
 
-    result = zabaputil_cl_util_label=>create( width      = 100
+    result = zabapdoc_cl_adoc_label=>create( width      = 100
                                               height     = 50
                                               resolution = 12 ).
     result->box( x = 2 y = 2 width = 96 height = 46 thickness = '0.5' rounding = 2 ).
@@ -1364,7 +1364,7 @@ CLASS ltcl_samples IMPLEMENTATION.
     result->box( x = 6 y = 30 width = 40 height = 12 thickness = 6 ).
     result->text( x = 8 y = 31 height = 4 text = `SALE -20%` reverse = abap_true ).
     result->line( x1 = 6 y1 = 36 x2 = 46 y2 = 36 thickness = '0.3' color = `W` ).
-    result->barcode( type = zabaputil_cl_util_label=>cs_barcode-code128 x = 8 y = 37 height = 4 data = `4711`
+    result->barcode( type = zabapdoc_cl_adoc_label=>cs_barcode-code128 x = 8 y = 37 height = 4 data = `4711`
                      reverse = abap_true ).
 
   ENDMETHOD.
@@ -1372,71 +1372,71 @@ CLASS ltcl_samples IMPLEMENTATION.
   METHOD barcodes.
 
     " the five barcodes, each with its data below
-    result = zabaputil_cl_util_label=>create( width      = 150
+    result = zabapdoc_cl_adoc_label=>create( width      = 150
                                               height     = 100
                                               resolution = 8 ).
-    result->barcode( type = zabaputil_cl_util_label=>cs_barcode-code128 x = 5 y = 5 data = `ACME-4711-Bin 04` ).
+    result->barcode( type = zabapdoc_cl_adoc_label=>cs_barcode-code128 x = 5 y = 5 data = `ACME-4711-Bin 04` ).
     result->text( x = 5 y = 16 height = 3 text = `ACME-4711-Bin 04` ).
-    result->barcode( type = zabaputil_cl_util_label=>cs_barcode-gs1_128 x = 5 y = 25 height = 15
+    result->barcode( type = zabapdoc_cl_adoc_label=>cs_barcode-gs1_128 x = 5 y = 25 height = 15
                      data = `(02)04012345000009(37)24(10)LOT42` ).
     result->text( x = 5 y = 41 height = 3
-                  text = zabaputil_cl_util_label=>gs1_text( `(02)04012345000009(37)24(10)LOT42` ) ).
-    result->barcode( type = zabaputil_cl_util_label=>cs_barcode-ean13 x = 5 y = 50 height = 20 module = '0.33'
+                  text = zabapdoc_cl_adoc_label=>gs1_text( `(02)04012345000009(37)24(10)LOT42` ) ).
+    result->barcode( type = zabapdoc_cl_adoc_label=>cs_barcode-ean13 x = 5 y = 50 height = 20 module = '0.33'
                      data = `400638133393` ).
     result->text( x = 5 y = 71 height = 3 text = `4006381333931` ).
-    result->barcode( type = zabaputil_cl_util_label=>cs_barcode-qr x = 100 y = 5
+    result->barcode( type = zabapdoc_cl_adoc_label=>cs_barcode-qr x = 100 y = 5
                      data = `https://example.com/p/4711` ).
     result->text( x = 100 y = 21 height = 3 text = `QR` ).
-    result->barcode( type = zabaputil_cl_util_label=>cs_barcode-datamatrix x = 100 y = 30 module = '0.75'
+    result->barcode( type = zabapdoc_cl_adoc_label=>cs_barcode-datamatrix x = 100 y = 30 module = '0.75'
                      data = `ACME 4711 LOT42` ).
     result->text( x = 100 y = 44 height = 3 text = `Data Matrix` ).
     " the text printed by the printer, below and above the bars
-    result->barcode( type = zabaputil_cl_util_label=>cs_barcode-code128 x = 60 y = 50 data = `BIN-04-12-3`
-                     readable = zabaputil_cl_util_label=>cs_readable-below ).
-    result->barcode( type = zabaputil_cl_util_label=>cs_barcode-ean13 x = 100 y = 65 height = 15
-                     data = `400638133393` readable = zabaputil_cl_util_label=>cs_readable-above ).
+    result->barcode( type = zabapdoc_cl_adoc_label=>cs_barcode-code128 x = 60 y = 50 data = `BIN-04-12-3`
+                     readable = zabapdoc_cl_adoc_label=>cs_readable-below ).
+    result->barcode( type = zabapdoc_cl_adoc_label=>cs_barcode-ean13 x = 100 y = 65 height = 15
+                     data = `400638133393` readable = zabapdoc_cl_adoc_label=>cs_readable-above ).
 
   ENDMETHOD.
 
   METHOD rotated.
 
-    result = zabaputil_cl_util_label=>create( width      = 100
+    result = zabapdoc_cl_adoc_label=>create( width      = 100
                                               height     = 100
                                               resolution = 12 ).
-    result->barcode( type        = zabaputil_cl_util_label=>cs_barcode-code128
+    result->barcode( type        = zabapdoc_cl_adoc_label=>cs_barcode-code128
                      x           = 5
                      y           = 5
                      data        = `4711`
-                     orientation = zabaputil_cl_util_label=>cs_orientation-rotated ).
-    result->barcode( type        = zabaputil_cl_util_label=>cs_barcode-ean13
+                     orientation = zabapdoc_cl_adoc_label=>cs_orientation-rotated ).
+    result->barcode( type        = zabapdoc_cl_adoc_label=>cs_barcode-ean13
                      x           = 20
                      y           = 5
                      data        = `400638133393`
-                     orientation = zabaputil_cl_util_label=>cs_orientation-inverted ).
-    result->barcode( type        = zabaputil_cl_util_label=>cs_barcode-gs1_128
+                     orientation = zabapdoc_cl_adoc_label=>cs_orientation-inverted ).
+    result->barcode( type        = zabapdoc_cl_adoc_label=>cs_barcode-gs1_128
                      x           = 5
                      y           = 40
                      data        = `(00)34012345000000001`
-                     orientation = zabaputil_cl_util_label=>cs_orientation-bottom_up ).
-    result->barcode( type        = zabaputil_cl_util_label=>cs_barcode-datamatrix
+                     orientation = zabapdoc_cl_adoc_label=>cs_orientation-bottom_up ).
+    result->barcode( type        = zabapdoc_cl_adoc_label=>cs_barcode-datamatrix
                      x           = 60
                      y           = 60
                      data        = `ACME`
-                     orientation = zabaputil_cl_util_label=>cs_orientation-bottom_up ).
+                     orientation = zabapdoc_cl_adoc_label=>cs_orientation-bottom_up ).
 
   ENDMETHOD.
 
   METHOD small_24.
 
     " a small label at 24 dots per millimetre
-    result = zabaputil_cl_util_label=>create( width      = 40
+    result = zabapdoc_cl_adoc_label=>create( width      = 40
                                               height     = 20
                                               resolution = 24 ).
     result->box( x = 1 y = 1 width = 38 height = 18 thickness = '0.2' rounding = 3 ).
     result->text( x = 3 y = 3 height = 3 text = `Bin 04-12-3` ).
-    result->barcode( type = zabaputil_cl_util_label=>cs_barcode-code128 x = 3 y = 8 height = 8 module = '0.25'
+    result->barcode( type = zabapdoc_cl_adoc_label=>cs_barcode-code128 x = 3 y = 8 height = 8 module = '0.25'
                      data = `041203` ).
-    result->barcode( type = zabaputil_cl_util_label=>cs_barcode-qr x = 27 y = 4 ecc = `L`
+    result->barcode( type = zabapdoc_cl_adoc_label=>cs_barcode-qr x = 27 y = 4 ecc = `L`
                      data = `041203` ).
 
   ENDMETHOD.
@@ -1462,7 +1462,7 @@ CLASS ltcl_samples IMPLEMENTATION.
       INSERT lv_row INTO TABLE lt_row.
     ENDDO.
 
-    result = zabaputil_cl_util_label=>create( width      = 50
+    result = zabapdoc_cl_adoc_label=>create( width      = 50
                                               height     = 25
                                               resolution = 8 ).
     result->image( x = 2 y = 2 rows = lt_row ).
@@ -1475,27 +1475,27 @@ CLASS ltcl_samples IMPLEMENTATION.
     " the four alignments in boxes of the width of their blocks
     DATA(lv_text) = `Keep dry and away from heat. Store at 5 to 25 °C. Example AG, Müllerstraße 1`.
 
-    result = zabaputil_cl_util_label=>create( width      = 100
+    result = zabapdoc_cl_adoc_label=>create( width      = 100
                                               height     = 60
                                               resolution = 12 ).
     result->box( x = 4 y = 4 width = 44 height = 24 ).
     result->text_block( x = 5 y = 5 block_width = 42 max_lines = 5 height = 3 text = lv_text ).
     result->box( x = 52 y = 4 width = 44 height = 24 ).
     result->text_block( x = 53 y = 5 block_width = 42 max_lines = 5 height = 3 text = lv_text
-                        align = zabaputil_cl_util_label=>cs_align-center ).
+                        align = zabapdoc_cl_adoc_label=>cs_align-center ).
     result->box( x = 4 y = 32 width = 44 height = 24 ).
     result->text_block( x = 5 y = 33 block_width = 42 max_lines = 5 height = 3 text = lv_text
-                        align = zabaputil_cl_util_label=>cs_align-right ).
+                        align = zabapdoc_cl_adoc_label=>cs_align-right ).
     result->box( x = 52 y = 32 width = 44 height = 24 ).
     result->text_block( x = 53 y = 33 block_width = 42 max_lines = 5 height = 3 text = lv_text
-                        align = zabaputil_cl_util_label=>cs_align-justified ).
+                        align = zabapdoc_cl_adoc_label=>cs_align-justified ).
 
   ENDMETHOD.
 
   METHOD filled.
 
     " a template of a pallet label, filled
-    DATA(lo_template) = zabaputil_cl_util_label=>template( width      = 100
+    DATA(lo_template) = zabapdoc_cl_adoc_label=>template( width      = 100
                                                            height     = 60
                                                            resolution = 8 ).
     lo_template->box( x = 1 y = 1 width = 98 height = 58 thickness = '0.5' ).
@@ -1505,10 +1505,10 @@ CLASS ltcl_samples IMPLEMENTATION.
     lo_template->text_block( x = 52 y = 8 block_width = 44 max_lines = 3 height = 3 text = `{to}` ).
     lo_template->line( x1 = 1 y1 = 20 x2 = 99 y2 = 20 thickness = '0.3' ).
     lo_template->text( x = 4 y = 23 height = 3 text = `SSCC` ).
-    lo_template->barcode( type = zabaputil_cl_util_label=>cs_barcode-gs1_128 x = 4 y = 28 height = 20
-                          data = `(00){sscc}` readable = zabaputil_cl_util_label=>cs_readable-below ).
+    lo_template->barcode( type = zabapdoc_cl_adoc_label=>cs_barcode-gs1_128 x = 4 y = 28 height = 20
+                          data = `(00){sscc}` readable = zabapdoc_cl_adoc_label=>cs_readable-below ).
 
-    result = zabaputil_cl_util_label_tmpl=>fill(
+    result = zabapdoc_cl_adoc_label_tmpl=>fill(
         template = lo_template
         t_value  = VALUE #( ( name = `from` value = `ACME GmbH, Industriestraße 5, 12345 Example City` )
                             ( name = `to`   value = |Example AG\nMüllerstraße 1\n54321 Sample Town| )

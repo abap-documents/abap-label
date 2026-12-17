@@ -1,4 +1,4 @@
-CLASS zabaputil_cl_util_label_image DEFINITION
+CLASS zabapdoc_cl_adoc_label_image DEFINITION
   PUBLIC
   FINAL
   CREATE PUBLIC.
@@ -91,7 +91,7 @@ ENDCLASS.
 
 
 
-CLASS zabaputil_cl_util_label_image IMPLEMENTATION.
+CLASS zabapdoc_cl_adoc_label_image IMPLEMENTATION.
 
   METHOD compress.
 
@@ -189,7 +189,7 @@ CLASS zabaputil_cl_util_label_image IMPLEMENTATION.
 
     " the file header (14 bytes) and the information header (40 at least)
     IF xstrlen( bmp ) < 62 OR bmp(2) <> '424D'.
-      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+      RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
         EXPORTING
           val = `Image: this is no BMP file`.
     ENDIF.
@@ -212,7 +212,7 @@ CLASS zabaputil_cl_util_label_image IMPLEMENTATION.
                                    off = 30
                                    len = 4 ).
     IF lv_depth <> 1 OR lv_compression <> 0.
-      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+      RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
         EXPORTING
           val = |Image: the BMP has { lv_depth } bits per pixel, compression { lv_compression } - | &&
                 |1 bit per pixel without compression is read|.
@@ -225,7 +225,7 @@ CLASS zabaputil_cl_util_label_image IMPLEMENTATION.
     ENDIF.
     DATA(lv_rows) = CONV i( lv_height ).
     IF lv_width <= 0 OR lv_rows <= 0.
-      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+      RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
         EXPORTING
           val = `Image: the BMP has no pixels`.
     ENDIF.
@@ -234,7 +234,7 @@ CLASS zabaputil_cl_util_label_image IMPLEMENTATION.
     " the darker colour is black
     DATA(lv_palette) = 14 + lv_header.
     IF xstrlen( bmp ) < lv_palette + 8.
-      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+      RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
         EXPORTING
           val = `Image: the BMP has no palette`.
     ENDIF.
@@ -249,7 +249,7 @@ CLASS zabaputil_cl_util_label_image IMPLEMENTATION.
     " a stored row has whole groups of four bytes
     DATA(lv_stride) = ( lv_width + 31 ) DIV 32 * 4.
     IF xstrlen( bmp ) < lv_data + lv_stride * lv_rows.
-      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+      RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
         EXPORTING
           val = `Image: the BMP is cut short`.
     ENDIF.
@@ -303,24 +303,24 @@ CLASS zabaputil_cl_util_label_image IMPLEMENTATION.
   METHOD check.
 
     IF rows IS INITIAL.
-      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+      RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
         EXPORTING
           val = `Image: there are no rows`.
     ENDIF.
     DATA(lv_width) = strlen( rows[ 1 ] ).
     IF lv_width = 0.
-      RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+      RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
         EXPORTING
           val = `Image: the rows are empty`.
     ENDIF.
     LOOP AT rows INTO DATA(lv_row).
       IF strlen( lv_row ) <> lv_width.
-        RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+        RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
           EXPORTING
             val = |Image: row { sy-tabix } has { strlen( lv_row ) } dots, the first { lv_width }|.
       ENDIF.
       IF lv_row CN `01`.
-        RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+        RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
           EXPORTING
             val = |Image: row { sy-tabix } holds other characters than 0 and 1|.
       ENDIF.

@@ -13,19 +13,19 @@ CLASS ltcl_demo IMPLEMENTATION.
   METHOD label.
 
     " every kind of element; a program and an SVG of one line each
-    DATA(lo_label) = zabaputil_cl_util_label_demo=>label( ).
+    DATA(lo_label) = zabapdoc_cl_adoc_label_demo=>label( ).
     DATA(ls_label) = lo_label->get( ).
     DATA(lv_program) = lo_label->render( ).
     DATA(lv_svg) = lo_label->preview( ).
 
     cl_abap_unit_assert=>assert_equals( exp = 21
                                         act = lines( ls_label-t_element ) ).
-    LOOP AT VALUE string_table( ( zabaputil_cl_util_label=>cs_kind-text )
-                                ( zabaputil_cl_util_label=>cs_kind-box )
-                                ( zabaputil_cl_util_label=>cs_kind-line )
-                                ( zabaputil_cl_util_label=>cs_kind-ellipse )
-                                ( zabaputil_cl_util_label=>cs_kind-barcode )
-                                ( zabaputil_cl_util_label=>cs_kind-image ) ) INTO DATA(lv_kind).
+    LOOP AT VALUE string_table( ( zabapdoc_cl_adoc_label=>cs_kind-text )
+                                ( zabapdoc_cl_adoc_label=>cs_kind-box )
+                                ( zabapdoc_cl_adoc_label=>cs_kind-line )
+                                ( zabapdoc_cl_adoc_label=>cs_kind-ellipse )
+                                ( zabapdoc_cl_adoc_label=>cs_kind-barcode )
+                                ( zabapdoc_cl_adoc_label=>cs_kind-image ) ) INTO DATA(lv_kind).
       cl_abap_unit_assert=>assert_true( act = xsdbool( line_exists( ls_label-t_element[ kind = lv_kind ] ) )
                                         msg = lv_kind ).
     ENDLOOP.
@@ -46,11 +46,11 @@ CLASS ltcl_demo IMPLEMENTATION.
 
   METHOD logo.
 
-    DATA(lt_row) = zabaputil_cl_util_label_demo=>logo( ).
+    DATA(lt_row) = zabapdoc_cl_adoc_label_demo=>logo( ).
 
     cl_abap_unit_assert=>assert_equals( exp = 64
                                         act = lines( lt_row ) ).
-    zabaputil_cl_util_label_image=>check( lt_row ).
+    zabapdoc_cl_adoc_label_image=>check( lt_row ).
     " the middle row: the ring, the square, the ring
     cl_abap_unit_assert=>assert_equals( exp = `0011111100000000000000001111111111111111100000000000000001111110`
                                         act = lt_row[ 33 ] ).

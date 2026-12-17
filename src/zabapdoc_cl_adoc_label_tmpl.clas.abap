@@ -1,11 +1,11 @@
-CLASS zabaputil_cl_util_label_tmpl DEFINITION
+CLASS zabapdoc_cl_adoc_label_tmpl DEFINITION
   PUBLIC
   FINAL
   CREATE PUBLIC.
 
   PUBLIC SECTION.
 
-    " A template is a label made by zabaputil_cl_util_label=>template( ):
+    " A template is a label made by zabapdoc_cl_adoc_label=>template( ):
     " its texts and the data of its barcodes may hold placeholders {name}.
     " fill( ) puts the values in and returns a new label, built element by
     " element through the facade - checked as a label built by hand. {{ and
@@ -27,10 +27,10 @@ CLASS zabaputil_cl_util_label_tmpl DEFINITION
     "! @parameter t_value  | the values by name
     CLASS-METHODS fill
       IMPORTING
-        !template     TYPE REF TO zabaputil_cl_util_label
+        !template     TYPE REF TO zabapdoc_cl_adoc_label
         t_value       TYPE ty_t_value
       RETURNING
-        VALUE(result) TYPE REF TO zabaputil_cl_util_label.
+        VALUE(result) TYPE REF TO zabapdoc_cl_adoc_label.
 
     "! The template filled with the components of a flat structure: a
     "! component fills the placeholder of its name, its value as a string
@@ -39,17 +39,17 @@ CLASS zabaputil_cl_util_label_tmpl DEFINITION
     "! @parameter data     | a flat structure
     CLASS-METHODS fill_structure
       IMPORTING
-        !template     TYPE REF TO zabaputil_cl_util_label
+        !template     TYPE REF TO zabapdoc_cl_adoc_label
         !data         TYPE any
       RETURNING
-        VALUE(result) TYPE REF TO zabaputil_cl_util_label.
+        VALUE(result) TYPE REF TO zabapdoc_cl_adoc_label.
 
     "! The names of the placeholders of a template, each once, in the order
     "! they first occur, in upper case
     "! @parameter template | a template, or a label
     CLASS-METHODS names
       IMPORTING
-        !template     TYPE REF TO zabaputil_cl_util_label
+        !template     TYPE REF TO zabapdoc_cl_adoc_label
       RETURNING
         VALUE(result) TYPE string_table.
 
@@ -77,19 +77,19 @@ ENDCLASS.
 
 
 
-CLASS zabaputil_cl_util_label_tmpl IMPLEMENTATION.
+CLASS zabapdoc_cl_adoc_label_tmpl IMPLEMENTATION.
 
   METHOD fill.
 
     DATA(ls_label) = template->get( ).
-    result = zabaputil_cl_util_label=>create( width      = ls_label-width
+    result = zabapdoc_cl_adoc_label=>create( width      = ls_label-width
                                               height     = ls_label-height
                                               resolution = ls_label-resolution ).
 
     " every element again through the facade, its text filled
     LOOP AT ls_label-t_element INTO DATA(ls_element).
       CASE ls_element-kind.
-        WHEN zabaputil_cl_util_label=>cs_kind-text.
+        WHEN zabapdoc_cl_adoc_label=>cs_kind-text.
           DATA(lv_text) = replace_placeholders( val     = ls_element-text
                                                 t_value = t_value ).
           IF ls_element-max_lines > 0.
@@ -104,7 +104,7 @@ CLASS zabaputil_cl_util_label_tmpl IMPLEMENTATION.
                                 spacing     = ls_element-spacing
                                 orientation = ls_element-orientation
                                 font        = COND string( WHEN ls_element-font IS INITIAL
-                                                           THEN zabaputil_cl_util_label=>cs_font-scalable
+                                                           THEN zabapdoc_cl_adoc_label=>cs_font-scalable
                                                            ELSE ls_element-font )
                                 reverse     = ls_element-reverse ).
           ELSE.
@@ -115,11 +115,11 @@ CLASS zabaputil_cl_util_label_tmpl IMPLEMENTATION.
                           width       = ls_element-width
                           orientation = ls_element-orientation
                           font        = COND string( WHEN ls_element-font IS INITIAL
-                                                     THEN zabaputil_cl_util_label=>cs_font-scalable
+                                                     THEN zabapdoc_cl_adoc_label=>cs_font-scalable
                                                      ELSE ls_element-font )
                           reverse     = ls_element-reverse ).
           ENDIF.
-        WHEN zabaputil_cl_util_label=>cs_kind-barcode.
+        WHEN zabapdoc_cl_adoc_label=>cs_kind-barcode.
           result->barcode( type        = ls_element-barcode
                            x           = ls_element-x
                            y           = ls_element-y
@@ -131,9 +131,9 @@ CLASS zabaputil_cl_util_label_tmpl IMPLEMENTATION.
                            ecc         = COND string( WHEN ls_element-ecc IS INITIAL THEN `M` ELSE ls_element-ecc )
                            reverse     = ls_element-reverse
                            readable    = COND string( WHEN ls_element-readable IS INITIAL
-                                                      THEN zabaputil_cl_util_label=>cs_readable-none
+                                                      THEN zabapdoc_cl_adoc_label=>cs_readable-none
                                                       ELSE ls_element-readable ) ).
-        WHEN zabaputil_cl_util_label=>cs_kind-box.
+        WHEN zabapdoc_cl_adoc_label=>cs_kind-box.
           result->box( x         = ls_element-x
                        y         = ls_element-y
                        width     = ls_element-width
@@ -141,27 +141,27 @@ CLASS zabaputil_cl_util_label_tmpl IMPLEMENTATION.
                        thickness = ls_element-thickness
                        rounding  = ls_element-rounding
                        color     = COND string( WHEN ls_element-color IS INITIAL
-                                                THEN zabaputil_cl_util_label=>cs_color-black
+                                                THEN zabapdoc_cl_adoc_label=>cs_color-black
                                                 ELSE ls_element-color ) ).
-        WHEN zabaputil_cl_util_label=>cs_kind-line.
+        WHEN zabapdoc_cl_adoc_label=>cs_kind-line.
           result->line( x1        = ls_element-x
                         y1        = ls_element-y
                         x2        = ls_element-x2
                         y2        = ls_element-y2
                         thickness = ls_element-thickness
                         color     = COND string( WHEN ls_element-color IS INITIAL
-                                                THEN zabaputil_cl_util_label=>cs_color-black
+                                                THEN zabapdoc_cl_adoc_label=>cs_color-black
                                                 ELSE ls_element-color ) ).
-        WHEN zabaputil_cl_util_label=>cs_kind-ellipse.
+        WHEN zabapdoc_cl_adoc_label=>cs_kind-ellipse.
           result->ellipse( x         = ls_element-x
                            y         = ls_element-y
                            width     = ls_element-width
                            height    = ls_element-height
                            thickness = ls_element-thickness
                            color     = COND string( WHEN ls_element-color IS INITIAL
-                                                THEN zabaputil_cl_util_label=>cs_color-black
+                                                THEN zabapdoc_cl_adoc_label=>cs_color-black
                                                 ELSE ls_element-color ) ).
-        WHEN zabaputil_cl_util_label=>cs_kind-image.
+        WHEN zabapdoc_cl_adoc_label=>cs_kind-image.
           result->image( x    = ls_element-x
                          y    = ls_element-y
                          rows = ls_element-t_row ).
@@ -179,7 +179,7 @@ CLASS zabaputil_cl_util_label_tmpl IMPLEMENTATION.
     DATA lt_value TYPE ty_t_value.
     FIELD-SYMBOLS <lv_component> TYPE any.
 
-    LOOP AT zabaputil_cl_util_label_ctx=>rtti_get_t_attri_by_any( data ) INTO DATA(ls_component).
+    LOOP AT zabapdoc_cl_adoc_label_ctx=>rtti_get_t_attri_by_any( data ) INTO DATA(ls_component).
       ASSIGN COMPONENT ls_component-name OF STRUCTURE data TO <lv_component>.
       IF sy-subrc = 0.
         INSERT VALUE #( name  = ls_component-name
@@ -195,7 +195,7 @@ CLASS zabaputil_cl_util_label_tmpl IMPLEMENTATION.
   METHOD names.
 
     LOOP AT template->get( )-t_element INTO DATA(ls_element)
-         WHERE kind = zabaputil_cl_util_label=>cs_kind-text OR kind = zabaputil_cl_util_label=>cs_kind-barcode.
+         WHERE kind = zabapdoc_cl_adoc_label=>cs_kind-text OR kind = zabapdoc_cl_adoc_label=>cs_kind-barcode.
       LOOP AT names_of( ls_element-text ) INTO DATA(lv_name).
         IF NOT line_exists( result[ table_line = lv_name ] ).
           INSERT lv_name INTO TABLE result.
@@ -231,7 +231,7 @@ CLASS zabaputil_cl_util_label_tmpl IMPLEMENTATION.
                                sub = `}`
                                off = lv_index ).
         IF lv_close < 0.
-          RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+          RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
             EXPORTING
               val = |Template: a brace opens no placeholder in "{ val }"|.
         ENDIF.
@@ -247,13 +247,13 @@ CLASS zabaputil_cl_util_label_tmpl IMPLEMENTATION.
           ENDIF.
         ENDLOOP.
         IF lv_found = abap_false.
-          RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+          RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
             EXPORTING
               val = |Template: there is no value for the placeholder \{{ lv_name }\}|.
         ENDIF.
         lv_index = lv_close + 1.
       ELSEIF lv_char = `}`.
-        RAISE EXCEPTION TYPE zabaputil_cx_util_label_error
+        RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
           EXPORTING
             val = |Template: a brace closes no placeholder in "{ val }"|.
       ELSE.
