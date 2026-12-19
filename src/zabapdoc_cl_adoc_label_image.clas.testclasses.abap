@@ -91,7 +91,7 @@ CLASS ltcl_image IMPLEMENTATION.
 
   METHOD bmp_refused.
 
-    " no BMP; 24 bits per pixel; cut short
+    " no BMP; 24 bits per pixel; an information header of 12 bytes; cut short
     TRY.
         zabapdoc_cl_adoc_label_image=>from_bmp( CONV xstring( `89504E470D0A1A0A` ) ).
         cl_abap_unit_assert=>fail( `a PNG` ).
@@ -105,6 +105,16 @@ CLASS ltcl_image IMPLEMENTATION.
         cl_abap_unit_assert=>fail( `24 bits per pixel` ).
       CATCH zabapdoc_cx_adoc_label_error INTO DATA(lx_error).
         cl_abap_unit_assert=>assert_char_cp( exp = `*24 bits per pixel*`
+                                             act = lx_error->get_text( ) ).
+    ENDTRY.
+    TRY.
+        zabapdoc_cl_adoc_label_image=>from_bmp(
+            CONV xstring( `424D4A000000000000003E0000000C0000000A000000030000000100010000000000` &&
+                          `0C000000130B0000130B0000020000000000000000000000FFFFFF009FC000007F80` &&
+                          `000000000000` ) ).
+        cl_abap_unit_assert=>fail( `an information header of 12 bytes` ).
+      CATCH zabapdoc_cx_adoc_label_error INTO lx_error.
+        cl_abap_unit_assert=>assert_char_cp( exp = `*header of 12 bytes*`
                                              act = lx_error->get_text( ) ).
     ENDTRY.
     TRY.

@@ -48,7 +48,8 @@ CLASS zabapdoc_cl_adoc_label_image DEFINITION
     "! The rows of a BMP file of one bit per pixel, uncompressed, stored
     "! bottom up or top down: a pixel of the darker of the two colours of
     "! the palette is black. Raises for anything else - another depth, a
-    "! compression, a file cut short
+    "! compression, an information header of less than 40 bytes, a file
+    "! cut short
     "! @parameter bmp | the bytes of the file
     CLASS-METHODS from_bmp
       IMPORTING
@@ -206,6 +207,12 @@ CLASS zabapdoc_cl_adoc_label_image IMPLEMENTATION.
     DATA(lv_header) = CONV i( number( bmp = bmp
                                       off = 14
                                       len = 4 ) ).
+    " a shorter header (the 12 bytes of OS/2) holds the fields elsewhere
+    IF lv_header < 40.
+      RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
+        EXPORTING
+          val = |Image: the BMP has an information header of { lv_header } bytes - 40 at least is read|.
+    ENDIF.
     DATA(lv_width) = CONV i( number( bmp = bmp
                                      off = 18
                                      len = 4 ) ).
