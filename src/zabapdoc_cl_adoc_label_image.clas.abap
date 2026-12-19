@@ -59,6 +59,13 @@ CLASS zabapdoc_cl_adoc_label_image DEFINITION
   PROTECTED SECTION.
   PRIVATE SECTION.
 
+    "! 2 to the power of exp - ipow( ) needs 7.40, and the branch 702 is built from this source
+    CLASS-METHODS pow2
+      IMPORTING
+        exp           TYPE i
+      RETURNING
+        VALUE(result) TYPE i.
+
     TYPES ty_number TYPE p LENGTH 16 DECIMALS 0.
 
     CONSTANTS c_digits TYPE string VALUE `0123456789ABCDEF`.
@@ -268,8 +275,7 @@ CLASS zabapdoc_cl_adoc_label_image IMPLEMENTATION.
         DATA(lv_byte) = byte( bmp = bmp
                               off = lv_start + lv_x DIV 8 ).
         " the first pixel in the highest bit
-        DATA(lv_bit) = lv_byte DIV ipow( base = 2
-                                         exp  = 7 - lv_x MOD 8 ) MOD 2.
+        DATA(lv_bit) = lv_byte DIV pow2( 7 - lv_x MOD 8 ) MOD 2.
         IF lv_bit = lv_black.
           lv_row = lv_row && `1`.
         ELSE.
@@ -285,8 +291,7 @@ CLASS zabapdoc_cl_adoc_label_image IMPLEMENTATION.
 
     DO len TIMES.
       result = result + byte( bmp = bmp
-                              off = off + sy-index - 1 ) * ipow( base = 256
-                                                                 exp  = sy-index - 1 ).
+                              off = off + sy-index - 1 ) * pow2( 8 * ( sy-index - 1 ) ).
     ENDDO.
 
   ENDMETHOD.
@@ -364,6 +369,13 @@ CLASS zabapdoc_cl_adoc_label_image IMPLEMENTATION.
       ENDDO.
     ENDLOOP.
 
+  ENDMETHOD.
+
+  METHOD pow2.
+    result = 1.
+    DO exp TIMES.
+      result = result * 2.
+    ENDDO.
   ENDMETHOD.
 
 ENDCLASS.
