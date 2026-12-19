@@ -112,12 +112,13 @@ CLASS zabapdoc_cl_adoc_label DEFINITION
         x2          TYPE ty_mm,
         "! the second point of a line
         y2          TYPE ty_mm,
-        "! of a box its width, of a text the width of its characters
+        "! of a box or an ellipse its width, of a text the width of its
+        "! characters
         width       TYPE ty_mm,
-        "! of a box its height, of a text the height of its characters,
-        "! of a linear barcode the height of its bars
+        "! of a box or an ellipse its height, of a text the height of its
+        "! characters, of a linear barcode the height of its bars
         height      TYPE ty_mm,
-        "! the thickness of a frame or a line
+        "! the thickness of a frame, a line or the ring of an ellipse
         thickness   TYPE ty_mm,
         "! the rounding of the corners of a box, 0 to 8
         rounding    TYPE i,
