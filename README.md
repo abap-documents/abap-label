@@ -53,7 +53,8 @@ DATA(lv_program) = lo_label->render( ).
 DATA(lv_svg) = lo_label->preview( ).
 ```
 
-`render( )` returns the program as a string, one command per line:
+`render( )` returns the program as a string, a line for each command of the frame and for each
+field:
 
 ```
 ^XA

@@ -439,7 +439,8 @@ CLASS zabapdoc_cl_adoc_label DEFINITION
       RETURNING
         VALUE(result) TYPE ty_s_label.
 
-    "! The label in the printer language, one command per line
+    "! The label in the printer language: a line for each command of the
+    "! frame and for each field
     METHODS render
       RETURNING
         VALUE(result) TYPE string.

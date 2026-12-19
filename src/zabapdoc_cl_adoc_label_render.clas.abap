@@ -8,7 +8,8 @@ CLASS zabapdoc_cl_adoc_label_render DEFINITION
     " The label in the printer language: the frame of the format - its
     " start, UTF-8 as the character set, the print width, the label length,
     " the label home - and one field per element, in dots of the printer.
-    " One command per line; the printer ignores the line feeds.
+    " A line for each command of the frame and for each field; the printer
+    " ignores the line feeds.
 
     "! The label in the printer language
     "! @parameter label | the model, as zabapdoc_cl_adoc_label=>get( ) returns it
