@@ -287,8 +287,9 @@ CLASS zabapdoc_cl_adoc_label DEFINITION
 
     "! A box: a frame of a thickness, filled when the thickness reaches
     "! half of its shorter side; its corners rounded from 0 (none) to 8
-    "! (as round as the shorter side allows). Raises for a size that is not
-    "! positive and for a rounding outside of 0 to 8
+    "! (as round as the shorter side allows). Raises for a position left of
+    "! or above the label, a size that is not positive, a rounding outside
+    "! of 0 to 8, a negative thickness and an unknown colour
     "! @parameter x         | the left edge, in millimetres
     "! @parameter y         | the top edge, in millimetres
     "! @parameter width     | the width, in millimetres
@@ -310,7 +311,8 @@ CLASS zabapdoc_cl_adoc_label DEFINITION
 
     "! A line from one point to another. A horizontal line lies below its
     "! points, a vertical one right of them; any other is drawn as a
-    "! diagonal in the box of both points
+    "! diagonal in the box of both points. Raises for a point left of or
+    "! above the label, a negative thickness and an unknown colour
     "! @parameter x1        | the first point, in millimetres
     "! @parameter y1        | the first point, in millimetres
     "! @parameter x2        | the second point, in millimetres
@@ -330,8 +332,9 @@ CLASS zabapdoc_cl_adoc_label DEFINITION
 
     "! An ellipse in the box of a width and a height - a circle when both
     "! are the same: a ring of a thickness inside the box, filled when the
-    "! thickness reaches half of the shorter side. Raises for a size of
-    "! less than 3 or more than 4095 dots
+    "! thickness reaches half of the shorter side. Raises for a position
+    "! left of or above the label, a size of less than 3 or more than 4095
+    "! dots, a negative thickness and an unknown colour
     "! @parameter x         | the left edge of its box, in millimetres
     "! @parameter y         | the top edge of its box, in millimetres
     "! @parameter width     | the width, in millimetres
@@ -387,8 +390,9 @@ CLASS zabapdoc_cl_adoc_label DEFINITION
         VALUE(result) TYPE REF TO zabapdoc_cl_adoc_label.
 
     "! A monochrome bitmap, one character per dot of the printer: its rows
-    "! from the top, `1` black, `0` white. Raises unless all rows are of the
-    "! same length and hold 0 and 1 only
+    "! from the top, `1` black, `0` white. Raises for a position left of or
+    "! above the label and unless there is at least one row, all rows of
+    "! the same length, not empty, holding 0 and 1 only
     "! @parameter x    | the left edge, in millimetres
     "! @parameter y    | the top edge, in millimetres
     "! @parameter rows | the rows from the top
