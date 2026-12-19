@@ -166,7 +166,7 @@ preview shows it. Say which checks ran; never claim a system test or a printed l
 10. **One task, one change**, in the order of TODO.md, the task ticked in the same change.
     Where a task leaves a choice open, take the simplest that meets its "Done when" and write
     the decision under "Decisions".
-11. Do not widen the scope: what README lists under "Not in scope" stays out.
+11. Do not widen the scope: what README lists under "Not supported" stays out.
 12. No file, comment or commit names who wrote it or how; sample data is made up
     (`ACME GmbH`, `Example AG`).
 
