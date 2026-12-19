@@ -716,7 +716,7 @@ CLASS zabapdoc_cl_adoc_label IMPLEMENTATION.
             val = |Label: the barcode type "{ type }" is none of CODE128, GS1_128, EAN13, QR, DATAMATRIX|.
       ENDIF.
       IF ls_element-barcode = cs_barcode-qr.
-        ls_element-ecc = to_upper( ecc ).
+        ls_element-ecc = to_upper( condense( ecc ) ).
       ENDIF.
     ENDIF.
 
@@ -741,8 +741,9 @@ CLASS zabapdoc_cl_adoc_label IMPLEMENTATION.
         ls_element-text = condense( ls_element-text ).
         zabapdoc_cl_adoc_label_bcode=>ean13( ls_element-text ).
       WHEN cs_barcode-qr.
-        " the printer draws a QR code always upright
-        ls_element-ecc = to_upper( ecc ).
+        " the printer draws a QR code always upright; the error correction
+        " without blanks, as the copy reads it
+        ls_element-ecc = to_upper( condense( ecc ) ).
         IF ls_element-orientation <> cs_orientation-normal.
           RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
             EXPORTING
