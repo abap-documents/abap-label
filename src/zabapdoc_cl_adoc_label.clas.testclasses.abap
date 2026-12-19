@@ -932,9 +932,16 @@ CLASS ltcl_label IMPLEMENTATION.
                        module = 1
                        ecc    = `h`
                        data   = `4711` ).
+    " the error correction without blanks, as the copy reads it
+    lo_label->barcode( type = zabapdoc_cl_adoc_label=>cs_barcode-qr
+                       x    = 5
+                       y    = 5
+                       ecc  = ` q `
+                       data = `4711` ).
 
     cl_abap_unit_assert=>assert_equals( exp = |^FO600,176^BQN,2,4^FDMM,B0026https://example.com/p/4711^FS\n| &&
-                                              |^FO40,40^BQN,2,8^FDHM,B00044711^FS\n|
+                                              |^FO40,40^BQN,2,8^FDHM,B00044711^FS\n| &&
+                                              |^FO40,40^BQN,2,4^FDQM,B00044711^FS\n|
                                         act = fields( lo_label ) ).
 
   ENDMETHOD.

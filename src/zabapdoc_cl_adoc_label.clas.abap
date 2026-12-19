@@ -112,12 +112,13 @@ CLASS zabapdoc_cl_adoc_label DEFINITION
         x2          TYPE ty_mm,
         "! the second point of a line
         y2          TYPE ty_mm,
-        "! of a box its width, of a text the width of its characters
+        "! of a box or an ellipse its width, of a text the width of its
+        "! characters
         width       TYPE ty_mm,
-        "! of a box its height, of a text the height of its characters,
-        "! of a linear barcode the height of its bars
+        "! of a box or an ellipse its height, of a text the height of its
+        "! characters, of a linear barcode the height of its bars
         height      TYPE ty_mm,
-        "! the thickness of a frame or a line
+        "! the thickness of a frame, a line or the ring of an ellipse
         thickness   TYPE ty_mm,
         "! the rounding of the corners of a box, 0 to 8
         rounding    TYPE i,
@@ -287,8 +288,9 @@ CLASS zabapdoc_cl_adoc_label DEFINITION
 
     "! A box: a frame of a thickness, filled when the thickness reaches
     "! half of its shorter side; its corners rounded from 0 (none) to 8
-    "! (as round as the shorter side allows). Raises for a size that is not
-    "! positive and for a rounding outside of 0 to 8
+    "! (as round as the shorter side allows). Raises for a position left of
+    "! or above the label, a size that is not positive, a rounding outside
+    "! of 0 to 8, a negative thickness and an unknown colour
     "! @parameter x         | the left edge, in millimetres
     "! @parameter y         | the top edge, in millimetres
     "! @parameter width     | the width, in millimetres
@@ -310,7 +312,8 @@ CLASS zabapdoc_cl_adoc_label DEFINITION
 
     "! A line from one point to another. A horizontal line lies below its
     "! points, a vertical one right of them; any other is drawn as a
-    "! diagonal in the box of both points
+    "! diagonal in the box of both points. Raises for a point left of or
+    "! above the label, a negative thickness and an unknown colour
     "! @parameter x1        | the first point, in millimetres
     "! @parameter y1        | the first point, in millimetres
     "! @parameter x2        | the second point, in millimetres
@@ -330,8 +333,9 @@ CLASS zabapdoc_cl_adoc_label DEFINITION
 
     "! An ellipse in the box of a width and a height - a circle when both
     "! are the same: a ring of a thickness inside the box, filled when the
-    "! thickness reaches half of the shorter side. Raises for a size of
-    "! less than 3 or more than 4095 dots
+    "! thickness reaches half of the shorter side. Raises for a position
+    "! left of or above the label, a size of less than 3 or more than 4095
+    "! dots, a negative thickness and an unknown colour
     "! @parameter x         | the left edge of its box, in millimetres
     "! @parameter y         | the top edge of its box, in millimetres
     "! @parameter width     | the width, in millimetres
@@ -387,8 +391,9 @@ CLASS zabapdoc_cl_adoc_label DEFINITION
         VALUE(result) TYPE REF TO zabapdoc_cl_adoc_label.
 
     "! A monochrome bitmap, one character per dot of the printer: its rows
-    "! from the top, `1` black, `0` white. Raises unless all rows are of the
-    "! same length and hold 0 and 1 only
+    "! from the top, `1` black, `0` white. Raises for a position left of or
+    "! above the label and unless there is at least one row, all rows of
+    "! the same length, not empty, holding 0 and 1 only
     "! @parameter x    | the left edge, in millimetres
     "! @parameter y    | the top edge, in millimetres
     "! @parameter rows | the rows from the top
@@ -434,7 +439,8 @@ CLASS zabapdoc_cl_adoc_label DEFINITION
       RETURNING
         VALUE(result) TYPE ty_s_label.
 
-    "! The label in the printer language, one command per line
+    "! The label in the printer language: a line for each command of the
+    "! frame and for each field
     METHODS render
       RETURNING
         VALUE(result) TYPE string.
@@ -716,7 +722,7 @@ CLASS zabapdoc_cl_adoc_label IMPLEMENTATION.
             val = |Label: the barcode type "{ type }" is none of CODE128, GS1_128, EAN13, QR, DATAMATRIX|.
       ENDIF.
       IF ls_element-barcode = cs_barcode-qr.
-        ls_element-ecc = to_upper( ecc ).
+        ls_element-ecc = to_upper( condense( ecc ) ).
       ENDIF.
     ENDIF.
 
@@ -741,8 +747,9 @@ CLASS zabapdoc_cl_adoc_label IMPLEMENTATION.
         ls_element-text = condense( ls_element-text ).
         zabapdoc_cl_adoc_label_bcode=>ean13( ls_element-text ).
       WHEN cs_barcode-qr.
-        " the printer draws a QR code always upright
-        ls_element-ecc = to_upper( ecc ).
+        " the printer draws a QR code always upright; the error correction
+        " without blanks, as the copy reads it
+        ls_element-ecc = to_upper( condense( ecc ) ).
         IF ls_element-orientation <> cs_orientation-normal.
           RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
             EXPORTING
