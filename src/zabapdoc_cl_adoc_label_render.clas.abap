@@ -237,7 +237,7 @@ CLASS zabapdoc_cl_adoc_label_render IMPLEMENTATION.
   METHOD box.
 
     " the graphic box: width and height not less than the thickness, the
-    " thickness one dot at least, black, the rounding as it is
+    " thickness one dot at least, its colour, the rounding as it is
     DATA(lv_thickness) = nmax( val1 = 1
                                val2 = zabapdoc_cl_adoc_label=>dots( mm         = element-thickness
                                                                      resolution = resolution ) ).
