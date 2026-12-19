@@ -95,14 +95,17 @@ CLASS zabapdoc_cl_adoc_label_demo IMPLEMENTATION.
   METHOD logo.
 
     DATA lv_row TYPE string.
+      DATA lv_y TYPE i.
+        DATA lv_x TYPE i.
+        DATA lv_distance TYPE i.
 
     " a ring with a filled square in it
     DO 64 TIMES.
-      DATA(lv_y) = sy-index - 1.
+      lv_y = sy-index - 1.
       CLEAR lv_row.
       DO 64 TIMES.
-        DATA(lv_x) = sy-index - 1.
-        DATA(lv_distance) = ( lv_x - 32 ) * ( lv_x - 32 ) + ( lv_y - 32 ) * ( lv_y - 32 ).
+        lv_x = sy-index - 1.
+        lv_distance = ( lv_x - 32 ) * ( lv_x - 32 ) + ( lv_y - 32 ) * ( lv_y - 32 ).
         IF ( lv_distance <= 900 AND lv_distance >= 625 ) OR ( lv_x BETWEEN 24 AND 40 AND lv_y BETWEEN 24 AND 40 ).
           lv_row = lv_row && `1`.
         ELSE.

@@ -150,9 +150,14 @@ CLASS zabapdoc_cl_adoc_label_render IMPLEMENTATION.
 
   METHOD render.
 
-    DATA(lv_width) = zabapdoc_cl_adoc_label=>dots( mm         = label-width
+    DATA lv_width TYPE i.
+    DATA lv_length TYPE i.
+    DATA ls_element LIKE LINE OF label-t_element.
+      DATA lv_field TYPE string.
+        DATA lv_origin TYPE i.
+    lv_width = zabapdoc_cl_adoc_label=>dots( mm         = label-width
                                                     resolution = label-resolution ).
-    DATA(lv_length) = zabapdoc_cl_adoc_label=>dots( mm         = label-height
+    lv_length = zabapdoc_cl_adoc_label=>dots( mm         = label-height
                                                      resolution = label-resolution ).
 
     " start of the format, UTF-8, print width, label length, label home
@@ -162,8 +167,8 @@ CLASS zabapdoc_cl_adoc_label_render IMPLEMENTATION.
              |^LL{ lv_length }\n| &&
              |^LH0,0\n|.
 
-    LOOP AT label-t_element INTO DATA(ls_element).
-      DATA(lv_field) = ``.
+    LOOP AT label-t_element INTO ls_element.
+      lv_field = ``.
       CASE ls_element-kind.
         WHEN zabapdoc_cl_adoc_label=>cs_kind-text.
           lv_field = text( element    = ls_element
@@ -186,7 +191,7 @@ CLASS zabapdoc_cl_adoc_label_render IMPLEMENTATION.
       ENDCASE.
       " printed in reverse: the field reverse command behind the origin
       IF ls_element-reverse = abap_true.
-        DATA(lv_origin) = find( val = lv_field
+        lv_origin = find( val = lv_field
                                 sub = `^`
                                 occ = 2 ).
         lv_field = substring( val = lv_field
@@ -208,9 +213,11 @@ CLASS zabapdoc_cl_adoc_label_render IMPLEMENTATION.
   METHOD text.
 
     " the font: its name, orientation, height and width of the characters
-    DATA(ls_size) = zabapdoc_cl_adoc_label=>font_dots( element    = element
+    DATA ls_size TYPE zabapdoc_cl_adoc_label=>ty_s_font_dots.
+    DATA lv_font LIKE element-font.
+    ls_size = zabapdoc_cl_adoc_label=>font_dots( element    = element
                                                         resolution = resolution ).
-    DATA(lv_font) = element-font.
+    lv_font = element-font.
     IF lv_font IS INITIAL.
       lv_font = zabapdoc_cl_adoc_label=>cs_font-scalable.
     ENDIF.
@@ -239,13 +246,16 @@ CLASS zabapdoc_cl_adoc_label_render IMPLEMENTATION.
 
     " the graphic box: width and height not less than the thickness, the
     " thickness one dot at least, its colour, the rounding as it is
-    DATA(lv_thickness) = nmax( val1 = 1
+    DATA lv_thickness TYPE i.
+    DATA lv_width TYPE i.
+    DATA lv_height TYPE i.
+    lv_thickness = nmax( val1 = 1
                                val2 = zabapdoc_cl_adoc_label=>dots( mm         = element-thickness
                                                                      resolution = resolution ) ).
-    DATA(lv_width) = nmax( val1 = lv_thickness
+    lv_width = nmax( val1 = lv_thickness
                            val2 = zabapdoc_cl_adoc_label=>dots( mm         = element-width
                                                                  resolution = resolution ) ).
-    DATA(lv_height) = nmax( val1 = lv_thickness
+    lv_height = nmax( val1 = lv_thickness
                             val2 = zabapdoc_cl_adoc_label=>dots( mm         = element-height
                                                                   resolution = resolution ) ).
 
@@ -260,23 +270,32 @@ CLASS zabapdoc_cl_adoc_label_render IMPLEMENTATION.
 
     DATA lv_orientation TYPE string.
 
-    DATA(lv_thickness) = nmax( val1 = 1
+    DATA lv_thickness TYPE i.
+    DATA lv_x1 TYPE i.
+    DATA lv_y1 TYPE i.
+    DATA lv_x2 TYPE i.
+    DATA lv_y2 TYPE i.
+    DATA lv_left TYPE i.
+    DATA lv_top TYPE i.
+    DATA lv_width TYPE i.
+    DATA lv_height TYPE i.
+    lv_thickness = nmax( val1 = 1
                                val2 = zabapdoc_cl_adoc_label=>dots( mm         = element-thickness
                                                                      resolution = resolution ) ).
-    DATA(lv_x1) = zabapdoc_cl_adoc_label=>dots( mm         = element-x
+    lv_x1 = zabapdoc_cl_adoc_label=>dots( mm         = element-x
                                                  resolution = resolution ).
-    DATA(lv_y1) = zabapdoc_cl_adoc_label=>dots( mm         = element-y
+    lv_y1 = zabapdoc_cl_adoc_label=>dots( mm         = element-y
                                                  resolution = resolution ).
-    DATA(lv_x2) = zabapdoc_cl_adoc_label=>dots( mm         = element-x2
+    lv_x2 = zabapdoc_cl_adoc_label=>dots( mm         = element-x2
                                                  resolution = resolution ).
-    DATA(lv_y2) = zabapdoc_cl_adoc_label=>dots( mm         = element-y2
+    lv_y2 = zabapdoc_cl_adoc_label=>dots( mm         = element-y2
                                                  resolution = resolution ).
-    DATA(lv_left) = nmin( val1 = lv_x1
+    lv_left = nmin( val1 = lv_x1
                           val2 = lv_x2 ).
-    DATA(lv_top) = nmin( val1 = lv_y1
+    lv_top = nmin( val1 = lv_y1
                          val2 = lv_y2 ).
-    DATA(lv_width) = abs( lv_x2 - lv_x1 ).
-    DATA(lv_height) = abs( lv_y2 - lv_y1 ).
+    lv_width = abs( lv_x2 - lv_x1 ).
+    lv_height = abs( lv_y2 - lv_y1 ).
 
     result = |^FO{ lv_left },{ lv_top }|.
     IF lv_height = 0.
@@ -304,9 +323,13 @@ CLASS zabapdoc_cl_adoc_label_render IMPLEMENTATION.
 
   METHOD barcode.
 
-    DATA(lv_module) = zabapdoc_cl_adoc_label=>dots( mm         = element-module
+    DATA lv_module TYPE i.
+    DATA lv_height TYPE i.
+        DATA lv_bytes TYPE n LENGTH 4.
+        DATA lv_size TYPE i.
+    lv_module = zabapdoc_cl_adoc_label=>dots( mm         = element-module
                                                      resolution = resolution ).
-    DATA(lv_height) = zabapdoc_cl_adoc_label=>dots( mm         = element-height
+    lv_height = zabapdoc_cl_adoc_label=>dots( mm         = element-height
                                                      resolution = resolution ).
 
     result = origin( x          = element-x
@@ -335,7 +358,6 @@ CLASS zabapdoc_cl_adoc_label_render IMPLEMENTATION.
         " QR: upright, model 2, the module as magnification; the data
         " with its error correction, input by hand, in byte mode with its
         " length in bytes of UTF-8 - the mode and the version the copy takes
-        DATA lv_bytes TYPE n LENGTH 4.
         lv_bytes = xstrlen( zabapdoc_cl_adoc_label_ctx=>conv_get_xstring_by_string( element-text ) ).
         result = result && |^BQN,2,{ lv_module }| &&
                  field_data( |{ element-ecc }M,B{ lv_bytes }{ element-text }| ) && |\n|.
@@ -343,7 +365,7 @@ CLASS zabapdoc_cl_adoc_label_render IMPLEMENTATION.
         " Data Matrix: orientation, the module, ECC 200, as many rows and
         " columns as the copy's symbol has, no format, the underscore as
         " escape character - an underscore of the data is written twice
-        DATA(lv_size) = lines( zabapdoc_cl_adoc_label_bcode=>datamatrix( element-text ) ).
+        lv_size = lines( zabapdoc_cl_adoc_label_bcode=>datamatrix( element-text ) ).
         result = result && |^BX{ element-orientation },{ lv_module },200,{ lv_size },{ lv_size },,_| &&
                  field_data( replace( val  = element-text
                                       sub  = `_`
@@ -360,13 +382,30 @@ CLASS zabapdoc_cl_adoc_label_render IMPLEMENTATION.
     DATA lv_first TYPE i.
     DATA lv_run   TYPE i.
 
-    DATA(lt_symbol) = symbols( |{ val }| ).
-    DATA(lv_count) = lines( lt_symbol ).
+    DATA lt_symbol TYPE string_table.
+    DATA lv_count TYPE i.
+    FIELD-SYMBOLS <temp2> LIKE LINE OF lt_symbol.
+    DATA temp3 LIKE sy-tabix.
+      DATA lv_symbol LIKE LINE OF lt_symbol.
+      FIELD-SYMBOLS <temp1> LIKE LINE OF lt_symbol.
+      DATA temp2 LIKE sy-tabix.
+          FIELD-SYMBOLS <temp4> LIKE LINE OF lt_symbol.
+          DATA temp5 LIKE sy-tabix.
+    lt_symbol = symbols( |{ val }| ).
+    lv_count = lines( lt_symbol ).
 
     " the start: C when the data begins with four digits - behind an FNC1,
     " where GS1 data begins - or is two digits alone
     lv_first = 1.
-    IF lv_count > 0 AND lt_symbol[ 1 ] = c_fnc1.
+    IF lv_count > 0.
+      temp3 = sy-tabix.
+      READ TABLE lt_symbol INDEX 1 ASSIGNING <temp2>.
+      sy-tabix = temp3.
+      IF sy-subrc <> 0.
+        ASSERT 1 = 0.
+      ENDIF.
+    ENDIF.
+    IF lv_count > 0 AND <temp2> = c_fnc1.
       lv_first = 2.
     ENDIF.
     lv_run = digits( symbols = lt_symbol
@@ -381,7 +420,13 @@ CLASS zabapdoc_cl_adoc_label_render IMPLEMENTATION.
 
     lv_index = 1.
     WHILE lv_index <= lv_count.
-      DATA(lv_symbol) = lt_symbol[ lv_index ].
+      temp2 = sy-tabix.
+      READ TABLE lt_symbol INDEX lv_index ASSIGNING <temp1>.
+      sy-tabix = temp2.
+      IF sy-subrc <> 0.
+        ASSERT 1 = 0.
+      ENDIF.
+      lv_symbol = <temp1>.
 
       IF lv_symbol = c_fnc1.
         result = result && `>8`.
@@ -394,7 +439,13 @@ CLASS zabapdoc_cl_adoc_label_render IMPLEMENTATION.
 
       IF lv_set = `C`.
         IF lv_run >= 2.
-          result = result && lv_symbol && lt_symbol[ lv_index + 1 ].
+          temp5 = sy-tabix.
+          READ TABLE lt_symbol INDEX lv_index + 1 ASSIGNING <temp4>.
+          sy-tabix = temp5.
+          IF sy-subrc <> 0.
+            ASSERT 1 = 0.
+          ENDIF.
+          result = result && lv_symbol && <temp4>.
           lv_index = lv_index + 2.
           CONTINUE.
         ENDIF.
@@ -433,13 +484,18 @@ CLASS zabapdoc_cl_adoc_label_render IMPLEMENTATION.
     DATA lv_rest  TYPE string.
     DATA lv_close TYPE i.
     DATA lv_next  TYPE i.
+        DATA temp1 TYPE string.
+    DATA temp6 TYPE xstring.
+    DATA lv_separator TYPE string.
+    DATA lv_data TYPE string.
+    DATA lt_field TYPE STANDARD TABLE OF string WITH DEFAULT KEY.
+    DATA lv_field LIKE LINE OF lt_field.
 
     IF strlen( val ) = 0 OR val(1) <> `(`.
       " a blank is a character of its own: substring( ) keeps it
       DO strlen( val ) TIMES.
-        INSERT substring( val = val
-                          off = sy-index - 1
-                          len = 1 ) INTO TABLE result.
+        temp1 = substring( val = val off = sy-index - 1 len = 1 ).
+        INSERT temp1 INTO TABLE result.
       ENDDO.
       RETURN.
     ENDIF.
@@ -476,13 +532,14 @@ CLASS zabapdoc_cl_adoc_label_render IMPLEMENTATION.
 
     " the element string with a group separator behind every value of a
     " variable length that is followed by another: there the symbol has FNC1
-    DATA(lv_separator) = zabapdoc_cl_adoc_label_ctx=>conv_get_string_by_xstring( CONV xstring( `1D` ) ).
-    DATA(lv_data) = zabapdoc_cl_adoc_label_ctx=>barcode_gs1_build( t_gs1       = lt_gs1
+    temp6 = `1D`.
+    lv_separator = zabapdoc_cl_adoc_label_ctx=>conv_get_string_by_xstring( temp6 ).
+    lv_data = zabapdoc_cl_adoc_label_ctx=>barcode_gs1_build( t_gs1       = lt_gs1
                                                                     separator   = lv_separator
                                                                     check_digit = abap_true ).
     INSERT c_fnc1 INTO TABLE result.
-    SPLIT lv_data AT lv_separator INTO TABLE DATA(lt_field).
-    LOOP AT lt_field INTO DATA(lv_field).
+    SPLIT lv_data AT lv_separator INTO TABLE lt_field.
+    LOOP AT lt_field INTO lv_field.
       IF sy-tabix > 1.
         INSERT c_fnc1 INTO TABLE result.
       ENDIF.
@@ -494,10 +551,19 @@ CLASS zabapdoc_cl_adoc_label_render IMPLEMENTATION.
   METHOD digits.
 
     DATA lv_index TYPE i.
+      DATA lv_symbol LIKE LINE OF symbols.
+      FIELD-SYMBOLS <temp3> LIKE LINE OF symbols.
+      DATA temp4 LIKE sy-tabix.
 
     lv_index = from.
     WHILE lv_index <= lines( symbols ).
-      DATA(lv_symbol) = symbols[ lv_index ].
+      temp4 = sy-tabix.
+      READ TABLE symbols INDEX lv_index ASSIGNING <temp3>.
+      sy-tabix = temp4.
+      IF sy-subrc <> 0.
+        ASSERT 1 = 0.
+      ENDIF.
+      lv_symbol = <temp3>.
       IF strlen( lv_symbol ) <> 1 OR lv_symbol CN `0123456789`.
         EXIT.
       ENDIF.
@@ -512,8 +578,10 @@ CLASS zabapdoc_cl_adoc_label_render IMPLEMENTATION.
     " the graphic field in ASCII hexadecimal, compressed: the number of
     " bytes twice (for the ASCII form both are those of the image), the
     " bytes of a row
-    DATA(lv_bytes) = zabapdoc_cl_adoc_label_image=>bytes_per_row( element-t_row ).
-    DATA(lv_total) = lv_bytes * lines( element-t_row ).
+    DATA lv_bytes TYPE i.
+    DATA lv_total TYPE i.
+    lv_bytes = zabapdoc_cl_adoc_label_image=>bytes_per_row( element-t_row ).
+    lv_total = lv_bytes * lines( element-t_row ).
 
     result = origin( x          = element-x
                      y          = element-y
@@ -527,11 +595,14 @@ CLASS zabapdoc_cl_adoc_label_render IMPLEMENTATION.
 
     " the graphic circle when width and height are the same, else the
     " graphic ellipse; the thickness two dots at least
-    DATA(lv_width) = zabapdoc_cl_adoc_label=>dots( mm         = element-width
+    DATA lv_width TYPE i.
+    DATA lv_height TYPE i.
+    DATA lv_thickness TYPE i.
+    lv_width = zabapdoc_cl_adoc_label=>dots( mm         = element-width
                                                     resolution = resolution ).
-    DATA(lv_height) = zabapdoc_cl_adoc_label=>dots( mm         = element-height
+    lv_height = zabapdoc_cl_adoc_label=>dots( mm         = element-height
                                                      resolution = resolution ).
-    DATA(lv_thickness) = nmax( val1 = 2
+    lv_thickness = nmax( val1 = 2
                                val2 = zabapdoc_cl_adoc_label=>dots( mm         = element-thickness
                                                                      resolution = resolution ) ).
 
@@ -560,11 +631,12 @@ CLASS zabapdoc_cl_adoc_label_render IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD readable_font.
+    DATA lv_height TYPE i.
 
     IF element-readable IS INITIAL.
       RETURN.
     ENDIF.
-    DATA(lv_height) = nmax( val1 = 10
+    lv_height = nmax( val1 = 10
                             val2 = zabapdoc_cl_adoc_label=>dots( mm         = zabapdoc_cl_adoc_label=>readable_height
                                                                   resolution = resolution ) ).
     result = |^A0{ element-orientation },{ lv_height },{ lv_height }|.

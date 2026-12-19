@@ -49,10 +49,19 @@ CLASS ltcl_tmpl IMPLEMENTATION.
 
     " the placeholders filled, names compared without regard to case; the
     " SSCC one digit short gets its check digit in the barcode
-    DATA(lo_label) = zabapdoc_cl_adoc_label_tmpl=>fill(
+    DATA temp1 TYPE zabapdoc_cl_adoc_label_tmpl=>ty_t_value.
+    DATA temp2 LIKE LINE OF temp1.
+    DATA lo_label TYPE REF TO zabapdoc_cl_adoc_label.
+    CLEAR temp1.
+    temp2-name = `NAME`.
+    temp2-value = `ACME GmbH`.
+    INSERT temp2 INTO TABLE temp1.
+    temp2-name = `sscc`.
+    temp2-value = `34012345000000001`.
+    INSERT temp2 INTO TABLE temp1.
+    lo_label = zabapdoc_cl_adoc_label_tmpl=>fill(
         template = pallet( )
-        t_value  = VALUE #( ( name = `NAME` value = `ACME GmbH` )
-                            ( name = `sscc` value = `34012345000000001` ) ) ).
+        t_value  = temp1 ).
 
     cl_abap_unit_assert=>assert_false( lo_label->is_template( ) ).
     cl_abap_unit_assert=>assert_equals(
@@ -74,48 +83,96 @@ CLASS ltcl_tmpl IMPLEMENTATION.
         sscc TYPE c LENGTH 17,
       END OF ty_s_pallet.
 
-    DATA(lo_label) = zabapdoc_cl_adoc_label_tmpl=>fill_structure(
+    DATA temp3 TYPE ty_s_pallet.
+    DATA lo_label TYPE REF TO zabapdoc_cl_adoc_label.
+    DATA lt_element TYPE zabapdoc_cl_adoc_label=>ty_t_element.
+    FIELD-SYMBOLS <temp4> LIKE LINE OF lt_element.
+    DATA temp5 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp6> LIKE LINE OF lt_element.
+    DATA temp7 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp8> LIKE LINE OF lt_element.
+    DATA temp9 LIKE sy-tabix.
+    CLEAR temp3.
+    temp3-name = `Example AG`.
+    temp3-sscc = `34012345000000002`.
+    lo_label = zabapdoc_cl_adoc_label_tmpl=>fill_structure(
         template = pallet( )
-        data     = VALUE ty_s_pallet( name = `Example AG`
-                                      sscc = `34012345000000002` ) ).
+        data     = temp3 ).
 
-    DATA(lt_element) = lo_label->get( )-t_element.
+    lt_element = lo_label->get( )-t_element.
+    temp5 = sy-tabix.
+    READ TABLE lt_element INDEX 1 ASSIGNING <temp4>.
+    sy-tabix = temp5.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `Example AG`
-                                        act = lt_element[ 1 ]-text ).
+                                        act = <temp4>-text ).
+    temp7 = sy-tabix.
+    READ TABLE lt_element INDEX 2 ASSIGNING <temp6>.
+    sy-tabix = temp7.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `(00)34012345000000002`
-                                        act = lt_element[ 2 ]-text ).
+                                        act = <temp6>-text ).
+    temp9 = sy-tabix.
+    READ TABLE lt_element INDEX 3 ASSIGNING <temp8>.
+    sy-tabix = temp9.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `SSCC 34012345000000002`
-                                        act = lt_element[ 3 ]-text ).
+                                        act = <temp8>-text ).
 
   ENDMETHOD.
 
   METHOD braces.
 
+    DATA temp10 TYPE zabapdoc_cl_adoc_label_tmpl=>ty_t_value.
+    DATA temp11 LIKE LINE OF temp10.
+    CLEAR temp10.
+    temp11-name = `LOT`.
+    temp11-value = `LOT42`.
+    INSERT temp11 INTO TABLE temp10.
     cl_abap_unit_assert=>assert_equals(
         exp = `{lot} is LOT42}`
         act = zabapdoc_cl_adoc_label_tmpl=>replace_placeholders(
                   val     = `{{lot}} is {lot}}}`
-                  t_value = VALUE #( ( name = `LOT` value = `LOT42` ) ) ) ).
+                  t_value = temp10 ) ).
 
   ENDMETHOD.
 
   METHOD names.
 
-    DATA(lo_template) = pallet( ).
+    DATA lo_template TYPE REF TO zabapdoc_cl_adoc_label.
+    DATA temp12 TYPE string_table.
+    lo_template = pallet( ).
     lo_template->text( x = 50 y = 5 height = 3 text = `{{not}} {Lot} {name}` ).
 
-    cl_abap_unit_assert=>assert_equals( exp = VALUE string_table( ( `NAME` ) ( `SSCC` ) ( `LOT` ) )
+    CLEAR temp12.
+    INSERT `NAME` INTO TABLE temp12.
+    INSERT `SSCC` INTO TABLE temp12.
+    INSERT `LOT` INTO TABLE temp12.
+    cl_abap_unit_assert=>assert_equals( exp = temp12
                                         act = zabapdoc_cl_adoc_label_tmpl=>names( lo_template ) ).
 
   ENDMETHOD.
 
   METHOD value_missing.
+        DATA temp14 TYPE zabapdoc_cl_adoc_label_tmpl=>ty_t_value.
+        DATA temp15 LIKE LINE OF temp14.
+        DATA lx_error TYPE REF TO zabapdoc_cx_adoc_label_error.
 
     TRY.
+        CLEAR temp14.
+        temp15-name = `NAME`.
+        temp15-value = `ACME GmbH`.
+        INSERT temp15 INTO TABLE temp14.
         zabapdoc_cl_adoc_label_tmpl=>fill( template = pallet( )
-                                            t_value  = VALUE #( ( name = `NAME` value = `ACME GmbH` ) ) ).
+                                            t_value  = temp14 ).
         cl_abap_unit_assert=>fail( `no value for sscc` ).
-      CATCH zabapdoc_cx_adoc_label_error INTO DATA(lx_error).
+      CATCH zabapdoc_cx_adoc_label_error INTO lx_error.
         cl_abap_unit_assert=>assert_char_cp( exp = `*{SSCC}*`
                                              act = lx_error->get_text( ) ).
     ENDTRY.
@@ -123,16 +180,20 @@ CLASS ltcl_tmpl IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD brace_alone.
+        DATA temp16 TYPE zabapdoc_cl_adoc_label_tmpl=>ty_t_value.
+        DATA temp17 TYPE zabapdoc_cl_adoc_label_tmpl=>ty_t_value.
 
     TRY.
+        CLEAR temp16.
         zabapdoc_cl_adoc_label_tmpl=>replace_placeholders( val     = `a } b`
-                                                            t_value = VALUE #( ) ).
+                                                            t_value = temp16 ).
         cl_abap_unit_assert=>fail( `a brace alone` ).
       CATCH zabapdoc_cx_adoc_label_error ##NO_HANDLER.
     ENDTRY.
     TRY.
+        CLEAR temp17.
         zabapdoc_cl_adoc_label_tmpl=>replace_placeholders( val     = `a { b`
-                                                            t_value = VALUE #( ) ).
+                                                            t_value = temp17 ).
         cl_abap_unit_assert=>fail( `a brace not closed` ).
       CATCH zabapdoc_cx_adoc_label_error ##NO_HANDLER.
     ENDTRY.
@@ -143,7 +204,10 @@ CLASS ltcl_tmpl IMPLEMENTATION.
 
     " the template takes {ean} as the data of an EAN-13; filled with
     " letters, the barcode refuses it
-    DATA(lo_template) = zabapdoc_cl_adoc_label=>template( width      = 50
+    DATA lo_template TYPE REF TO zabapdoc_cl_adoc_label.
+        DATA temp18 TYPE zabapdoc_cl_adoc_label_tmpl=>ty_t_value.
+        DATA temp19 LIKE LINE OF temp18.
+    lo_template = zabapdoc_cl_adoc_label=>template( width      = 50
                                                            height     = 30
                                                            resolution = 8 ).
     lo_template->barcode( type = zabapdoc_cl_adoc_label=>cs_barcode-ean13
@@ -151,8 +215,12 @@ CLASS ltcl_tmpl IMPLEMENTATION.
                           y    = 5
                           data = `{ean}` ).
     TRY.
+        CLEAR temp18.
+        temp19-name = `EAN`.
+        temp19-value = `ABC`.
+        INSERT temp19 INTO TABLE temp18.
         zabapdoc_cl_adoc_label_tmpl=>fill( template = lo_template
-                                            t_value  = VALUE #( ( name = `EAN` value = `ABC` ) ) ).
+                                            t_value  = temp18 ).
         cl_abap_unit_assert=>fail( `letters as an EAN-13` ).
       CATCH zabapdoc_cx_adoc_label_error ##NO_HANDLER.
     ENDTRY.
@@ -160,24 +228,65 @@ CLASS ltcl_tmpl IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD every_kind.
+    DATA temp20 TYPE string.
+    DATA temp21 TYPE string.
+    DATA temp22 TYPE string.
+    DATA temp23 TYPE string_table.
+    DATA temp25 TYPE string.
+    DATA temp26 TYPE string.
+    DATA temp27 TYPE string.
 
     label->box( x = 1 y = 1 width = 98 height = 58 thickness = '0.5' rounding = 2 ).
+    IF filled = abap_true.
+      temp20 = `ACME GmbH`.
+    ELSE.
+      temp20 = `{name}`.
+    ENDIF.
     label->text( x = 4 y = 4 height = 5
-                 text = COND #( WHEN filled = abap_true THEN `ACME GmbH` ELSE `{name}` ) ).
+                 text = temp20 ).
+    IF filled = abap_true.
+      temp21 = `Bin 04-12-3 {not a field}`.
+    ELSE.
+      temp21 = `Bin {bin} {{not a field}}`.
+    ENDIF.
     label->text( x = 4 y = 11 height = '2.25' font = `A`
-                 text = COND #( WHEN filled = abap_true THEN `Bin 04-12-3 {not a field}` ELSE `Bin {bin} {{not a field}}` ) ).
+                 text = temp21 ).
+    IF filled = abap_true.
+      temp22 = `Example AG, Müllerstraße 1`.
+    ELSE.
+      temp22 = `{to}`.
+    ENDIF.
     label->text_block( x = 60 y = 4 block_width = 35 max_lines = 3 height = 3 align = `R` reverse = abap_true
-                       text = COND #( WHEN filled = abap_true THEN `Example AG, Müllerstraße 1` ELSE `{to}` ) ).
+                       text = temp22 ).
     label->line( x1 = 1 y1 = 16 x2 = 99 y2 = 16 thickness = '0.3' color = `B` ).
     label->ellipse( x = 80 y = 18 width = 15 height = 10 ).
-    label->image( x = 80 y = 30 rows = VALUE #( ( `1111` ) ( `1001` ) ( `1111` ) ) ).
+    CLEAR temp23.
+    INSERT `1111` INTO TABLE temp23.
+    INSERT `1001` INTO TABLE temp23.
+    INSERT `1111` INTO TABLE temp23.
+    label->image( x = 80 y = 30 rows = temp23 ).
+    IF filled = abap_true.
+      temp25 = `(00)34012345000000001`.
+    ELSE.
+      temp25 = `(00){sscc}`.
+    ENDIF.
     label->barcode( type = zabapdoc_cl_adoc_label=>cs_barcode-gs1_128 x = 4 y = 20 height = 12
                     readable = `B`
-                    data = COND #( WHEN filled = abap_true THEN `(00)34012345000000001` ELSE `(00){sscc}` ) ).
+                    data = temp25 ).
+    IF filled = abap_true.
+      temp26 = `https://example.com/p/4711`.
+    ELSE.
+      temp26 = `https://example.com/p/{item}`.
+    ENDIF.
     label->barcode( type = zabapdoc_cl_adoc_label=>cs_barcode-qr x = 60 y = 20 ecc = `Q`
-                    data = COND #( WHEN filled = abap_true THEN `https://example.com/p/4711` ELSE `https://example.com/p/{item}` ) ).
+                    data = temp26 ).
+    IF filled = abap_true.
+      temp27 = `4711`.
+    ELSE.
+      temp27 = `{item}`.
+    ENDIF.
     label->barcode( type = zabapdoc_cl_adoc_label=>cs_barcode-datamatrix x = 60 y = 40 orientation = `R`
-                    data = COND #( WHEN filled = abap_true THEN `4711` ELSE `{item}` ) ).
+                    data = temp27 ).
     label->copies( 2 ).
 
   ENDMETHOD.
@@ -186,24 +295,41 @@ CLASS ltcl_tmpl IMPLEMENTATION.
 
     " a template of every kind of element, filled, gives what a label built
     " by hand with the same values gives - the program and the preview
-    DATA(lo_template) = zabapdoc_cl_adoc_label=>template( width      = 100
+    DATA lo_template TYPE REF TO zabapdoc_cl_adoc_label.
+    DATA lo_by_hand TYPE REF TO zabapdoc_cl_adoc_label.
+    DATA temp28 TYPE zabapdoc_cl_adoc_label_tmpl=>ty_t_value.
+    DATA temp29 LIKE LINE OF temp28.
+    DATA lo_filled TYPE REF TO zabapdoc_cl_adoc_label.
+    lo_template = zabapdoc_cl_adoc_label=>template( width      = 100
                                                            height     = 60
                                                            resolution = 12 ).
     every_kind( label  = lo_template
                 filled = abap_false ).
-    DATA(lo_by_hand) = zabapdoc_cl_adoc_label=>create( width      = 100
+    lo_by_hand = zabapdoc_cl_adoc_label=>create( width      = 100
                                                         height     = 60
                                                         resolution = 12 ).
     every_kind( label  = lo_by_hand
                 filled = abap_true ).
 
-    DATA(lo_filled) = zabapdoc_cl_adoc_label_tmpl=>fill(
+    CLEAR temp28.
+    temp29-name = `name`.
+    temp29-value = `ACME GmbH`.
+    INSERT temp29 INTO TABLE temp28.
+    temp29-name = `bin`.
+    temp29-value = `04-12-3`.
+    INSERT temp29 INTO TABLE temp28.
+    temp29-name = `to`.
+    temp29-value = `Example AG, Müllerstraße 1`.
+    INSERT temp29 INTO TABLE temp28.
+    temp29-name = `sscc`.
+    temp29-value = `34012345000000001`.
+    INSERT temp29 INTO TABLE temp28.
+    temp29-name = `item`.
+    temp29-value = `4711`.
+    INSERT temp29 INTO TABLE temp28.
+    lo_filled = zabapdoc_cl_adoc_label_tmpl=>fill(
         template = lo_template
-        t_value  = VALUE #( ( name = `name` value = `ACME GmbH` )
-                            ( name = `bin`  value = `04-12-3` )
-                            ( name = `to`   value = `Example AG, Müllerstraße 1` )
-                            ( name = `sscc` value = `34012345000000001` )
-                            ( name = `item` value = `4711` ) ) ).
+        t_value  = temp28 ).
 
     cl_abap_unit_assert=>assert_equals( exp = lo_by_hand->render( )
                                         act = lo_filled->render( ) ).
@@ -217,7 +343,11 @@ CLASS ltcl_tmpl IMPLEMENTATION.
   METHOD readme_example.
 
     " the template of README.md, as it stands there
-    DATA(lo_template) = zabapdoc_cl_adoc_label=>template( width      = 100
+    DATA lo_template TYPE REF TO zabapdoc_cl_adoc_label.
+    DATA temp30 TYPE zabapdoc_cl_adoc_label_tmpl=>ty_t_value.
+    DATA temp31 LIKE LINE OF temp30.
+    DATA lo_label TYPE REF TO zabapdoc_cl_adoc_label.
+    lo_template = zabapdoc_cl_adoc_label=>template( width      = 100
                                                            height     = 50
                                                            resolution = 8 ).
     lo_template->text( x = 5 y = 5 height = 5 text = `{name}` ).
@@ -227,10 +357,16 @@ CLASS ltcl_tmpl IMPLEMENTATION.
                           height = 15
                           data   = `(00){sscc}` ).
 
-    DATA(lo_label) = zabapdoc_cl_adoc_label_tmpl=>fill(
+    CLEAR temp30.
+    temp31-name = `name`.
+    temp31-value = `ACME GmbH`.
+    INSERT temp31 INTO TABLE temp30.
+    temp31-name = `sscc`.
+    temp31-value = `34012345000000001`.
+    INSERT temp31 INTO TABLE temp30.
+    lo_label = zabapdoc_cl_adoc_label_tmpl=>fill(
         template = lo_template
-        t_value  = VALUE #( ( name = `name` value = `ACME GmbH` )
-                            ( name = `sscc` value = `34012345000000001` ) ) ).
+        t_value  = temp30 ).
 
     cl_abap_unit_assert=>assert_equals(
         exp = |^XA\n^CI28\n^PW800\n^LL400\n^LH0,0\n| &&
