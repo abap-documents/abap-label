@@ -7,8 +7,9 @@ CLASS zabapdoc_cl_adoc_label_svg DEFINITION
 
     " The label as SVG, to look at in a browser without a printer: the
     " size of the label in millimetres, the coordinates in dots of the
-    " printer, a white background and every element in black - computed
-    " from the same dots as the program for the printer.
+    " printer, a white background and every element in its colour - black,
+    " white, or a field printed in reverse as the difference to what lies
+    " below - computed from the same dots as the program for the printer.
 
     "! The label as SVG
     "! @parameter label | the model, as zabapdoc_cl_adoc_label=>get( ) returns it
