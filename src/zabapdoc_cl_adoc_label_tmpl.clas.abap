@@ -21,8 +21,8 @@ CLASS zabapdoc_cl_adoc_label_tmpl DEFINITION
     TYPES ty_t_value TYPE STANDARD TABLE OF ty_s_value WITH EMPTY KEY.
 
     "! The template filled with values. Raises for a placeholder without a
-    "! value, for a brace that opens no placeholder and for data a barcode
-    "! cannot hold
+    "! value, for a brace that opens or closes no placeholder and for data a
+    "! barcode cannot hold
     "! @parameter template | a template, or a label
     "! @parameter t_value  | the values by name
     CLASS-METHODS fill
