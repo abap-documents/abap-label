@@ -251,10 +251,15 @@ CLASS ltcl_image IMPLEMENTATION.
 
   METHOD refused.
 
-    " no rows, rows of different lengths, another character
+    " no rows, empty rows, rows of different lengths, another character
     TRY.
         zabapdoc_cl_adoc_label_image=>check( VALUE #( ) ).
         cl_abap_unit_assert=>fail( `no rows` ).
+      CATCH zabapdoc_cx_adoc_label_error ##NO_HANDLER.
+    ENDTRY.
+    TRY.
+        zabapdoc_cl_adoc_label_image=>check( VALUE #( ( `` ) ( `` ) ) ).
+        cl_abap_unit_assert=>fail( `empty rows` ).
       CATCH zabapdoc_cx_adoc_label_error ##NO_HANDLER.
     ENDTRY.
     TRY.
