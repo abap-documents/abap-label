@@ -180,7 +180,7 @@ previewed; `names( )` lists its fields.
 | `zabapdoc_cl_adoc_label` | The facade and the model: `create( )`, `template( )`, the elements, `render( )`, `preview( )` |
 | `zabapdoc_cl_adoc_label_render` | The model in the printer language |
 | `zabapdoc_cl_adoc_label_svg` | The model as SVG |
-| `zabapdoc_cl_adoc_label_bcode` | The modules of every symbol, for the preview - a renamed copy of the barcode class of [abap-pdf](https://github.com/abap-documents/abap-pdf) |
+| `zabapdoc_cl_adoc_label_bcode` | The modules of every symbol - the facade checks the data with them, the preview draws them - a renamed copy of the barcode class of [abap-pdf](https://github.com/abap-documents/abap-pdf) |
 | `zabapdoc_cl_adoc_label_image` | Bitmaps: checked, packed and compressed; BMP files read |
 | `zabapdoc_cl_adoc_label_tmpl` | Templates filled with data |
 | `zabapdoc_cl_adoc_label_demo` | A sample label |
