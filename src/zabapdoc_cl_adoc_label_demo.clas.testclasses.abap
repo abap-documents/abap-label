@@ -3,12 +3,28 @@ CLASS ltcl_demo DEFINITION FINAL
 
   PRIVATE SECTION.
     METHODS label FOR TESTING.
+    METHODS shipping FOR TESTING.
     METHODS logo FOR TESTING.
 
 ENDCLASS.
 
 
 CLASS ltcl_demo IMPLEMENTATION.
+
+  METHOD shipping.
+
+    TYPES ty_t_resolution TYPE STANDARD TABLE OF i WITH EMPTY KEY.
+    LOOP AT VALUE ty_t_resolution( ( 8 ) ( 12 ) ( 24 ) ) INTO DATA(lv_resolution).
+      DATA(lo_label) = zabapdoc_cl_adoc_label_demo=>shipping(
+          resolution = lv_resolution recipient = `Example AG`
+          address = `Sample Road 2, 20095 Hamburg` sscc = `34012345000000002` ).
+      DATA(lv_zpl) = lo_label->render( ).
+      cl_abap_unit_assert=>assert_true( xsdbool( lv_zpl CS |^PW{ lv_resolution * 100 }|
+          AND lv_zpl CS |^LL{ lv_resolution * 150 }| AND lv_zpl CS `^BC` ) ).
+      cl_abap_unit_assert=>assert_not_initial( lo_label->preview( ) ).
+    ENDLOOP.
+
+  ENDMETHOD.
 
   METHOD label.
 

@@ -256,3 +256,29 @@ What the tests cannot answer; each is to be checked on a printer.
 ## License
 
 MIT - see [LICENSE](LICENSE).
+
+## Shipping label for three print heads
+
+```abap
+DATA(lo_label) = zabapdoc_cl_adoc_label_demo=>shipping(
+    resolution = 12 recipient = `Example AG`
+    address = `Sample Road 2, 20095 Hamburg` sscc = `34012345000000002` ).
+DATA(lv_zpl) = lo_label->render( ).
+DATA(lv_svg) = lo_label->preview( ).
+```
+
+The SSCC input has 17 digits. The library adds the check digit. The sample uses a 100 × 150 mm stock and GS1-128 encoding.
+
+| Nominal head | Dots/mm | Size in dots | Module in dots | Physical verification |
+| --- | ---: | --- | ---: | --- |
+| 203 dpi | 8 | 800 × 1200 | 4 | Pending |
+| 300 dpi | 12 | 1200 × 1800 | 6 | Pending |
+| 600 dpi | 24 | 2400 × 3600 | 10 | Pending |
+
+The 24 dots/mm example caps the module at ten dots. Confirm the required physical dimensions, quiet zones and scan quality for your application before using the example in production. Record model, firmware, stock, print speed and scanner with each result. The preview checks layout only.
+
+### Handoff to a spool adapter
+
+Pass the ZPL string from the example to your application's raw print queue. A Standard ABAP adapter can convert it to UTF-8 bytes with `cl_abap_codepage=>convert_to( source = lv_zpl )`. Supply the byte length with the data, select a queue configured for raw ZPL and check the spool request ID returned by the adapter. In the spool capture compare the bytes from ^XA through ^XZ, including non-ASCII text, with the original. Avoid line wrapping or a second character conversion. The library never selects a printer or submits a print job.
+
+[Version history, public API and upgrade policy](CHANGELOG.md)
