@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.0
+
+Export simple mobile text labels for 8-dot/mm printers.
+
 ## 0.5.0
 
 ZPL generation and SVG previews with a parameterized GS1-128 shipping example for three resolutions. Physical printing is unverified.

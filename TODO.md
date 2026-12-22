@@ -230,3 +230,5 @@ Where the code has to name the language, it says "the printer language" (rule 6)
   rendering, the preview and what it approximates, what is not supported.
 - [x] **8.2 A sample label.** `zabapdoc_cl_adoc_label_demo=>label( )` returns a complete label
   to try the classes with.
+
+- [x] Export simple mobile text labels for 8-dot/mm printers.

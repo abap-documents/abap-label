@@ -4,6 +4,9 @@ CLASS zabapdoc_cl_adoc_label DEFINITION
   CREATE PRIVATE.
 
   PUBLIC SECTION.
+    "! Emit an upright text-only mobile label at eight dots per millimetre.
+    METHODS mobile_text RETURNING VALUE(result) TYPE string.
+
 
     " A label for a label printer: its size in millimetres, the resolution
     " of the printer in dots per millimetre and its elements. Positions and
@@ -1011,4 +1014,25 @@ CLASS zabapdoc_cl_adoc_label IMPLEMENTATION.
 
   ENDMETHOD.
 
+
+  METHOD mobile_text.
+    check_filled( ).
+    IF ms_label-resolution <> 8 OR ms_label-t_element IS INITIAL.
+      RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error EXPORTING val = `Mobile text needs an 8 dot/mm label with text`.
+    ENDIF.
+    DATA(eol) = |\r\n|.
+    DATA(count) = COND i( WHEN ms_label-copies > 0 THEN ms_label-copies ELSE 1 ).
+    result = |! 0 200 200 { dots( mm = ms_label-height resolution = 8 ) } { count }{ eol }|.
+    LOOP AT ms_label-t_element INTO DATA(item).
+      IF item-kind <> cs_kind-text OR item-orientation <> cs_orientation-normal OR item-reverse = abap_true
+         OR item-max_lines > 0 OR item-text IS INITIAL OR strlen( item-text ) > 128
+         OR item-text CN `ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,:()/+-_`.
+        RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error EXPORTING val = `Mobile output requires simple upright Latin text`.
+      ENDIF.
+      DATA(x) = dots( mm = item-x resolution = 8 ).
+      DATA(y) = dots( mm = item-y resolution = 8 ).
+      result = result && |TEXT 0 0 { x } { y } { item-text }{ eol }|.
+    ENDLOOP.
+    result = result && |FORM{ eol }PRINT{ eol }|.
+  ENDMETHOD.
 ENDCLASS.
