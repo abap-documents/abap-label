@@ -18,7 +18,7 @@ CLASS zabapdoc_cl_adoc_label_tmpl DEFINITION
         name  TYPE string,
         value TYPE string,
       END OF ty_s_value.
-    TYPES ty_t_value TYPE STANDARD TABLE OF ty_s_value WITH EMPTY KEY.
+    TYPES ty_t_value TYPE STANDARD TABLE OF ty_s_value WITH DEFAULT KEY.
 
     "! The template filled with values. Raises for a placeholder without a
     "! value, for a brace that opens or closes no placeholder and for data a
@@ -81,18 +81,33 @@ CLASS zabapdoc_cl_adoc_label_tmpl IMPLEMENTATION.
 
   METHOD fill.
 
-    DATA(ls_label) = template->get( ).
+    DATA ls_label TYPE zabapdoc_cl_adoc_label=>ty_s_label.
+    DATA ls_element LIKE LINE OF ls_label-t_element.
+          DATA lv_text TYPE string.
+            DATA temp32 TYPE string.
+            DATA temp33 TYPE string.
+          DATA temp34 TYPE string.
+          DATA temp1 TYPE string.
+          DATA temp35 TYPE string.
+          DATA temp36 TYPE string.
+          DATA temp37 TYPE string.
+    ls_label = template->get( ).
     result = zabapdoc_cl_adoc_label=>create( width      = ls_label-width
                                               height     = ls_label-height
                                               resolution = ls_label-resolution ).
 
     " every element again through the facade, its text filled
-    LOOP AT ls_label-t_element INTO DATA(ls_element).
+    LOOP AT ls_label-t_element INTO ls_element.
       CASE ls_element-kind.
         WHEN zabapdoc_cl_adoc_label=>cs_kind-text.
-          DATA(lv_text) = replace_placeholders( val     = ls_element-text
+          lv_text = replace_placeholders( val     = ls_element-text
                                                 t_value = t_value ).
           IF ls_element-max_lines > 0.
+            IF ls_element-font IS INITIAL.
+              temp32 = zabapdoc_cl_adoc_label=>cs_font-scalable.
+            ELSE.
+              temp32 = ls_element-font.
+            ENDIF.
             result->text_block( x           = ls_element-x
                                 y           = ls_element-y
                                 block_width = ls_element-block_width
@@ -103,23 +118,34 @@ CLASS zabapdoc_cl_adoc_label_tmpl IMPLEMENTATION.
                                 align       = ls_element-align
                                 spacing     = ls_element-spacing
                                 orientation = ls_element-orientation
-                                font        = COND string( WHEN ls_element-font IS INITIAL
-                                                           THEN zabapdoc_cl_adoc_label=>cs_font-scalable
-                                                           ELSE ls_element-font )
+                                font        = temp32
                                 reverse     = ls_element-reverse ).
           ELSE.
+            IF ls_element-font IS INITIAL.
+              temp33 = zabapdoc_cl_adoc_label=>cs_font-scalable.
+            ELSE.
+              temp33 = ls_element-font.
+            ENDIF.
             result->text( x           = ls_element-x
                           y           = ls_element-y
                           height      = ls_element-height
                           text        = lv_text
                           width       = ls_element-width
                           orientation = ls_element-orientation
-                          font        = COND string( WHEN ls_element-font IS INITIAL
-                                                     THEN zabapdoc_cl_adoc_label=>cs_font-scalable
-                                                     ELSE ls_element-font )
+                          font        = temp33
                           reverse     = ls_element-reverse ).
           ENDIF.
         WHEN zabapdoc_cl_adoc_label=>cs_kind-barcode.
+          IF ls_element-ecc IS INITIAL.
+            temp34 = `M`.
+          ELSE.
+            temp34 = ls_element-ecc.
+          ENDIF.
+          IF ls_element-readable IS INITIAL.
+            temp1 = zabapdoc_cl_adoc_label=>cs_readable-none.
+          ELSE.
+            temp1 = ls_element-readable.
+          ENDIF.
           result->barcode( type        = ls_element-barcode
                            x           = ls_element-x
                            y           = ls_element-y
@@ -128,39 +154,46 @@ CLASS zabapdoc_cl_adoc_label_tmpl IMPLEMENTATION.
                            height      = ls_element-height
                            module      = ls_element-module
                            orientation = ls_element-orientation
-                           ecc         = COND string( WHEN ls_element-ecc IS INITIAL THEN `M` ELSE ls_element-ecc )
+                           ecc         = temp34
                            reverse     = ls_element-reverse
-                           readable    = COND string( WHEN ls_element-readable IS INITIAL
-                                                      THEN zabapdoc_cl_adoc_label=>cs_readable-none
-                                                      ELSE ls_element-readable ) ).
+                           readable    = temp1 ).
         WHEN zabapdoc_cl_adoc_label=>cs_kind-box.
+          IF ls_element-color IS INITIAL.
+            temp35 = zabapdoc_cl_adoc_label=>cs_color-black.
+          ELSE.
+            temp35 = ls_element-color.
+          ENDIF.
           result->box( x         = ls_element-x
                        y         = ls_element-y
                        width     = ls_element-width
                        height    = ls_element-height
                        thickness = ls_element-thickness
                        rounding  = ls_element-rounding
-                       color     = COND string( WHEN ls_element-color IS INITIAL
-                                                THEN zabapdoc_cl_adoc_label=>cs_color-black
-                                                ELSE ls_element-color ) ).
+                       color     = temp35 ).
         WHEN zabapdoc_cl_adoc_label=>cs_kind-line.
+          IF ls_element-color IS INITIAL.
+            temp36 = zabapdoc_cl_adoc_label=>cs_color-black.
+          ELSE.
+            temp36 = ls_element-color.
+          ENDIF.
           result->line( x1        = ls_element-x
                         y1        = ls_element-y
                         x2        = ls_element-x2
                         y2        = ls_element-y2
                         thickness = ls_element-thickness
-                        color     = COND string( WHEN ls_element-color IS INITIAL
-                                                THEN zabapdoc_cl_adoc_label=>cs_color-black
-                                                ELSE ls_element-color ) ).
+                        color     = temp36 ).
         WHEN zabapdoc_cl_adoc_label=>cs_kind-ellipse.
+          IF ls_element-color IS INITIAL.
+            temp37 = zabapdoc_cl_adoc_label=>cs_color-black.
+          ELSE.
+            temp37 = ls_element-color.
+          ENDIF.
           result->ellipse( x         = ls_element-x
                            y         = ls_element-y
                            width     = ls_element-width
                            height    = ls_element-height
                            thickness = ls_element-thickness
-                           color     = COND string( WHEN ls_element-color IS INITIAL
-                                                THEN zabapdoc_cl_adoc_label=>cs_color-black
-                                                ELSE ls_element-color ) ).
+                           color     = temp37 ).
         WHEN zabapdoc_cl_adoc_label=>cs_kind-image.
           result->image( x    = ls_element-x
                          y    = ls_element-y
@@ -179,11 +212,17 @@ CLASS zabapdoc_cl_adoc_label_tmpl IMPLEMENTATION.
     DATA lt_value TYPE ty_t_value.
     FIELD-SYMBOLS <lv_component> TYPE any.
 
-    LOOP AT zabapdoc_cl_adoc_label_ctx=>rtti_get_t_attri_by_any( data ) INTO DATA(ls_component).
+    DATA temp38 TYPE abap_component_tab.
+    DATA ls_component LIKE LINE OF temp38.
+        DATA temp39 TYPE zabapdoc_cl_adoc_label_tmpl=>ty_s_value.
+    temp38 = zabapdoc_cl_adoc_label_ctx=>rtti_get_t_attri_by_any( data ).
+    LOOP AT temp38 INTO ls_component.
       ASSIGN COMPONENT ls_component-name OF STRUCTURE data TO <lv_component>.
       IF sy-subrc = 0.
-        INSERT VALUE #( name  = ls_component-name
-                        value = |{ <lv_component> }| ) INTO TABLE lt_value.
+        CLEAR temp39.
+        temp39-name = ls_component-name.
+        temp39-value = |{ <lv_component> }|.
+        INSERT temp39 INTO TABLE lt_value.
       ENDIF.
     ENDLOOP.
 
@@ -194,10 +233,19 @@ CLASS zabapdoc_cl_adoc_label_tmpl IMPLEMENTATION.
 
   METHOD names.
 
-    LOOP AT template->get( )-t_element INTO DATA(ls_element)
+    DATA temp40 TYPE zabapdoc_cl_adoc_label=>ty_t_element.
+    DATA ls_element LIKE LINE OF temp40.
+      DATA temp41 TYPE string_table.
+      DATA lv_name LIKE LINE OF temp41.
+        DATA temp42 LIKE sy-subrc.
+    temp40 = template->get( )-t_element.
+    LOOP AT temp40 INTO ls_element
          WHERE kind = zabapdoc_cl_adoc_label=>cs_kind-text OR kind = zabapdoc_cl_adoc_label=>cs_kind-barcode.
-      LOOP AT names_of( ls_element-text ) INTO DATA(lv_name).
-        IF NOT line_exists( result[ table_line = lv_name ] ).
+      temp41 = names_of( ls_element-text ).
+      LOOP AT temp41 INTO lv_name.
+        READ TABLE result WITH KEY table_line = lv_name TRANSPORTING NO FIELDS.
+        temp42 = sy-subrc.
+        IF NOT temp42 = 0.
           INSERT lv_name INTO TABLE result.
         ENDIF.
       ENDLOOP.
@@ -208,12 +256,18 @@ CLASS zabapdoc_cl_adoc_label_tmpl IMPLEMENTATION.
   METHOD replace_placeholders.
 
     DATA lv_index TYPE i.
+      DATA lv_char TYPE string.
+      DATA lv_next TYPE string.
+        DATA lv_close TYPE i.
+        DATA lv_name TYPE string.
+        DATA lv_found LIKE abap_false.
+        DATA ls_value LIKE LINE OF t_value.
 
     WHILE lv_index < strlen( val ).
-      DATA(lv_char) = substring( val = val
+      lv_char = substring( val = val
                                  off = lv_index
                                  len = 1 ).
-      DATA(lv_next) = ``.
+      lv_next = ``.
       IF lv_index + 1 < strlen( val ).
         lv_next = substring( val = val
                              off = lv_index + 1
@@ -227,7 +281,7 @@ CLASS zabapdoc_cl_adoc_label_tmpl IMPLEMENTATION.
         result = result && `}`.
         lv_index = lv_index + 2.
       ELSEIF lv_char = `{`.
-        DATA(lv_close) = find( val = val
+        lv_close = find( val = val
                                sub = `}`
                                off = lv_index ).
         IF lv_close < 0.
@@ -235,11 +289,11 @@ CLASS zabapdoc_cl_adoc_label_tmpl IMPLEMENTATION.
             EXPORTING
               val = |Template: a brace opens no placeholder in "{ val }"|.
         ENDIF.
-        DATA(lv_name) = to_upper( substring( val = val
+        lv_name = to_upper( substring( val = val
                                              off = lv_index + 1
                                              len = lv_close - lv_index - 1 ) ).
-        DATA(lv_found) = abap_false.
-        LOOP AT t_value INTO DATA(ls_value).
+        lv_found = abap_false.
+        LOOP AT t_value INTO ls_value.
           IF to_upper( ls_value-name ) = lv_name.
             result = result && ls_value-value.
             lv_found = abap_true.
@@ -267,9 +321,13 @@ CLASS zabapdoc_cl_adoc_label_tmpl IMPLEMENTATION.
   METHOD names_of.
 
     DATA lv_index TYPE i.
+      DATA lv_two TYPE string.
+        DATA lv_close TYPE i.
+        DATA lv_name TYPE string.
+        DATA temp43 LIKE sy-subrc.
 
     WHILE lv_index < strlen( val ).
-      DATA(lv_two) = substring( val = val
+      lv_two = substring( val = val
                                 off = lv_index
                                 len = nmin( val1 = 2
                                             val2 = strlen( val ) - lv_index ) ).
@@ -280,16 +338,18 @@ CLASS zabapdoc_cl_adoc_label_tmpl IMPLEMENTATION.
       IF substring( val = val
                     off = lv_index
                     len = 1 ) = `{`.
-        DATA(lv_close) = find( val = val
+        lv_close = find( val = val
                                sub = `}`
                                off = lv_index ).
         IF lv_close < 0.
           RETURN.
         ENDIF.
-        DATA(lv_name) = to_upper( substring( val = val
+        lv_name = to_upper( substring( val = val
                                              off = lv_index + 1
                                              len = lv_close - lv_index - 1 ) ).
-        IF NOT line_exists( result[ table_line = lv_name ] ).
+        READ TABLE result WITH KEY table_line = lv_name TRANSPORTING NO FIELDS.
+        temp43 = sy-subrc.
+        IF NOT temp43 = 0.
           INSERT lv_name INTO TABLE result.
         ENDIF.
         lv_index = lv_close + 1.

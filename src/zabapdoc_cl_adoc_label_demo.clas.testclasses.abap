@@ -13,14 +13,26 @@ CLASS ltcl_demo IMPLEMENTATION.
 
   METHOD shipping.
 
-    TYPES ty_t_resolution TYPE STANDARD TABLE OF i WITH EMPTY KEY.
-    LOOP AT VALUE ty_t_resolution( ( 8 ) ( 12 ) ( 24 ) ) INTO DATA(lv_resolution).
-      DATA(lo_label) = zabapdoc_cl_adoc_label_demo=>shipping(
+    TYPES ty_t_resolution TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+    DATA temp2 TYPE ty_t_resolution.
+    DATA temp1 LIKE temp2.
+    DATA lv_resolution LIKE LINE OF temp1.
+      DATA lo_label TYPE REF TO zabapdoc_cl_adoc_label.
+      DATA lv_zpl TYPE string.
+      DATA temp3 TYPE xsdboolean.
+    CLEAR temp2.
+    INSERT 8 INTO TABLE temp2.
+    INSERT 12 INTO TABLE temp2.
+    INSERT 24 INTO TABLE temp2.
+    temp1 = temp2.
+    LOOP AT temp1 INTO lv_resolution.
+      lo_label = zabapdoc_cl_adoc_label_demo=>shipping(
           resolution = lv_resolution recipient = `Example AG`
           address = `Sample Road 2, 20095 Hamburg` sscc = `34012345000000002` ).
-      DATA(lv_zpl) = lo_label->render( ).
-      cl_abap_unit_assert=>assert_true( xsdbool( lv_zpl CS |^PW{ lv_resolution * 100 }|
-          AND lv_zpl CS |^LL{ lv_resolution * 150 }| AND lv_zpl CS `^BC` ) ).
+      lv_zpl = lo_label->render( ).
+      temp3 = boolc( lv_zpl CS |^PW{ lv_resolution * 100 }|
+AND lv_zpl CS |^LL{ lv_resolution * 150 }| AND lv_zpl CS `^BC` ).
+      cl_abap_unit_assert=>assert_true( temp3 ).
       cl_abap_unit_assert=>assert_not_initial( lo_label->preview( ) ).
     ENDLOOP.
 
@@ -29,20 +41,35 @@ CLASS ltcl_demo IMPLEMENTATION.
   METHOD label.
 
     " every kind of element; a program and an SVG of one line each
-    DATA(lo_label) = zabapdoc_cl_adoc_label_demo=>label( ).
-    DATA(ls_label) = lo_label->get( ).
-    DATA(lv_program) = lo_label->render( ).
-    DATA(lv_svg) = lo_label->preview( ).
+    DATA lo_label TYPE REF TO zabapdoc_cl_adoc_label.
+    DATA ls_label TYPE zabapdoc_cl_adoc_label=>ty_s_label.
+    DATA lv_program TYPE string.
+    DATA lv_svg TYPE string.
+    DATA temp4 TYPE string_table.
+    DATA temp2 LIKE temp4.
+    DATA lv_kind LIKE LINE OF temp2.
+      DATA temp5 TYPE xsdboolean.
+      DATA temp1 LIKE sy-subrc.
+    lo_label = zabapdoc_cl_adoc_label_demo=>label( ).
+    ls_label = lo_label->get( ).
+    lv_program = lo_label->render( ).
+    lv_svg = lo_label->preview( ).
 
     cl_abap_unit_assert=>assert_equals( exp = 21
                                         act = lines( ls_label-t_element ) ).
-    LOOP AT VALUE string_table( ( zabapdoc_cl_adoc_label=>cs_kind-text )
-                                ( zabapdoc_cl_adoc_label=>cs_kind-box )
-                                ( zabapdoc_cl_adoc_label=>cs_kind-line )
-                                ( zabapdoc_cl_adoc_label=>cs_kind-ellipse )
-                                ( zabapdoc_cl_adoc_label=>cs_kind-barcode )
-                                ( zabapdoc_cl_adoc_label=>cs_kind-image ) ) INTO DATA(lv_kind).
-      cl_abap_unit_assert=>assert_true( act = xsdbool( line_exists( ls_label-t_element[ kind = lv_kind ] ) )
+    CLEAR temp4.
+    INSERT zabapdoc_cl_adoc_label=>cs_kind-text INTO TABLE temp4.
+    INSERT zabapdoc_cl_adoc_label=>cs_kind-box INTO TABLE temp4.
+    INSERT zabapdoc_cl_adoc_label=>cs_kind-line INTO TABLE temp4.
+    INSERT zabapdoc_cl_adoc_label=>cs_kind-ellipse INTO TABLE temp4.
+    INSERT zabapdoc_cl_adoc_label=>cs_kind-barcode INTO TABLE temp4.
+    INSERT zabapdoc_cl_adoc_label=>cs_kind-image INTO TABLE temp4.
+    temp2 = temp4.
+    LOOP AT temp2 INTO lv_kind.
+      READ TABLE ls_label-t_element WITH KEY kind = lv_kind TRANSPORTING NO FIELDS.
+      temp1 = sy-subrc.
+      temp5 = boolc( temp1 = 0 ).
+      cl_abap_unit_assert=>assert_true( act = temp5
                                         msg = lv_kind ).
     ENDLOOP.
     cl_abap_unit_assert=>assert_equals( exp = |^XA\n^CI28\n^PW800\n^LL1200\n^LH0,0\n|
@@ -62,14 +89,23 @@ CLASS ltcl_demo IMPLEMENTATION.
 
   METHOD logo.
 
-    DATA(lt_row) = zabapdoc_cl_adoc_label_demo=>logo( ).
+    DATA lt_row TYPE string_table.
+    FIELD-SYMBOLS <temp3> LIKE LINE OF lt_row.
+    DATA temp4 LIKE sy-tabix.
+    lt_row = zabapdoc_cl_adoc_label_demo=>logo( ).
 
     cl_abap_unit_assert=>assert_equals( exp = 64
                                         act = lines( lt_row ) ).
     zabapdoc_cl_adoc_label_image=>check( lt_row ).
     " the middle row: the ring, the square, the ring
+    temp4 = sy-tabix.
+    READ TABLE lt_row INDEX 33 ASSIGNING <temp3>.
+    sy-tabix = temp4.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `0011111100000000000000001111111111111111100000000000000001111110`
-                                        act = lt_row[ 33 ] ).
+                                        act = <temp3> ).
 
   ENDMETHOD.
 
