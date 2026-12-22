@@ -1524,3 +1524,22 @@ CLASS ltcl_samples IMPLEMENTATION.
   ENDMETHOD.
 
 ENDCLASS.
+
+CLASS ltcl_mobile DEFINITION FINAL FOR TESTING DURATION SHORT RISK LEVEL HARMLESS.
+  PRIVATE SECTION.
+    METHODS mobile FOR TESTING.
+ENDCLASS.
+CLASS ltcl_mobile IMPLEMENTATION.
+  METHOD mobile.
+    DATA(label) = zabapdoc_cl_adoc_label=>create( width = 100 height = 50 resolution = 8 ).
+    label->text( x = 2 y = 3 height = 4 text = `Box 42` ).
+    cl_abap_unit_assert=>assert_equals( act = label->mobile_text( )
+      exp = |! 0 200 200 400 1\r\nTEXT 0 0 16 24 Box 42\r\nFORM\r\nPRINT\r\n| ).
+    label->barcode( type = `QR` x = 2 y = 10 module = `0.5` data = `42` ).
+    TRY.
+        label->mobile_text( ).
+        cl_abap_unit_assert=>fail( ).
+      CATCH zabapdoc_cx_adoc_label_error.
+    ENDTRY.
+  ENDMETHOD.
+ENDCLASS.

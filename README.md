@@ -289,3 +289,9 @@ The 24 dots/mm example caps the module at ten dots. Confirm the required physica
 Pass the ZPL string from the example to your application's raw print queue. A Standard ABAP adapter can convert it to UTF-8 bytes with `cl_abap_codepage=>convert_to( source = lv_zpl )`. Supply the byte length with the data, select a queue configured for raw ZPL and check the spool request ID returned by the adapter. In the spool capture compare the bytes from ^XA through ^XZ, including non-ASCII text, with the original. Avoid line wrapping or a second character conversion. The library never selects a printer or submits a print job.
 
 [Version history, public API and upgrade policy](CHANGELOG.md)
+
+## 0.6.0
+
+Export simple mobile text labels for 8-dot/mm printers.
+
+Method `mobile_text` produces a limited CPCL session with the device's fixed font 0 at size 0. Coordinates and label height use the existing millimetre conversion. Font metrics differ from the main preview. Only plain upright text in a restricted Latin character set is allowed. Other elements fail explicitly. See the [printer programming guide](https://www.zebra.com/content/dam/support-dam/en/documentation/unrestricted/guide/software/cpcl-link-os-pg-en.pdf). Test on the intended device before use.
