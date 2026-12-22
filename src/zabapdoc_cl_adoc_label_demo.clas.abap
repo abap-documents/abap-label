@@ -11,6 +11,16 @@ CLASS zabapdoc_cl_adoc_label_demo DEFINITION
     " the pallet as GS1-128, a QR code, a Data Matrix, an EAN-13, a text in
     " reverse. Its data is made up.
 
+    "! A shipping label with a GS1-128 SSCC. Pass the 17 digits before the check digit.
+    CLASS-METHODS shipping
+      IMPORTING
+        resolution    TYPE i
+        recipient     TYPE string
+        address       TYPE string
+        sscc          TYPE string
+      RETURNING
+        VALUE(result) TYPE REF TO zabapdoc_cl_adoc_label.
+
     "! The sample label
     CLASS-METHODS label
       RETURNING
@@ -29,6 +39,26 @@ ENDCLASS.
 
 
 CLASS zabapdoc_cl_adoc_label_demo IMPLEMENTATION.
+
+  METHOD shipping.
+
+    IF strlen( sscc ) <> 17 OR sscc CN `0123456789`.
+      RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error EXPORTING val = `SSCC needs 17 digits before the check digit`.
+    ENDIF.
+    DATA(lv_code) = |(00){ sscc }|.
+    result = zabapdoc_cl_adoc_label=>create( width = 100 height = 150 resolution = resolution ).
+    result->box( x = 2 y = 2 width = 96 height = 146 thickness = '0.5' ).
+    result->text( x = 6 y = 8 height = 3 text = `SHIP TO` ).
+    result->text_block( x = 6 y = 18 block_width = 88 max_lines = 2 height = 6 text = recipient ).
+    result->text_block( x = 6 y = 40 block_width = 88 max_lines = 4 height = 4 text = address ).
+    result->line( x1 = 2 y1 = 76 x2 = 98 y2 = 76 thickness = '0.5' ).
+    result->text( x = 6 y = 84 height = 4 text = `SSCC` ).
+    result->barcode( type = zabapdoc_cl_adoc_label=>cs_barcode-gs1_128 x = 11 y = 94
+                     height = 32 data = lv_code
+                     module = COND #( WHEN resolution = 24 THEN '0.417' ELSE '0.5' ) ).
+    result->text( x = 12 y = 132 height = 4 text = zabapdoc_cl_adoc_label=>gs1_text( lv_code ) ).
+
+  ENDMETHOD.
 
   METHOD label.
 

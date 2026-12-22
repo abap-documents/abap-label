@@ -1,6 +1,6 @@
 {
   "name": "abap-label",
-  "version": "1.0.0",
+  "version": "0.5.0",
   "description": "Labels for label printers in plain ABAP: built in millimetres, rendered in the printer language, previewed as SVG",
   "repository": {
     "type": "git",
