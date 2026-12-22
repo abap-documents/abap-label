@@ -3,6 +3,13 @@
 Labels for label printers, built purely in ABAP - text, barcodes, boxes, lines, ellipses and
 images, placed in millimetres, printed in the language of the printer and previewed as SVG.
 
+## Label Editor
+
+Position text and barcodes in millimetres, preview the label and export the printer commands.
+
+**[Try it in the browser](https://abap-documents.github.io/app-label-editor/)** without an SAP login.
+For installation instructions and source code, see [app-label-editor](https://github.com/abap-documents/app-label-editor).
+
 ## What it is for
 
 A label printer does not print a PDF. It takes a short program in its own language - where
