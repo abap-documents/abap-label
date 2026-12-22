@@ -34,9 +34,13 @@ CLASS ltcl_render IMPLEMENTATION.
 
   METHOD frame.
 
-    DATA(ls_label) = VALUE zabapdoc_cl_adoc_label=>ty_s_label( width      = 50
-                                                                height     = 25
-                                                                resolution = 8 ).
+    DATA temp1 TYPE zabapdoc_cl_adoc_label=>ty_s_label.
+    DATA ls_label LIKE temp1.
+    CLEAR temp1.
+    temp1-width = 50.
+    temp1-height = 25.
+    temp1-resolution = 8.
+    ls_label = temp1.
 
     cl_abap_unit_assert=>assert_equals(
         exp = |^XA\n^CI28\n^PW400\n^LL200\n^LH0,0\n^XZ\n|
@@ -46,10 +50,12 @@ CLASS ltcl_render IMPLEMENTATION.
 
   METHOD assert_code128.
 
-    DATA(lv_data) = zabapdoc_cl_adoc_label_render=>code128_data( val ).
+    DATA lv_data TYPE string.
+    DATA lv_modules TYPE i.
+    lv_data = zabapdoc_cl_adoc_label_render=>code128_data( val ).
     cl_abap_unit_assert=>assert_equals( exp = exp
                                         act = lv_data ).
-    DATA(lv_modules) = strlen( zabapdoc_cl_adoc_label_bcode=>code128( val ) ).
+    lv_modules = strlen( zabapdoc_cl_adoc_label_bcode=>code128( val ) ).
     cl_abap_unit_assert=>assert_equals( exp = ( lv_modules - 13 ) / 11 - 1
                                         act = symbol_count( lv_data )
                                         msg = |symbol characters of { val }| ).
@@ -60,14 +66,16 @@ CLASS ltcl_render IMPLEMENTATION.
 
     DATA lv_set   TYPE string.
     DATA lv_index TYPE i.
+      DATA lv_char TYPE string.
+        DATA lv_code TYPE string.
 
     lv_set = `B`.
     WHILE lv_index < strlen( val ).
-      DATA(lv_char) = substring( val = val
+      lv_char = substring( val = val
                                  off = lv_index
                                  len = 1 ).
       IF lv_char = `>`.
-        DATA(lv_code) = substring( val = val
+        lv_code = substring( val = val
                                    off = lv_index + 1
                                    len = 1 ).
         CASE lv_code.
