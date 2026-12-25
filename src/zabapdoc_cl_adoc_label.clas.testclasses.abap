@@ -758,7 +758,7 @@ CLASS ltcl_label IMPLEMENTATION.
                        y    = 0
                        data = `A>B^C~D\E` ).
 
-    cl_abap_unit_assert=>assert_equals( exp = |^FO0,0^BY2^BCN,80,N,N,N,N^FH\\^FD>:A><B\\5EC\\7ED\\5CE^FS\n|
+    cl_abap_unit_assert=>assert_equals( exp = |^FO0,0^BY2^BCN,80,N,N,N,N^FH\\^FD>:A>0B\\5EC\\7ED\\5CE^FS\n|
                                         act = fields( lo_label ) ).
 
   ENDMETHOD.

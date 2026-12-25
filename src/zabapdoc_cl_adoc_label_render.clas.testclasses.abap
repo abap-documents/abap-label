@@ -134,9 +134,9 @@ CLASS ltcl_render IMPLEMENTATION.
 
   METHOD code128_reserved.
 
-    " > is written ><; ^ ~ \ are left to the hexadecimal escapes of the field
+    " > is written >0 (>< would be ^); ^ ~ \ are left to the hexadecimal escapes of the field
     assert_code128( val = `A>B^C`
-                    exp = `>:A><B^C` ).
+                    exp = `>:A>0B^C` ).
 
   ENDMETHOD.
 

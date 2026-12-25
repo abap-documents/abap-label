@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.1
+
+Fix the character `>` in a Code 128 or GS1-128 barcode. The program for the printer wrote the invocation code `><` for it, which the printer reads as `^`: the printed symbol held `^` where the data and the preview had `>`. It is `>0` now. Labels without `>` in the data of a barcode are unchanged.
+
 ## 0.6.0
 
 Export simple mobile text labels for 8-dot/mm printers.
