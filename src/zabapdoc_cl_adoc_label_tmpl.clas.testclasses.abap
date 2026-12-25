@@ -167,7 +167,7 @@ CLASS ltcl_tmpl IMPLEMENTATION.
     label->text( x = 4 y = 11 height = '2.25' font = `A`
                  text = COND #( WHEN filled = abap_true THEN `Bin 04-12-3 {not a field}` ELSE `Bin {bin} {{not a field}}` ) ).
     label->text_block( x = 60 y = 4 block_width = 35 max_lines = 3 height = 3 align = `R` reverse = abap_true
-                       text = COND #( WHEN filled = abap_true THEN `Example AG, Müllerstraße 1` ELSE `{to}` ) ).
+                       text = COND #( WHEN filled = abap_true THEN `Example AG, 1 Main Street` ELSE `{to}` ) ).
     label->line( x1 = 1 y1 = 16 x2 = 99 y2 = 16 thickness = '0.3' color = `B` ).
     label->ellipse( x = 80 y = 18 width = 15 height = 10 ).
     label->image( x = 80 y = 30 rows = VALUE #( ( `1111` ) ( `1001` ) ( `1111` ) ) ).
@@ -201,7 +201,7 @@ CLASS ltcl_tmpl IMPLEMENTATION.
         template = lo_template
         t_value  = VALUE #( ( name = `name` value = `ACME GmbH` )
                             ( name = `bin`  value = `04-12-3` )
-                            ( name = `to`   value = `Example AG, Müllerstraße 1` )
+                            ( name = `to`   value = `Example AG, 1 Main Street` )
                             ( name = `sscc` value = `34012345000000001` )
                             ( name = `item` value = `4711` ) ) ).
 
