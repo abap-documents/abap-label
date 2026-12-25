@@ -375,7 +375,7 @@ Each command the classes write, and where in the programming guide it was checke
   1 to 10), `^BCo,h,f,g,e,m` (Code 128: orientation, height in dots, interpretation line,
   line above, UCC check digit, mode - written `N,N,N,N`), and the invocation codes of the
   table of Code 128 in the guide: `>;` start in C, `>:` start in B, `>5` change to C, `>6`
-  change to B (in C), `>8` FNC1, `><` the character `>`. The guide's own example of an SSCC
+  change to B (in C), `>8` FNC1, `>0` the character `>` (`><` is `^`). The guide's own example of an SSCC
   in mode N begins `>;>8`.
 - **EAN-13** (1.6): `^BEo,h,f,g` (orientation, height in dots, interpretation line, line
   above); the field data is the 12 digits - the guide says the printer pads or truncates to

@@ -415,9 +415,9 @@ CLASS zabapdoc_cl_adoc_label_render IMPLEMENTATION.
         CONTINUE.
       ENDIF.
 
-      " > introduces an invocation code: >< is the character itself
+      " > introduces an invocation code: >0 is the character itself (>< is ^)
       IF lv_symbol = `>`.
-        result = result && `><`.
+        result = result && `>0`.
       ELSE.
         result = result && lv_symbol.
       ENDIF.
