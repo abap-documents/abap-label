@@ -226,7 +226,7 @@ CLASS ltcl_svg IMPLEMENTATION.
                           max_lines   = 3
                           height      = 3
                           align       = zabapdoc_cl_adoc_label=>cs_align-center
-                          text        = `ACME GmbH, Müllerstraße 1, 12345 Example City` ).
+                          text        = `ACME GmbH, 1 Main Street, 12345 Example City` ).
     lo_label->text_block( x           = 5
                           y           = 25
                           block_width = 30
@@ -238,9 +238,9 @@ CLASS ltcl_svg IMPLEMENTATION.
 
     cl_abap_unit_assert=>assert_equals(
         exp = |<text transform="translate(40,40)" text-anchor="middle" { c_font } font-size="24" xml:space="preserve">| &&
-              |<tspan x="120" y="19.2">ACME GmbH,</tspan>| &&
-              |<tspan x="120" y="43.2">Müllerstraße 1,</tspan>| &&
-              |<tspan x="120" y="67.2">12345 Example City</tspan></text>\n| &&
+              |<tspan x="120" y="19.2">ACME GmbH, 1 Main</tspan>| &&
+              |<tspan x="120" y="43.2">Street, 12345</tspan>| &&
+              |<tspan x="120" y="67.2">Example City</tspan></text>\n| &&
               |<text transform="translate(40,200)" { c_font } font-size="24" xml:space="preserve">| &&
               |<tspan x="0" y="19.2" textLength="240" lengthAdjust="spacing">Keep dry and away</tspan>| &&
               |<tspan x="0" y="51.2">from heat.</tspan>| &&
@@ -419,11 +419,11 @@ CLASS ltcl_svg IMPLEMENTATION.
     lo_label->text( x      = 5
                     y      = 12
                     height = 3
-                    text   = `Müllerstraße · Øresund` ).
+                    text   = `Café Zoë · Øresund` ).
 
     cl_abap_unit_assert=>assert_equals(
         exp = |<text transform="translate(40,96)" y="19.2" { c_font } font-size="24" xml:space="preserve">| &&
-              |Müllerstraße · Øresund</text>\n|
+              |Café Zoë · Øresund</text>\n|
         act = elements( lo_label ) ).
 
   ENDMETHOD.

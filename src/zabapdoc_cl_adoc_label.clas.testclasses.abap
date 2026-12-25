@@ -246,9 +246,9 @@ CLASS ltcl_label IMPLEMENTATION.
     lo_label->text( x      = 5
                     y      = 12
                     height = 3
-                    text   = `Müllerstraße · Øresund` ).
+                    text   = `Café Zoë · Øresund` ).
 
-    cl_abap_unit_assert=>assert_equals( exp = |^FO40,96^A0N,24,24^FDMüllerstraße · Øresund^FS\n|
+    cl_abap_unit_assert=>assert_equals( exp = |^FO40,96^A0N,24,24^FDCafé Zoë · Øresund^FS\n|
                                         act = fields( lo_label ) ).
 
   ENDMETHOD.
@@ -377,7 +377,7 @@ CLASS ltcl_label IMPLEMENTATION.
                           max_lines   = 3
                           height      = 3
                           align       = zabapdoc_cl_adoc_label=>cs_align-center
-                          text        = `ACME GmbH, Müllerstraße 1, 12345 Example City` ).
+                          text        = `ACME GmbH, 1 Main Street, 12345 Example City` ).
     lo_label->text_block( x           = 50
                           y           = 5
                           block_width = 40
@@ -389,7 +389,7 @@ CLASS ltcl_label IMPLEMENTATION.
                           text        = `Keep dry.` ).
 
     cl_abap_unit_assert=>assert_equals( exp = |^FO40,40^A0N,24,24^FB240,3,0,C,0| &&
-                                              |^FDACME GmbH, Müllerstraße 1, 12345 Example City^FS\n| &&
+                                              |^FDACME GmbH, 1 Main Street, 12345 Example City^FS\n| &&
                                               |^FO400,40^ADN,18,10^FB320,4,8,J,0^FDKeep dry.^FS\n|
                                         act = fields( lo_label ) ).
 
@@ -948,20 +948,20 @@ CLASS ltcl_label IMPLEMENTATION.
 
   METHOD qr_umlauts_reserved.
 
-    " the length counts the bytes of UTF-8: ü and ß two each
+    " the length counts the bytes of UTF-8: é and ë two each
     DATA(lo_label) = label_8( ).
     lo_label->barcode( type = zabapdoc_cl_adoc_label=>cs_barcode-qr
                        x    = 0
                        y    = 0
                        ecc  = `Q`
-                       data = `Grüße` ).
+                       data = `Café Zoë` ).
     lo_label->barcode( type = zabapdoc_cl_adoc_label=>cs_barcode-qr
                        x    = 0
                        y    = 0
                        ecc  = `L`
                        data = `a^b~c` ).
 
-    cl_abap_unit_assert=>assert_equals( exp = |^FO0,0^BQN,2,4^FDQM,B0007Grüße^FS\n| &&
+    cl_abap_unit_assert=>assert_equals( exp = |^FO0,0^BQN,2,4^FDQM,B0010Café Zoë^FS\n| &&
                                               |^FO0,0^BQN,2,4^FH\\^FDLM,B0005a\\5Eb\\7Ec^FS\n|
                                         act = fields( lo_label ) ).
 
@@ -1023,10 +1023,10 @@ CLASS ltcl_label IMPLEMENTATION.
                        y           = 5
                        module      = 1
                        orientation = zabapdoc_cl_adoc_label=>cs_orientation-bottom_up
-                       data        = `Müller` ).
+                       data        = `Élysée` ).
 
     cl_abap_unit_assert=>assert_equals( exp = |^FO60,60^BXN,6,200,12,12,,_^FDABC123^FS\n| &&
-                                              |^FO360,60^BXB,12,200,14,14,,_^FDMüller^FS\n|
+                                              |^FO360,60^BXB,12,200,14,14,,_^FDÉlysée^FS\n|
                                         act = fields( lo_label ) ).
 
   ENDMETHOD.
@@ -1096,7 +1096,7 @@ CLASS ltcl_label IMPLEMENTATION.
 
     lo_label->box( x = 2 y = 2 width = 96 height = 46 thickness = '0.5' ).
     lo_label->text( x = 5 y = 5 height = 5 text = `ACME GmbH` ).
-    lo_label->text( x = 5 y = 12 height = 3 text = `Bin 04-12-3 · Müllerstraße` ).
+    lo_label->text( x = 5 y = 12 height = 3 text = `Bin 04-12-3 · Café Zoë` ).
     lo_label->line( x1 = 2 y1 = 18 x2 = 98 y2 = 18 thickness = '0.3' ).
     lo_label->barcode( type   = zabapdoc_cl_adoc_label=>cs_barcode-gs1_128
                        x      = 5
@@ -1120,7 +1120,7 @@ CLASS ltcl_label IMPLEMENTATION.
               |^LH0,0\n| &&
               |^FO16,16^GB768,368,4,B,0^FS\n| &&
               |^FO40,40^A0N,40,40^FDACME GmbH^FS\n| &&
-              |^FO40,96^A0N,24,24^FDBin 04-12-3 · Müllerstraße^FS\n| &&
+              |^FO40,96^A0N,24,24^FDBin 04-12-3 · Café Zoë^FS\n| &&
               |^FO16,144^GB768,2,2,B,0^FS\n| &&
               |^FO40,176^BY2^BCN,120,N,N,N,N^FD>;>800340123450000000017^FS\n| &&
               |^FO600,176^BQN,2,4^FDMM,B0026https://example.com/p/4711^FS\n| &&
@@ -1268,7 +1268,7 @@ CLASS ltcl_samples IMPLEMENTATION.
         ( `<rect width="800" height="400" fill="#fff"/>` )
         ( `<rect x="18" y="18" width="764" height="364" fill="none" stroke="#000" stroke-width="4"/>` )
         ( `<text transform="translate(40,40)" y="32" *>ACME GmbH</text>` )
-        ( `<text transform="translate(40,96)" y="19.2" *>Bin 04-12-3 · Müllerstraße</text>` )
+        ( `<text transform="translate(40,96)" y="19.2" *>Bin 04-12-3 · Café Zoë</text>` )
         ( `<rect x="16" y="144" width="768" height="2" fill="#000"/>` )
         ( `<path transform="translate(40,176)" d="M0 0h4v120h-4z*" fill="#000"/>` )
         ( `<path transform="translate(600,176)" d="M0 0h28v4h-28z*" fill="#000"/>` )
@@ -1301,7 +1301,7 @@ CLASS ltcl_samples IMPLEMENTATION.
                                               resolution = 8 ).
     result->box( x = 2 y = 2 width = 96 height = 46 thickness = '0.5' ).
     result->text( x = 5 y = 5 height = 5 text = `ACME GmbH` ).
-    result->text( x = 5 y = 12 height = 3 text = `Bin 04-12-3 · Müllerstraße` ).
+    result->text( x = 5 y = 12 height = 3 text = `Bin 04-12-3 · Café Zoë` ).
     result->line( x1 = 2 y1 = 18 x2 = 98 y2 = 18 thickness = '0.3' ).
     result->barcode( type   = zabapdoc_cl_adoc_label=>cs_barcode-gs1_128
                      x      = 5
@@ -1328,7 +1328,7 @@ CLASS ltcl_samples IMPLEMENTATION.
     result->text( x = 20 y = 12 height = 4 width = 3 text = `narrow characters` ).
     result->text( x = 20 y = 18 height = 4 width = 6 text = `wide` ).
     result->text( x = 20 y = 25 height = 3 text = `<A & "B"> 5^2 ~ C:\temp` ).
-    result->text( x = 20 y = 31 height = 3 text = `Müllerstraße · Øresund · Łódź` ).
+    result->text( x = 20 y = 31 height = 3 text = `Café Zoë · Øresund · Łódź` ).
     result->text( x = 20 y = 37 height = '2.25' text = `font A twice: Bin 04-12-3` font = `A` ).
     result->text( x = 20 y = 42 height = '3.5' text = `font E: 4006381333931` font = `E` ).
     result->text( x           = 15
@@ -1480,7 +1480,7 @@ CLASS ltcl_samples IMPLEMENTATION.
   METHOD blocks.
 
     " the four alignments in boxes of the width of their blocks
-    DATA(lv_text) = `Keep dry and away from heat. Store at 5 to 25 °C. Example AG, Müllerstraße 1`.
+    DATA(lv_text) = `Keep dry and away from heat. Store at 5 to 25 °C. Example AG, 1 Main Street`.
 
     result = zabapdoc_cl_adoc_label=>create( width      = 100
                                               height     = 60
@@ -1517,8 +1517,8 @@ CLASS ltcl_samples IMPLEMENTATION.
 
     result = zabapdoc_cl_adoc_label_tmpl=>fill(
         template = lo_template
-        t_value  = VALUE #( ( name = `from` value = `ACME GmbH, Industriestraße 5, 12345 Example City` )
-                            ( name = `to`   value = |Example AG\nMüllerstraße 1\n54321 Sample Town| )
+        t_value  = VALUE #( ( name = `from` value = `ACME GmbH, 5 Industrial Road, 12345 Example City` )
+                            ( name = `to`   value = |Example AG\n1 Main Street\n54321 Sample Town| )
                             ( name = `sscc` value = `34012345000000001` ) ) ).
 
   ENDMETHOD.

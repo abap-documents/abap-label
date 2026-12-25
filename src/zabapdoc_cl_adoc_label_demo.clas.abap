@@ -71,7 +71,7 @@ CLASS zabapdoc_cl_adoc_label_demo IMPLEMENTATION.
     result->image( x = 5 y = 5 rows = logo( ) ).
     result->text( x = 16 y = 5 height = 6 text = `ACME GmbH` ).
     result->text_block( x = 16 y = 12 block_width = 50 max_lines = 2 height = '2.5'
-                        text = `Industriestraße 5, 12345 Example City` ).
+                        text = `5 Industrial Road, 12345 Example City` ).
     result->ellipse( x = 80 y = 5 width = 14 height = 14 thickness = 1 ).
     result->text( x = 83 y = 10 height = 4 text = `A1` ).
     result->line( x1 = 2 y1 = 22 x2 = 98 y2 = 22 thickness = '0.5' ).
@@ -79,7 +79,7 @@ CLASS zabapdoc_cl_adoc_label_demo IMPLEMENTATION.
     " the recipient
     result->text( x = 5 y = 25 height = 3 text = `TO` ).
     result->text_block( x = 5 y = 30 block_width = 88 max_lines = 3 height = 5
-                        text = |Example AG\nMüllerstraße 1\n54321 Sample Town| ).
+                        text = |Example AG\n1 Main Street\n54321 Sample Town| ).
     result->line( x1 = 2 y1 = 50 x2 = 98 y2 = 50 thickness = '0.5' ).
 
     " the order: a QR code and the article as EAN-13

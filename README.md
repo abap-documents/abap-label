@@ -40,7 +40,7 @@ DATA(lo_label) = zabapdoc_cl_adoc_label=>create( width      = 100
 
 lo_label->box( x = 2 y = 2 width = 96 height = 46 thickness = '0.5' ).
 lo_label->text( x = 5 y = 5 height = 5 text = `ACME GmbH` ).
-lo_label->text( x = 5 y = 12 height = 3 text = `Bin 04-12-3 · Müllerstraße` ).
+lo_label->text( x = 5 y = 12 height = 3 text = `Bin 04-12-3 · Café Zoë` ).
 lo_label->line( x1 = 2 y1 = 18 x2 = 98 y2 = 18 thickness = '0.3' ).
 lo_label->barcode( type   = zabapdoc_cl_adoc_label=>cs_barcode-gs1_128
                    x      = 5
