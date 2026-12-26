@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.1
 
 - A line feed, a carriage return or another control character in the data of a QR code or a Data Matrix is written as a hexadecimal value. The printer skips a line feed in the data of a field: the symbol of a vCard or a payment code lost its lines, and a QR code held fewer bytes than its length said. Labels without control characters in this data are unchanged.
 - `text_block( )` takes a carriage return with a line feed as one line break. The carriage return stayed in the text, and the preview counted it as a character of the line.
@@ -9,8 +9,6 @@
 - A QR code or a Data Matrix without data is left out of the program and the preview. The preview showed a symbol no scanner gets a value from.
 - The preview shows a QR code 10 dots below its field origin and keeps the bars at the field origin when their text is printed above, as two independent renderers of the printer language do. The program for the printer is the same.
 - `zabapdoc_cl_adoc_label_image=>from_bmp( )` raises `zabapdoc_cx_adoc_label_error` for a broken file whose offset, header size, width or height is larger than an integer or than the file. It ended in a runtime error.
-
-## 0.6.1
 
 Fix the character `>` in a Code 128 or GS1-128 barcode. The program for the printer wrote the invocation code `><` for it, which the printer reads as `^`: the printed symbol held `^` where the data and the preview had `>`. It is `>0` now. Labels without `>` in the data of a barcode are unchanged.
 
