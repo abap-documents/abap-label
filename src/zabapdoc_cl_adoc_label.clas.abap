@@ -212,7 +212,8 @@ CLASS zabapdoc_cl_adoc_label DEFINITION
       RETURNING
         VALUE(result) TYPE i.
 
-    "! One line of text in a font of the printer. The scalable font 0 takes
+    "! One line of text in a font of the printer; a line break or a tab in it
+    "! is a blank (text_block( ) has lines). The scalable font 0 takes
     "! any size from 10 dots on; a bitmap font prints its characters 1 to 10
     "! times their size - the multiple nearest to the size asked for (see
     "! font_dots( )). Raises for a position left of or above the label, for
@@ -356,10 +357,13 @@ CLASS zabapdoc_cl_adoc_label DEFINITION
 
     "! A barcode, printed by the barcode commands of the printer. Code 128
     "! takes printable ASCII; GS1-128 GS1 data in parentheses,
-    "! (00)34012345000000001 - a key one digit short gets its check digit;
+    "! (00)34012345000000001 - a key one digit short gets its check digit, a
+    "! wrong one raises, as does a value of a wrong length or no date;
     "! EAN-13 12 digits, or 13 with the right check digit; QR any text,
     "! written as UTF-8 bytes, upright only; Data Matrix characters up to
-    "! U+00FF.
+    "! U+00FF. A QR code or a Data Matrix without data is not printed.
+    "! The printer puts a QR code 10 dots below y, and preview( ) shows it
+    "! there; a text above the bars lies above y.
     "! The printer prints the text of a linear barcode below or above its
     "! bars when readable asks for it, in the scalable font at
     "! readable_height; else gs1_text( ) is the text to put below them as an
@@ -796,6 +800,9 @@ CLASS zabapdoc_cl_adoc_label IMPLEMENTATION.
               val = |Label: GS1-128 takes GS1 data in parentheses, (00)34012345000000001|.
         ENDIF.
         zabapdoc_cl_adoc_label_bcode=>code128( element-text ).
+        " the values as well: their lengths, digits, dates and, with those the
+        " barcode adds, their check digits
+        zabapdoc_cl_adoc_label_ctx=>barcode_gs1_parse( gs1_text( element-text ) ).
       WHEN cs_barcode-ean13.
         " 12 digits, or 13 with the right check digit
         element-text = condense( element-text ).
@@ -853,14 +860,18 @@ CLASS zabapdoc_cl_adoc_label IMPLEMENTATION.
                 min  = 1
                 what = `the width of a text block` ).
 
-    " a line break of two characters is one line feed
+    " a line break of two characters is one line feed, as is a carriage
+    " return alone; a tab is a blank
+    DATA(lv_text) = replace( val  = |{ text }|
+                             sub  = |\r\n|
+                             with = |\n|
+                             occ  = 0 ).
     text( x           = x
           y           = y
           height      = height
-          text        = replace( val  = |{ text }|
-                                 sub  = |\r\n|
-                                 with = |\n|
-                                 occ  = 0 )
+          text        = translate( val  = lv_text
+                                   from = |\r\t|
+                                   to   = |\n | )
           width       = width
           orientation = orientation
           font        = font

@@ -43,6 +43,10 @@ CLASS zabapdoc_cl_adoc_label_svg DEFINITION
     "! parts of the height of the characters
     CONSTANTS c_baseline TYPE ty_number VALUE '0.8'.
 
+    "! The dots between the field origin and a QR code: the height a printer
+    "! has for barcodes when the program sets none
+    CONSTANTS c_qr_offset TYPE i VALUE 10.
+
     CLASS-METHODS text
       IMPORTING
         element       TYPE zabapdoc_cl_adoc_label=>ty_s_element
@@ -191,7 +195,7 @@ CLASS zabapdoc_cl_adoc_label_svg IMPLEMENTATION.
                               with = `"#fff"`
                               occ  = 0 ).
       ENDIF.
-      IF ls_element-reverse = abap_true.
+      IF ls_element-reverse = abap_true AND lv_element IS NOT INITIAL.
         " printed in reverse: white where the label is black and black where
         " it is white - the difference of white and what lies below
         IF lv_element CS ` fill="#000"`.
@@ -268,7 +272,7 @@ CLASS zabapdoc_cl_adoc_label_svg IMPLEMENTATION.
 
     result = |<text transform="{ lv_transform }" y="{ num( ls_size-height * c_baseline ) }"{ lv_anchor } | &&
              |font-family="{ lv_family }" font-weight="{ lv_weight }" font-size="{ ls_size-height }" xml:space="preserve">| &&
-             |{ zabapdoc_cl_adoc_label_ctx=>c_escape_xml( element-text ) }</text>\n|.
+             |{ zabapdoc_cl_adoc_label_ctx=>c_escape_xml( zabapdoc_cl_adoc_label_render=>one_line( element-text ) ) }</text>\n|.
 
   ENDMETHOD.
 
@@ -390,6 +394,11 @@ CLASS zabapdoc_cl_adoc_label_svg IMPLEMENTATION.
     DATA lv_width TYPE i.
     DATA lv_path  TYPE string.
 
+    " a matrix code without data is no symbol
+    IF element-text IS INITIAL.
+      RETURN.
+    ENDIF.
+
     DATA(lv_x) = zabapdoc_cl_adoc_label=>dots( mm         = element-x
                                                resolution = resolution ).
     DATA(lv_y) = zabapdoc_cl_adoc_label=>dots( mm         = element-y
@@ -408,6 +417,7 @@ CLASS zabapdoc_cl_adoc_label_svg IMPLEMENTATION.
       WHEN zabapdoc_cl_adoc_label=>cs_barcode-qr.
         lt_row = zabapdoc_cl_adoc_label_bcode=>qr( val = element-text
                                                    ecc = element-ecc ).
+        lv_y = lv_y + c_qr_offset.
       WHEN zabapdoc_cl_adoc_label=>cs_barcode-datamatrix.
         lt_row = zabapdoc_cl_adoc_label_bcode=>datamatrix( element-text ).
     ENDCASE.
@@ -443,24 +453,23 @@ CLASS zabapdoc_cl_adoc_label_svg IMPLEMENTATION.
     ENDIF.
 
     " the text of the barcode, centred below or above the bars, a gap of
-    " two dots between; above, the bars move down by the text and the gap
+    " two dots between; the bars stay at the field origin, so that a text
+    " above them lies above it
     DATA(lv_text) = nmax( val1 = 10
                           val2 = zabapdoc_cl_adoc_label=>dots( mm         = zabapdoc_cl_adoc_label=>readable_height
                                                                resolution = resolution ) ).
     DATA(lv_line) = |<text x="{ num( lv_width / 2 ) }" y="{ num( COND #( WHEN element-readable = zabapdoc_cl_adoc_label=>cs_readable-above
-                                                                   THEN lv_text * c_baseline
+                                                                   THEN lv_text * c_baseline - lv_text - 2
                                                                    ELSE lv_height + 2 + lv_text * c_baseline ) ) }" | &&
                     |text-anchor="middle" font-family="{ c_font }" font-weight="bold" font-size="{ lv_text }" fill="#000">| &&
                     |{ zabapdoc_cl_adoc_label_ctx=>c_escape_xml( readable_text( element ) ) }</text>|.
-    IF element-readable = zabapdoc_cl_adoc_label=>cs_readable-above.
-      lv_path = |<path transform="translate(0,{ lv_text + 2 })" d="{ lv_path }" fill="#000"/>|.
-    ELSE.
-      lv_path = |<path d="{ lv_path }" fill="#000"/>|.
-    ENDIF.
+    lv_path = |<path d="{ lv_path }" fill="#000"/>|.
     result = |<g transform="{ turn( x           = lv_x
                                     y           = lv_y
                                     width       = lv_width
-                                    height      = lv_height + 2 + lv_text
+                                    height      = COND #( WHEN element-readable = zabapdoc_cl_adoc_label=>cs_readable-above
+                                                          THEN lv_height
+                                                          ELSE lv_height + 2 + lv_text )
                                     orientation = element-orientation ) }">{ lv_path }{ lv_line }</g>\n|.
 
   ENDMETHOD.
