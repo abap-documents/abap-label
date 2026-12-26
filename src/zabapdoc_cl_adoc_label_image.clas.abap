@@ -107,11 +107,18 @@ CLASS zabapdoc_cl_adoc_label_image IMPLEMENTATION.
     DATA lv_fill     TYPE string.
     DATA lv_index    TYPE i.
 
-    DATA(lv_digits) = bytes_per_row( rows ) * 2.
-    DATA(lv_hex) = hex( rows ).
+    DATA lv_digits TYPE i.
+    DATA lv_hex TYPE string.
+      DATA lv_row TYPE string.
+      DATA lv_end LIKE lv_digits.
+      DATA lv_last TYPE string.
+        DATA lv_digit TYPE string.
+        DATA lv_run TYPE i.
+    lv_digits = bytes_per_row( rows ) * 2.
+    lv_hex = hex( rows ).
 
     DO lines( rows ) TIMES.
-      DATA(lv_row) = substring( val = lv_hex
+      lv_row = substring( val = lv_hex
                                 off = ( sy-index - 1 ) * lv_digits
                                 len = lv_digits ).
       IF sy-index > 1 AND lv_row = lv_previous.
@@ -121,9 +128,9 @@ CLASS zabapdoc_cl_adoc_label_image IMPLEMENTATION.
       lv_previous = lv_row.
 
       " white or black to the end of the row: a comma, an exclamation mark
-      DATA(lv_end) = lv_digits.
+      lv_end = lv_digits.
       CLEAR lv_fill.
-      DATA(lv_last) = substring( val = lv_row
+      lv_last = substring( val = lv_row
                                  off = lv_digits - 1
                                  len = 1 ).
       IF lv_last = `0` OR lv_last = `F`.
@@ -142,10 +149,10 @@ CLASS zabapdoc_cl_adoc_label_image IMPLEMENTATION.
       " the rest in runs: a digit alone or twice as it is, more with a count
       lv_index = 0.
       WHILE lv_index < lv_end.
-        DATA(lv_digit) = substring( val = lv_row
+        lv_digit = substring( val = lv_row
                                     off = lv_index
                                     len = 1 ).
-        DATA(lv_run) = 1.
+        lv_run = 1.
         WHILE lv_index + lv_run < lv_end AND substring( val = lv_row
                                                         off = lv_index + lv_run
                                                         len = 1 ) = lv_digit.
@@ -170,7 +177,8 @@ CLASS zabapdoc_cl_adoc_label_image IMPLEMENTATION.
     CONSTANTS lc_units TYPE string VALUE `GHIJKLMNOPQRSTUVWXY`.
     CONSTANTS lc_twenties TYPE string VALUE `ghijklmnopqrstuvwxyz`.
 
-    DATA(lv_rest) = val.
+    DATA lv_rest LIKE val.
+    lv_rest = val.
     WHILE lv_rest >= 400.
       result = result && `z`.
       lv_rest = lv_rest - 400.
@@ -195,6 +203,27 @@ CLASS zabapdoc_cl_adoc_label_image IMPLEMENTATION.
     DATA lv_row    TYPE string.
     DATA lv_stored TYPE i.
     DATA lv_black  TYPE i.
+    DATA lv_data TYPE zabapdoc_cl_adoc_label_image=>ty_number.
+    DATA lv_header TYPE zabapdoc_cl_adoc_label_image=>ty_number.
+    DATA lv_width TYPE zabapdoc_cl_adoc_label_image=>ty_number.
+    DATA lv_depth TYPE zabapdoc_cl_adoc_label_image=>ty_number.
+    DATA lv_compression TYPE zabapdoc_cl_adoc_label_image=>ty_number.
+    DATA lv_top_down TYPE abap_bool.
+    DATA temp2 TYPE xsdboolean.
+    DATA temp39 TYPE i.
+    DATA lv_palette LIKE temp39.
+    DATA lv_light0 TYPE i.
+    DATA lv_light1 TYPE i.
+    DATA temp40 TYPE i.
+    DATA lv_rows LIKE temp40.
+    DATA temp41 TYPE i.
+    DATA lv_columns LIKE temp41.
+      DATA lv_y TYPE i.
+      DATA temp42 TYPE i.
+      DATA lv_start LIKE temp42.
+        DATA lv_x TYPE i.
+        DATA lv_byte TYPE i.
+        DATA lv_bit TYPE i.
 
     " the file header (14 bytes) and the information header (40 at least)
     IF xstrlen( bmp ) < 62 OR bmp(2) <> '424D'.
@@ -204,10 +233,10 @@ CLASS zabapdoc_cl_adoc_label_image IMPLEMENTATION.
     ENDIF.
     " the numbers stay packed until the file is known to hold what they
     " say: those of a broken one may be larger than an integer
-    DATA(lv_data) = number( bmp = bmp
+    lv_data = number( bmp = bmp
                             off = 10
                             len = 4 ).
-    DATA(lv_header) = number( bmp = bmp
+    lv_header = number( bmp = bmp
                               off = 14
                               len = 4 ).
     " a shorter header (the 12 bytes of OS/2) holds the fields elsewhere
@@ -216,16 +245,16 @@ CLASS zabapdoc_cl_adoc_label_image IMPLEMENTATION.
         EXPORTING
           val = |Image: the BMP has an information header of { lv_header } bytes - 40 at least is read|.
     ENDIF.
-    DATA(lv_width) = number( bmp = bmp
+    lv_width = number( bmp = bmp
                              off = 18
                              len = 4 ).
     lv_height = number( bmp = bmp
                         off = 22
                         len = 4 ).
-    DATA(lv_depth) = number( bmp = bmp
+    lv_depth = number( bmp = bmp
                              off = 28
                              len = 2 ).
-    DATA(lv_compression) = number( bmp = bmp
+    lv_compression = number( bmp = bmp
                                    off = 30
                                    len = 4 ).
     IF lv_depth <> 1 OR lv_compression <> 0.
@@ -236,7 +265,8 @@ CLASS zabapdoc_cl_adoc_label_image IMPLEMENTATION.
     ENDIF.
 
     " a negative height: the rows are stored from the top
-    DATA(lv_top_down) = xsdbool( lv_height >= 2147483648 ).
+    temp2 = boolc( lv_height >= 2147483648 ).
+    lv_top_down = temp2.
     IF lv_top_down = abap_true.
       lv_height = 4294967296 - lv_height.
     ENDIF.
@@ -253,10 +283,11 @@ CLASS zabapdoc_cl_adoc_label_image IMPLEMENTATION.
         EXPORTING
           val = `Image: the BMP has no palette`.
     ENDIF.
-    DATA(lv_palette) = CONV i( 14 + lv_header ).
-    DATA(lv_light0) = byte( bmp = bmp off = lv_palette ) + byte( bmp = bmp off = lv_palette + 1 )
+    temp39 = 14 + lv_header.
+    lv_palette = temp39.
+    lv_light0 = byte( bmp = bmp off = lv_palette ) + byte( bmp = bmp off = lv_palette + 1 )
                       + byte( bmp = bmp off = lv_palette + 2 ).
-    DATA(lv_light1) = byte( bmp = bmp off = lv_palette + 4 ) + byte( bmp = bmp off = lv_palette + 5 )
+    lv_light1 = byte( bmp = bmp off = lv_palette + 4 ) + byte( bmp = bmp off = lv_palette + 5 )
                       + byte( bmp = bmp off = lv_palette + 6 ).
     IF lv_light1 < lv_light0.
       lv_black = 1.
@@ -270,23 +301,26 @@ CLASS zabapdoc_cl_adoc_label_image IMPLEMENTATION.
           val = `Image: the BMP is cut short`.
     ENDIF.
 
-    DATA(lv_rows) = CONV i( lv_height ).
-    DATA(lv_columns) = CONV i( lv_width ).
+    temp40 = lv_height.
+    lv_rows = temp40.
+    temp41 = lv_width.
+    lv_columns = temp41.
     DO lv_rows TIMES.
-      DATA(lv_y) = sy-index - 1.
+      lv_y = sy-index - 1.
       IF lv_top_down = abap_true.
         lv_stored = lv_y.
       ELSE.
         lv_stored = lv_rows - 1 - lv_y.
       ENDIF.
-      DATA(lv_start) = CONV i( lv_data + lv_stored * lv_stride ).
+      temp42 = lv_data + lv_stored * lv_stride.
+      lv_start = temp42.
       CLEAR lv_row.
       DO lv_columns TIMES.
-        DATA(lv_x) = sy-index - 1.
-        DATA(lv_byte) = byte( bmp = bmp
+        lv_x = sy-index - 1.
+        lv_byte = byte( bmp = bmp
                               off = lv_start + lv_x DIV 8 ).
         " the first pixel in the highest bit
-        DATA(lv_bit) = lv_byte DIV pow2( 7 - lv_x MOD 8 ) MOD 2.
+        lv_bit = lv_byte DIV pow2( 7 - lv_x MOD 8 ) MOD 2.
         IF lv_bit = lv_black.
           lv_row = lv_row && `1`.
         ELSE.
@@ -317,19 +351,29 @@ CLASS zabapdoc_cl_adoc_label_image IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD check.
+    DATA lv_width TYPE i.
+    FIELD-SYMBOLS <temp1> LIKE LINE OF rows.
+    DATA temp2 LIKE sy-tabix.
+    DATA lv_row LIKE LINE OF rows.
 
     IF rows IS INITIAL.
       RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
         EXPORTING
           val = `Image: there are no rows`.
     ENDIF.
-    DATA(lv_width) = strlen( rows[ 1 ] ).
+    temp2 = sy-tabix.
+    READ TABLE rows INDEX 1 ASSIGNING <temp1>.
+    sy-tabix = temp2.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    lv_width = strlen( <temp1> ).
     IF lv_width = 0.
       RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
         EXPORTING
           val = `Image: the rows are empty`.
     ENDIF.
-    LOOP AT rows INTO DATA(lv_row).
+    LOOP AT rows INTO lv_row.
       IF strlen( lv_row ) <> lv_width.
         RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
           EXPORTING
@@ -345,11 +389,19 @@ CLASS zabapdoc_cl_adoc_label_image IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD bytes_per_row.
+    FIELD-SYMBOLS <temp43> LIKE LINE OF rows.
+    DATA temp44 LIKE sy-tabix.
 
     IF rows IS INITIAL.
       RETURN.
     ENDIF.
-    result = ( strlen( rows[ 1 ] ) + 7 ) DIV 8.
+    temp44 = sy-tabix.
+    READ TABLE rows INDEX 1 ASSIGNING <temp43>.
+    sy-tabix = temp44.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    result = ( strlen( <temp43> ) + 7 ) DIV 8.
 
   ENDMETHOD.
 
@@ -357,14 +409,17 @@ CLASS zabapdoc_cl_adoc_label_image IMPLEMENTATION.
 
     DATA lv_value TYPE i.
 
-    DATA(lv_dots) = bytes_per_row( rows ) * 8.
-    LOOP AT rows INTO DATA(lv_row).
+    DATA lv_dots TYPE i.
+    DATA lv_row LIKE LINE OF rows.
+        DATA lv_offset TYPE i.
+    lv_dots = bytes_per_row( rows ) * 8.
+    LOOP AT rows INTO lv_row.
       " white up to whole bytes, then four dots to a digit
       WHILE strlen( lv_row ) < lv_dots.
         lv_row = lv_row && `0`.
       ENDWHILE.
       DO lv_dots DIV 4 TIMES.
-        DATA(lv_offset) = ( sy-index - 1 ) * 4.
+        lv_offset = ( sy-index - 1 ) * 4.
         lv_value = 0.
         DO 4 TIMES.
           lv_value = lv_value * 2.

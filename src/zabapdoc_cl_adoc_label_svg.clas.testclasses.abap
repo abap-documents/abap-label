@@ -50,7 +50,8 @@ CLASS ltcl_svg IMPLEMENTATION.
   METHOD barcode_code128.
 
     " Code 128, 4711: a module of 2 dots, bars of 80
-    DATA(lo_label) = label_8( ).
+    DATA lo_label TYPE REF TO zabapdoc_cl_adoc_label.
+    lo_label = label_8( ).
     lo_label->barcode( type = zabapdoc_cl_adoc_label=>cs_barcode-code128
                        x    = 5
                        y    = 22
@@ -69,7 +70,8 @@ CLASS ltcl_svg IMPLEMENTATION.
   METHOD barcode_gs1_128.
 
     " GS1-128 bottom up: the symbol of 156 modules of 2 dots turned about its corner
-    DATA(lo_label) = label_8( ).
+    DATA lo_label TYPE REF TO zabapdoc_cl_adoc_label.
+    lo_label = label_8( ).
     lo_label->barcode( type        = zabapdoc_cl_adoc_label=>cs_barcode-gs1_128
                        x           = 5
                        y           = 22
@@ -96,7 +98,8 @@ CLASS ltcl_svg IMPLEMENTATION.
   METHOD barcode_ean13.
 
     " EAN-13 inverted: 95 modules of 3 dots, 160 high
-    DATA(lo_label) = label_8( ).
+    DATA lo_label TYPE REF TO zabapdoc_cl_adoc_label.
+    lo_label = label_8( ).
     lo_label->barcode( type        = zabapdoc_cl_adoc_label=>cs_barcode-ean13
                        x           = 10
                        y           = 10
@@ -121,7 +124,8 @@ CLASS ltcl_svg IMPLEMENTATION.
   METHOD barcode_qr.
 
     " QR, version 1: 21 rows of modules of 2 dots, 10 dots below the origin
-    DATA(lo_label) = label_8( ).
+    DATA lo_label TYPE REF TO zabapdoc_cl_adoc_label.
+    lo_label = label_8( ).
     lo_label->barcode( type   = zabapdoc_cl_adoc_label=>cs_barcode-qr
                        x      = 5
                        y      = 5
@@ -158,7 +162,8 @@ CLASS ltcl_svg IMPLEMENTATION.
   METHOD barcode_datamatrix.
 
     " Data Matrix rotated, at 12 dots per millimetre: 12 rows of modules of 6 dots
-    DATA(lo_label) = zabapdoc_cl_adoc_label=>create( width      = 100
+    DATA lo_label TYPE REF TO zabapdoc_cl_adoc_label.
+    lo_label = zabapdoc_cl_adoc_label=>create( width      = 100
                                                      height     = 50
                                                      resolution = 12 ).
     lo_label->barcode( type        = zabapdoc_cl_adoc_label=>cs_barcode-datamatrix
@@ -184,12 +189,16 @@ CLASS ltcl_svg IMPLEMENTATION.
   METHOD image.
 
     " one dot per character, a rectangle per run of black in a row
-    DATA(lo_label) = label_8( ).
+    DATA lo_label TYPE REF TO zabapdoc_cl_adoc_label.
+    DATA temp1 TYPE string_table.
+    lo_label = label_8( ).
+    CLEAR temp1.
+    INSERT `1111111111` INTO TABLE temp1.
+    INSERT `1000000001` INTO TABLE temp1.
+    INSERT `0110000000` INTO TABLE temp1.
     lo_label->image( x    = 5
                      y    = 5
-                     rows = VALUE #( ( `1111111111` )
-                                     ( `1000000001` )
-                                     ( `0110000000` ) ) ).
+                     rows = temp1 ).
 
     cl_abap_unit_assert=>assert_equals(
         exp = |<path transform="translate(40,40)" d="M0 0h10v1h-10zM0 1h1v1h-1zM9 1h1v1h-1zM1 2h2v1h-2z" fill="#000"/>\n|
@@ -201,7 +210,8 @@ CLASS ltcl_svg IMPLEMENTATION.
 
     " font A twice: 18 x 10 dots, in a monospaced font of the browser, its
     " characters scaled from 0.6 of the height (10.8) to 10
-    DATA(lo_label) = label_8( ).
+    DATA lo_label TYPE REF TO zabapdoc_cl_adoc_label.
+    lo_label = label_8( ).
     lo_label->text( x      = 5
                     y      = 5
                     height = '2.25'
@@ -220,7 +230,8 @@ CLASS ltcl_svg IMPLEMENTATION.
 
     " 240 dots at 13.2 a character: 18 characters to a line, centred;
     " justified, all lines but the last of a paragraph stretched
-    DATA(lo_label) = label_8( ).
+    DATA lo_label TYPE REF TO zabapdoc_cl_adoc_label.
+    lo_label = label_8( ).
     lo_label->text_block( x           = 5
                           y           = 5
                           block_width = 30
@@ -254,7 +265,8 @@ CLASS ltcl_svg IMPLEMENTATION.
 
     " two lines at most: the third is printed over the second; a word
     " longer than a line is cut
-    DATA(lo_label) = label_8( ).
+    DATA lo_label TYPE REF TO zabapdoc_cl_adoc_label.
+    lo_label = label_8( ).
     lo_label->text_block( x           = 0
                           y           = 0
                           block_width = 10
@@ -276,7 +288,20 @@ CLASS ltcl_svg IMPLEMENTATION.
 
     " in reverse: white, the difference to what lies below; white elements
     " in white
-    DATA(lo_label) = label_8( ).
+    DATA lo_label TYPE REF TO zabapdoc_cl_adoc_label.
+    DATA lv_svg TYPE string.
+    DATA lt_line TYPE STANDARD TABLE OF string WITH DEFAULT KEY.
+    FIELD-SYMBOLS <temp3> LIKE LINE OF lt_line.
+    DATA temp4 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp5> LIKE LINE OF lt_line.
+    DATA temp6 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp7> LIKE LINE OF lt_line.
+    DATA temp8 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp9> LIKE LINE OF lt_line.
+    DATA temp10 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp11> LIKE LINE OF lt_line.
+    DATA temp12 LIKE sy-tabix.
+    lo_label = label_8( ).
     lo_label->box( x = 5 y = 5 width = 40 height = 10 thickness = 5 ).
     lo_label->text( x = 6 y = 6 height = 4 text = `SALE` reverse = abap_true ).
     lo_label->line( x1 = 5 y1 = 12 x2 = 45 y2 = 12 thickness = '0.5' color = `w` ).
@@ -288,22 +313,52 @@ CLASS ltcl_svg IMPLEMENTATION.
                        data    = `400638133393`
                        reverse = abap_true ).
 
-    DATA(lv_svg) = elements( lo_label ).
-    SPLIT lv_svg AT |\n| INTO TABLE DATA(lt_line).
+    lv_svg = elements( lo_label ).
+    SPLIT lv_svg AT |\n| INTO TABLE lt_line.
+    temp4 = sy-tabix.
+    READ TABLE lt_line INDEX 1 ASSIGNING <temp3>.
+    sy-tabix = temp4.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `<rect x="40" y="40" width="320" height="80" fill="#000"/>`
-                                        act = lt_line[ 1 ] ).
+                                        act = <temp3> ).
+    temp6 = sy-tabix.
+    READ TABLE lt_line INDEX 2 ASSIGNING <temp5>.
+    sy-tabix = temp6.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
     cl_abap_unit_assert=>assert_equals(
         exp = |<text fill="#fff" style="mix-blend-mode:difference" transform="translate(48,48)" y="25.6" | &&
               |{ c_font } font-size="32" xml:space="preserve">SALE</text>|
-        act = lt_line[ 2 ] ).
+        act = <temp5> ).
+    temp8 = sy-tabix.
+    READ TABLE lt_line INDEX 3 ASSIGNING <temp7>.
+    sy-tabix = temp8.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `<rect x="40" y="96" width="320" height="4" fill="#fff"/>`
-                                        act = lt_line[ 3 ] ).
+                                        act = <temp7> ).
+    temp10 = sy-tabix.
+    READ TABLE lt_line INDEX 4 ASSIGNING <temp9>.
+    sy-tabix = temp10.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
     cl_abap_unit_assert=>assert_equals(
         exp = `<rect x="244" y="244" width="72" height="72" fill="none" stroke="#fff" stroke-width="8"/>`
-        act = lt_line[ 4 ] ).
+        act = <temp9> ).
+    temp12 = sy-tabix.
+    READ TABLE lt_line INDEX 5 ASSIGNING <temp11>.
+    sy-tabix = temp12.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
     cl_abap_unit_assert=>assert_char_cp(
         exp = `<path transform="translate(40,240)" d="M0 0h2v80h-2z*" fill="##fff" style="mix-blend-mode:difference"/>`
-        act = lt_line[ 5 ] ).
+        act = <temp11> ).
 
   ENDMETHOD.
 
@@ -311,7 +366,8 @@ CLASS ltcl_svg IMPLEMENTATION.
 
     " a ring inside its box, the stroke along the middle of the thickness;
     " filled when the thickness reaches half the shorter side
-    DATA(lo_label) = label_8( ).
+    DATA lo_label TYPE REF TO zabapdoc_cl_adoc_label.
+    lo_label = label_8( ).
     lo_label->ellipse( x = 5 y = 5 width = 30 height = 15 thickness = '0.5' ).
     lo_label->ellipse( x = 75 y = 5 width = 10 height = 10 thickness = 5 color = `W` ).
 
@@ -326,7 +382,13 @@ CLASS ltcl_svg IMPLEMENTATION.
 
     " below: the text under the bars, a gap of two dots; above: the bars
     " stay at the field origin and the text lies over them; the EAN-13 with its check digit
-    DATA(lo_label) = label_8( ).
+    DATA lo_label TYPE REF TO zabapdoc_cl_adoc_label.
+    DATA lt_line TYPE STANDARD TABLE OF string WITH DEFAULT KEY.
+    FIELD-SYMBOLS <temp13> LIKE LINE OF lt_line.
+    DATA temp14 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp15> LIKE LINE OF lt_line.
+    DATA temp16 LIKE sy-tabix.
+    lo_label = label_8( ).
     lo_label->barcode( type     = zabapdoc_cl_adoc_label=>cs_barcode-code128
                        x        = 5
                        y        = 5
@@ -338,22 +400,35 @@ CLASS ltcl_svg IMPLEMENTATION.
                        data     = `400638133393`
                        readable = zabapdoc_cl_adoc_label=>cs_readable-above ).
 
-    SPLIT elements( lo_label ) AT |\n| INTO TABLE DATA(lt_line).
+    SPLIT elements( lo_label ) AT |\n| INTO TABLE lt_line.
+    temp14 = sy-tabix.
+    READ TABLE lt_line INDEX 1 ASSIGNING <temp13>.
+    sy-tabix = temp14.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
     cl_abap_unit_assert=>assert_char_cp(
         exp = |<g transform="translate(40,40)"><path d="M0 0h4v80h-4z*" fill="##000"/>| &&
               |<text x="57" y="98" text-anchor="middle" { c_font } font-size="20" fill="##000">4711</text></g>|
-        act = lt_line[ 1 ] ).
+        act = <temp13> ).
+    temp16 = sy-tabix.
+    READ TABLE lt_line INDEX 2 ASSIGNING <temp15>.
+    sy-tabix = temp16.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
     cl_abap_unit_assert=>assert_char_cp(
         exp = |<g transform="translate(400,40)"><path d="M0 0h2v80h-2z*" fill="##000"/>| &&
               |<text x="95" y="-6" text-anchor="middle" { c_font } font-size="20" fill="##000">4006381333931</text></g>|
-        act = lt_line[ 2 ] ).
+        act = <temp15> ).
 
   ENDMETHOD.
 
   METHOD text_plain.
 
     " the baseline at 0.8 of the height
-    DATA(lo_label) = label_8( ).
+    DATA lo_label TYPE REF TO zabapdoc_cl_adoc_label.
+    lo_label = label_8( ).
     lo_label->text( x      = 5
                     y      = 5
                     height = 5
@@ -368,7 +443,8 @@ CLASS ltcl_svg IMPLEMENTATION.
   METHOD text_line_feed.
 
     " a blank, as in the program for the printer
-    DATA(lo_label) = label_8( ).
+    DATA lo_label TYPE REF TO zabapdoc_cl_adoc_label.
+    lo_label = label_8( ).
     lo_label->text( x      = 5
                     y      = 5
                     height = 5
@@ -384,7 +460,8 @@ CLASS ltcl_svg IMPLEMENTATION.
 
     " turned about the top left corner of the field; inverted and bottom up
     " the text ends there; characters of 16 dots on 20 scaled to 0.8
-    DATA(lo_label) = label_8( ).
+    DATA lo_label TYPE REF TO zabapdoc_cl_adoc_label.
+    lo_label = label_8( ).
     lo_label->text( x           = 10
                     y           = 2
                     height      = '2.5'
@@ -416,7 +493,8 @@ CLASS ltcl_svg IMPLEMENTATION.
   METHOD text_reserved.
 
     " escaped for XML; the characters of the printer language as they are
-    DATA(lo_label) = label_8( ).
+    DATA lo_label TYPE REF TO zabapdoc_cl_adoc_label.
+    lo_label = label_8( ).
     lo_label->text( x      = 0
                     y      = 0
                     height = 3
@@ -431,7 +509,8 @@ CLASS ltcl_svg IMPLEMENTATION.
 
   METHOD text_umlauts.
 
-    DATA(lo_label) = label_8( ).
+    DATA lo_label TYPE REF TO zabapdoc_cl_adoc_label.
+    lo_label = label_8( ).
     lo_label->text( x      = 5
                     y      = 12
                     height = 3
@@ -446,10 +525,13 @@ CLASS ltcl_svg IMPLEMENTATION.
 
   METHOD elements.
 
-    DATA(lv_all) = label->preview( ).
-    DATA(lv_start) = find( val = lv_all
+    DATA lv_all TYPE string.
+    DATA lv_start TYPE i.
+    DATA lv_end TYPE i.
+    lv_all = label->preview( ).
+    lv_start = find( val = lv_all
                            sub = |fill="#fff"/>\n| ) + 14.
-    DATA(lv_end) = find( val = lv_all
+    lv_end = find( val = lv_all
                          sub = |</svg>\n| ).
     result = substring( val = lv_all
                         off = lv_start
@@ -486,7 +568,8 @@ CLASS ltcl_svg IMPLEMENTATION.
   METHOD box_frame.
 
     " the stroke along the middle of the thickness of 4 dots; one dot
-    DATA(lo_label) = label_8( ).
+    DATA lo_label TYPE REF TO zabapdoc_cl_adoc_label.
+    lo_label = label_8( ).
     lo_label->box( x         = 2
                    y         = 2
                    width     = 96
@@ -506,7 +589,8 @@ CLASS ltcl_svg IMPLEMENTATION.
 
   METHOD box_filled.
 
-    DATA(lo_label) = label_8( ).
+    DATA lo_label TYPE REF TO zabapdoc_cl_adoc_label.
+    lo_label = label_8( ).
     lo_label->box( x         = 5
                    y         = 20
                    width     = 30
@@ -529,7 +613,8 @@ CLASS ltcl_svg IMPLEMENTATION.
 
     " rounding 4 of 8: a radius of a quarter of the shorter side, 576 / 4;
     " the stroke runs half a thickness inside it
-    DATA(lo_label) = zabapdoc_cl_adoc_label=>create( width      = 100
+    DATA lo_label TYPE REF TO zabapdoc_cl_adoc_label.
+    lo_label = zabapdoc_cl_adoc_label=>create( width      = 100
                                                      height     = 50
                                                      resolution = 12 ).
     lo_label->box( x         = 1
@@ -554,7 +639,8 @@ CLASS ltcl_svg IMPLEMENTATION.
 
   METHOD line_horizontal.
 
-    DATA(lo_label) = label_8( ).
+    DATA lo_label TYPE REF TO zabapdoc_cl_adoc_label.
+    lo_label = label_8( ).
     lo_label->line( x1        = 2
                     y1        = 18
                     x2        = 98
@@ -574,7 +660,8 @@ CLASS ltcl_svg IMPLEMENTATION.
 
   METHOD line_vertical.
 
-    DATA(lo_label) = label_8( ).
+    DATA lo_label TYPE REF TO zabapdoc_cl_adoc_label.
+    lo_label = label_8( ).
     lo_label->line( x1        = 50
                     y1        = 45
                     x2        = 50
@@ -589,7 +676,8 @@ CLASS ltcl_svg IMPLEMENTATION.
 
   METHOD line_right_leaning.
 
-    DATA(lo_label) = label_8( ).
+    DATA lo_label TYPE REF TO zabapdoc_cl_adoc_label.
+    lo_label = label_8( ).
     lo_label->line( x1        = 10
                     y1        = 40
                     x2        = 30
@@ -604,7 +692,8 @@ CLASS ltcl_svg IMPLEMENTATION.
 
   METHOD line_left_leaning.
 
-    DATA(lo_label) = label_8( ).
+    DATA lo_label TYPE REF TO zabapdoc_cl_adoc_label.
+    lo_label = label_8( ).
     lo_label->line( x1 = 10
                     y1 = 10
                     x2 = 30
