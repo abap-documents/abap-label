@@ -251,7 +251,8 @@ Choices TODO.md left open, and what was taken.
   dots of the printer: one `path` per symbol, a rectangle per run of dark modules in a row; the
   bars of a linear code as high as the field, the modules of a matrix code square. The field
   is turned about its top left corner with its width and height known (`turn( )`). No quiet
-  zone is drawn, nor any offset the printer may add to a QR code. A test decoded every path
+  zone is drawn. A QR code lies 10 dots below the field origin and a text above the bars
+  leaves them there: both as zebrash and BinaryKits.Zpl draw the program. A test decoded every path
   back into the copy's modules once; the unit tests compare the exact SVG.
 - **The preview in a workflow (2.4)**: the renderer is resvg through its npm package - a pinned
   version with an integrity hash in a lockfile, no download of a binary from a release page;
@@ -356,8 +357,13 @@ Choices TODO.md left open, and what was taken.
 - **Control characters of a matrix code**: `U+0001` to `U+001F` in the data of a QR code or a
   Data Matrix are written as hexadecimal values behind `^FH\` - the printer skips line feeds in
   field data and knows some control characters as short forms of its commands. In the length of
-  a QR code each counts as one byte. A linear code refuses them; in a text a line feed stays as
-  it is (only a block has lines), and `text_block( )` takes CR LF as one line feed.
+  a QR code each counts as one byte. A linear code refuses them; in the program and the preview of a
+  text a line break or a tab is a blank (only a block has lines; the model keeps the text), and
+  `text_block( )` takes CR LF and CR as one line feed.
+- **Data of a barcode**: GS1 data is read back with `barcode_gs1_parse( )` when it is added, so a
+  wrong check digit, length or date raises. A QR code or a Data Matrix without data is left
+  out of the program and the preview, as abap-pdf leaves it out. A field past the right or the
+  bottom edge is not refused: the preview shows it cut off.
 - **Mobile text**: `mobile_text( )` writes upright one-line texts in the language of mobile
   printers, in the font of the device at size 0, at 8 dots per millimetre only; everything else
   raises. The size and the font of a text are not used.

@@ -181,8 +181,9 @@ previewed; `names( )` lists its fields.
   `0`, a monospaced font for the bitmap fonts. Widths of text differ, and so may the baseline
   and the lines a text block is wrapped into - leave room.
 - **Barcodes**: the symbol has the size the printer prints; the pattern of a QR code may
-  differ where the printer chooses another mask. The text of a barcode is placed below or
-  above the bars as the printer places it about.
+  differ where the printer chooses another mask. A QR code is drawn 10 dots below its `y`, and a
+  text above the bars lies above `y`, with the bars at `y`: so do two independent renderers of
+  the printer language. The program is not changed for it.
 - **White on black** is drawn as the difference to what lies below, as the printer prints it.
 - The preview is for the layout, not for a proof of print.
 
@@ -238,6 +239,8 @@ What the tests cannot answer; each is to be checked on a printer.
 
 - **QR code**: the printer gets the data in byte mode with its length in bytes of UTF-8 - does
   every printer count the bytes of a UTF-8 text so?
+- **Position**: is a QR code 10 dots below its field origin on every printer, and does the text
+  above the bars leave them at the field origin, as the preview shows both?
 - **Data Matrix**: the symbol size is given to the printer so that it matches the preview.
   Older firmware accepts sizes up to 49 by 49 modules only; is that limit still relevant? And
   does the printer encode a character above U+007F, received in UTF-8, as the preview does

@@ -11,6 +11,7 @@ CLASS ltcl_label DEFINITION FINAL
     METHODS size_not_positive FOR TESTING.
     METHODS get_model FOR TESTING.
     METHODS text_plain FOR TESTING.
+    METHODS text_line_feed FOR TESTING.
     METHODS text_rotated FOR TESTING.
     METHODS text_reserved FOR TESTING.
     METHODS text_umlauts FOR TESTING.
@@ -23,6 +24,7 @@ CLASS ltcl_label DEFINITION FINAL
     METHODS text_block FOR TESTING.
     METHODS text_block_escapes FOR TESTING.
     METHODS text_block_cr_lf FOR TESTING.
+    METHODS text_block_white_space FOR TESTING.
     METHODS text_block_refused FOR TESTING.
     METHODS white_on_black FOR TESTING.
     METHODS color_unknown FOR TESTING.
@@ -47,6 +49,7 @@ CLASS ltcl_label DEFINITION FINAL
     METHODS gs1_128 FOR TESTING.
     METHODS gs1_128_text FOR TESTING.
     METHODS gs1_128_refused FOR TESTING.
+    METHODS gs1_128_values FOR TESTING.
     METHODS barcode_module_refused FOR TESTING.
     METHODS ean13 FOR TESTING.
     METHODS ean13_refused FOR TESTING.
@@ -54,6 +57,7 @@ CLASS ltcl_label DEFINITION FINAL
     METHODS qr_umlauts_reserved FOR TESTING.
     METHODS qr_line_feed FOR TESTING.
     METHODS qr_refused FOR TESTING.
+    METHODS matrix_empty FOR TESTING.
     METHODS qr_module_24 FOR TESTING.
     METHODS datamatrix FOR TESTING.
     METHODS datamatrix_reserved FOR TESTING.
@@ -198,6 +202,21 @@ CLASS ltcl_label IMPLEMENTATION.
                     text   = `ACME GmbH` ).
 
     cl_abap_unit_assert=>assert_equals( exp = |^FO40,40^A0N,40,40^FDACME GmbH^FS\n|
+                                        act = fields( lo_label ) ).
+
+  ENDMETHOD.
+
+  METHOD text_line_feed.
+
+    " the printer skips a line feed in the data of a field: the words of
+    " two lines would be printed as one
+    DATA(lo_label) = label_8( ).
+    lo_label->text( x      = 5
+                    y      = 5
+                    height = 5
+                    text   = |ACME\nGmbH\r\nBerlin\tMitte| ).
+
+    cl_abap_unit_assert=>assert_equals( exp = |^FO40,40^A0N,40,40^FDACME GmbH Berlin Mitte^FS\n|
                                         act = fields( lo_label ) ).
 
   ENDMETHOD.
@@ -436,6 +455,22 @@ CLASS ltcl_label IMPLEMENTATION.
                                         act = fields( lo_return ) ).
     cl_abap_unit_assert=>assert_equals( exp = lo_feed->preview( )
                                         act = lo_return->preview( ) ).
+
+  ENDMETHOD.
+
+  METHOD text_block_white_space.
+
+    " a carriage return alone ends a line as well, a tab is a blank
+    DATA(lo_label) = label_8( ).
+    lo_label->text_block( x           = 0
+                          y           = 0
+                          block_width = 50
+                          max_lines   = 2
+                          height      = 5
+                          text        = |ACME\tGmbH\rBerlin| ).
+
+    cl_abap_unit_assert=>assert_equals( exp = |^FO0,0^A0N,40,40^FB400,2,0,L,0^FH\\^FDACME GmbH\\5C&Berlin^FS\n|
+                                        act = fields( lo_label ) ).
 
   ENDMETHOD.
 
@@ -862,6 +897,38 @@ CLASS ltcl_label IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD gs1_128_values.
+
+    " a value GS1 does not allow makes a barcode the receiver rejects: a
+    " wrong check digit, too few digits, a letter, a day that does not exist
+    LOOP AT VALUE string_table( ( `(00)340123450000000018` )
+                                ( `(00)12345` )
+                                ( `(01)0950600013435X` )
+                                ( `(17)260230` )
+                                ( `(10)123456789012345678901` ) ) INTO DATA(lv_data).
+      TRY.
+          label_8( )->barcode( type = zabapdoc_cl_adoc_label=>cs_barcode-gs1_128
+                               x    = 0
+                               y    = 0
+                               data = lv_data ).
+        CATCH zabapdoc_cx_adoc_label_error.
+          CONTINUE.
+      ENDTRY.
+      cl_abap_unit_assert=>fail( lv_data ).
+    ENDLOOP.
+
+    " right ones are taken, with and without the check digit
+    label_8( )->barcode( type = zabapdoc_cl_adoc_label=>cs_barcode-gs1_128
+                         x    = 0
+                         y    = 0
+                         data = `(00)340123450000000017` ).
+    label_8( )->barcode( type = zabapdoc_cl_adoc_label=>cs_barcode-gs1_128
+                         x    = 0
+                         y    = 0
+                         data = `(02)0401234500000(37)24(17)260200(10)LOT42` ).
+
+  ENDMETHOD.
+
   METHOD barcode_module_refused.
 
     " 0.1 mm is 1 dot at 8 dots per millimetre, 0.05 mm none; 1.5 mm are 12
@@ -1006,6 +1073,26 @@ CLASS ltcl_label IMPLEMENTATION.
 
     cl_abap_unit_assert=>assert_equals( exp = |^FO0,0^BQN,2,4^FH\\^FDMM,B0012BCD\\0A002\\0D\\0AC:\\5C^FS\n|
                                         act = fields( lo_label ) ).
+
+  ENDMETHOD.
+
+  METHOD matrix_empty.
+
+    " a matrix code without data is no symbol a scanner reads: the label is
+    " printed without it, in reverse too
+    DATA(lo_label) = label_8( ).
+    lo_label->barcode( type = zabapdoc_cl_adoc_label=>cs_barcode-qr
+                       x    = 0
+                       y    = 0
+                       data = `` ).
+    lo_label->barcode( type    = zabapdoc_cl_adoc_label=>cs_barcode-datamatrix
+                       x       = 0
+                       y       = 0
+                       data    = ``
+                       reverse = abap_true ).
+
+    cl_abap_unit_assert=>assert_initial( fields( lo_label ) ).
+    cl_abap_unit_assert=>assert_false( xsdbool( lo_label->preview( ) CS `<path` ) ).
 
   ENDMETHOD.
 
@@ -1328,7 +1415,7 @@ CLASS ltcl_samples IMPLEMENTATION.
         ( `<text transform="translate(40,96)" y="19.2" *>Bin 04-12-3 · Café Zoë</text>` )
         ( `<rect x="16" y="144" width="768" height="2" fill="#000"/>` )
         ( `<path transform="translate(40,176)" d="M0 0h4v120h-4z*" fill="#000"/>` )
-        ( `<path transform="translate(600,176)" d="M0 0h28v4h-28z*" fill="#000"/>` )
+        ( `<path transform="translate(600,186)" d="M0 0h28v4h-28z*" fill="#000"/>` )
         ( `</svg>` )
         ( `` ) ).
 

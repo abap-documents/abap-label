@@ -35,6 +35,14 @@ CLASS zabapdoc_cl_adoc_label_render DEFINITION
       RETURNING
         VALUE(result) TYPE string.
 
+    "! A text of one line: the printer skips the line feeds in the data of a
+    "! field, so a line break or a tab is a blank
+    CLASS-METHODS one_line
+      IMPORTING
+        val           TYPE string
+      RETURNING
+        VALUE(result) TYPE string.
+
   PROTECTED SECTION.
   PRIVATE SECTION.
 
@@ -189,7 +197,7 @@ CLASS zabapdoc_cl_adoc_label_render IMPLEMENTATION.
                               resolution = label-resolution ).
       ENDCASE.
       " printed in reverse: the field reverse command behind the origin
-      IF ls_element-reverse = abap_true.
+      IF ls_element-reverse = abap_true AND lv_field IS NOT INITIAL.
         DATA(lv_origin) = find( val = lv_field
                                 sub = `^`
                                 occ = 2 ).
@@ -234,7 +242,7 @@ CLASS zabapdoc_cl_adoc_label_render IMPLEMENTATION.
                field_data( val   = element-text
                            block = abap_true ) && |\n|.
     ELSE.
-      result = result && field_data( element-text ) && |\n|.
+      result = result && field_data( one_line( element-text ) ) && |\n|.
     ENDIF.
 
   ENDMETHOD.
@@ -309,9 +317,25 @@ CLASS zabapdoc_cl_adoc_label_render IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD one_line.
+
+    result = translate( val  = replace( val  = val
+                                        sub  = |\r\n|
+                                        with = ` `
+                                        occ  = 0 )
+                        from = |\n\r\t|
+                        to   = `   ` ).
+
+  ENDMETHOD.
+
   METHOD barcode.
 
     DATA lv_bytes TYPE n LENGTH 4.
+
+    " a matrix code without data is no symbol
+    IF element-text IS INITIAL.
+      RETURN.
+    ENDIF.
 
     DATA(lv_module) = zabapdoc_cl_adoc_label=>dots( mm         = element-module
                                                     resolution = resolution ).

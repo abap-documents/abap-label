@@ -4,6 +4,10 @@
 
 - A line feed, a carriage return or another control character in the data of a QR code or a Data Matrix is written as a hexadecimal value. The printer skips a line feed in the data of a field: the symbol of a vCard or a payment code lost its lines, and a QR code held fewer bytes than its length said. Labels without control characters in this data are unchanged.
 - `text_block( )` takes a carriage return with a line feed as one line break. The carriage return stayed in the text, and the preview counted it as a character of the line.
+- `text( )` prints a line break or a tab as a blank. The printer skips a line feed in the data of a field, so the words of two lines were printed as one. In `text_block( )` a carriage return alone ends a line, and a tab is a blank.
+- GS1-128 data with a value GS1 does not allow raises: a wrong check digit in an SSCC or a GTIN, a wrong length, a letter where digits belong, a date that does not exist. Such a barcode was printed, and the receiver refused it. **Check labels that pass a full SSCC with a check digit of their own.**
+- A QR code or a Data Matrix without data is left out of the program and the preview. The preview showed a symbol no scanner gets a value from.
+- The preview shows a QR code 10 dots below its field origin and keeps the bars at the field origin when their text is printed above, as two independent renderers of the printer language do. The program for the printer is the same.
 - `zabapdoc_cl_adoc_label_image=>from_bmp( )` raises `zabapdoc_cx_adoc_label_error` for a broken file whose offset, header size, width or height is larger than an integer or than the file. It ended in a runtime error.
 
 ## 0.6.1

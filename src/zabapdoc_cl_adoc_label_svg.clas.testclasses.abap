@@ -12,6 +12,7 @@ CLASS ltcl_svg DEFINITION FINAL
     METHODS line_left_leaning FOR TESTING.
     METHODS image FOR TESTING.
     METHODS text_plain FOR TESTING.
+    METHODS text_line_feed FOR TESTING.
     METHODS text_rotated FOR TESTING.
     METHODS text_reserved FOR TESTING.
     METHODS text_umlauts FOR TESTING.
@@ -119,7 +120,7 @@ CLASS ltcl_svg IMPLEMENTATION.
 
   METHOD barcode_qr.
 
-    " QR, version 1: 21 rows of modules of 2 dots
+    " QR, version 1: 21 rows of modules of 2 dots, 10 dots below the origin
     DATA(lo_label) = label_8( ).
     lo_label->barcode( type   = zabapdoc_cl_adoc_label=>cs_barcode-qr
                        x      = 5
@@ -128,7 +129,7 @@ CLASS ltcl_svg IMPLEMENTATION.
                        data   = `4711` ).
 
     cl_abap_unit_assert=>assert_equals(
-        exp = |<path transform="translate(40,40)" d="| &&
+        exp = |<path transform="translate(40,50)" d="| &&
               |M0 0h14v2h-14zM20 0h4v2h-4zM28 0h14v2h-14zM0 2h2v2h-2zM12 2h2v2h-2zM18 2h6v2h-6z| &&
               |M28 2h2v2h-2zM40 2h2v2h-2zM0 4h2v2h-2zM4 4h6v2h-6zM12 4h2v2h-2zM16 4h6v2h-6zM28 4h2v2h-2z| &&
               |M32 4h6v2h-6zM40 4h2v2h-2zM0 6h2v2h-2zM4 6h6v2h-6zM12 6h2v2h-2zM16 6h4v2h-4zM22 6h4v2h-4z| &&
@@ -324,7 +325,7 @@ CLASS ltcl_svg IMPLEMENTATION.
   METHOD readable.
 
     " below: the text under the bars, a gap of two dots; above: the bars
-    " moved down by the text and the gap; the EAN-13 with its check digit
+    " stay at the field origin and the text lies over them; the EAN-13 with its check digit
     DATA(lo_label) = label_8( ).
     lo_label->barcode( type     = zabapdoc_cl_adoc_label=>cs_barcode-code128
                        x        = 5
@@ -343,8 +344,8 @@ CLASS ltcl_svg IMPLEMENTATION.
               |<text x="57" y="98" text-anchor="middle" { c_font } font-size="20" fill="##000">4711</text></g>|
         act = lt_line[ 1 ] ).
     cl_abap_unit_assert=>assert_char_cp(
-        exp = |<g transform="translate(400,40)"><path transform="translate(0,22)" d="M0 0h2v80h-2z*" fill="##000"/>| &&
-              |<text x="95" y="16" text-anchor="middle" { c_font } font-size="20" fill="##000">4006381333931</text></g>|
+        exp = |<g transform="translate(400,40)"><path d="M0 0h2v80h-2z*" fill="##000"/>| &&
+              |<text x="95" y="-6" text-anchor="middle" { c_font } font-size="20" fill="##000">4006381333931</text></g>|
         act = lt_line[ 2 ] ).
 
   ENDMETHOD.
@@ -357,6 +358,21 @@ CLASS ltcl_svg IMPLEMENTATION.
                     y      = 5
                     height = 5
                     text   = `ACME GmbH` ).
+
+    cl_abap_unit_assert=>assert_equals(
+        exp = |<text transform="translate(40,40)" y="32" { c_font } font-size="40" xml:space="preserve">ACME GmbH</text>\n|
+        act = elements( lo_label ) ).
+
+  ENDMETHOD.
+
+  METHOD text_line_feed.
+
+    " a blank, as in the program for the printer
+    DATA(lo_label) = label_8( ).
+    lo_label->text( x      = 5
+                    y      = 5
+                    height = 5
+                    text   = |ACME\nGmbH| ).
 
     cl_abap_unit_assert=>assert_equals(
         exp = |<text transform="translate(40,40)" y="32" { c_font } font-size="40" xml:space="preserve">ACME GmbH</text>\n|
