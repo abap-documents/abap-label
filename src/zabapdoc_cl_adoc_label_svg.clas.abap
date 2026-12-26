@@ -153,9 +153,9 @@ CLASS zabapdoc_cl_adoc_label_svg IMPLEMENTATION.
   METHOD svg.
 
     DATA(lv_width) = zabapdoc_cl_adoc_label=>dots( mm         = label-width
-                                                    resolution = label-resolution ).
+                                                   resolution = label-resolution ).
     DATA(lv_height) = zabapdoc_cl_adoc_label=>dots( mm         = label-height
-                                                     resolution = label-resolution ).
+                                                    resolution = label-resolution ).
 
     " the size in millimetres, the coordinates in dots
     result = |<svg xmlns="http://www.w3.org/2000/svg" width="{ num( CONV #( label-width ) ) }mm" | &&
@@ -202,7 +202,7 @@ CLASS zabapdoc_cl_adoc_label_svg IMPLEMENTATION.
         ELSE.
           " a text: the paint behind its tag name
           lv_element = `<text` && c_reverse && substring( val = lv_element
-                                                         off = 5 ).
+                                                          off = 5 ).
         ENDIF.
       ENDIF.
       result = result && lv_element.
@@ -215,6 +215,11 @@ CLASS zabapdoc_cl_adoc_label_svg IMPLEMENTATION.
   METHOD text.
 
     DATA lv_transform TYPE string.
+    DATA lv_anchor    TYPE string.
+    DATA lv_scale     TYPE ty_number.
+    DATA lv_family    TYPE string.
+    DATA lv_weight    TYPE string.
+    DATA lv_wide      TYPE ty_number.
 
     IF element-max_lines > 0.
       result = block( element    = element
@@ -222,30 +227,22 @@ CLASS zabapdoc_cl_adoc_label_svg IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    DATA lv_anchor    TYPE string.
-    DATA lv_scale     TYPE ty_number.
-
     DATA(lv_x) = zabapdoc_cl_adoc_label=>dots( mm         = element-x
-                                                resolution = resolution ).
+                                               resolution = resolution ).
     DATA(lv_y) = zabapdoc_cl_adoc_label=>dots( mm         = element-y
-                                                resolution = resolution ).
-    DATA lv_family TYPE string.
-    DATA lv_weight TYPE string.
-    DATA lv_wide   TYPE ty_number.
+                                               resolution = resolution ).
 
     " the size the printer gets
     DATA(ls_size) = zabapdoc_cl_adoc_label=>font_dots( element    = element
-                                                        resolution = resolution ).
-    DATA(lv_height) = ls_size-height.
-    DATA(lv_width) = ls_size-width.
+                                                       resolution = resolution ).
     IF element-font IS INITIAL OR element-font = zabapdoc_cl_adoc_label=>cs_font-scalable.
       lv_family = c_font.
       lv_weight = `bold`.
-      lv_wide = lv_height.
+      lv_wide = ls_size-height.
     ELSE.
       lv_family = c_font_bitmap.
       lv_weight = `normal`.
-      lv_wide = lv_height * '0.6'.
+      lv_wide = ls_size-height * '0.6'.
     ENDIF.
 
     " the field turned about its top left corner: the text reads from that
@@ -253,9 +250,9 @@ CLASS zabapdoc_cl_adoc_label_svg IMPLEMENTATION.
     " that its approximated width is not needed to place it
     CASE element-orientation.
       WHEN zabapdoc_cl_adoc_label=>cs_orientation-rotated.
-        lv_transform = |translate({ lv_x + lv_height },{ lv_y }) rotate(90)|.
+        lv_transform = |translate({ lv_x + ls_size-height },{ lv_y }) rotate(90)|.
       WHEN zabapdoc_cl_adoc_label=>cs_orientation-inverted.
-        lv_transform = |translate({ lv_x },{ lv_y + lv_height }) rotate(180)|.
+        lv_transform = |translate({ lv_x },{ lv_y + ls_size-height }) rotate(180)|.
         lv_anchor = ` text-anchor="end"`.
       WHEN zabapdoc_cl_adoc_label=>cs_orientation-bottom_up.
         lv_transform = |translate({ lv_x },{ lv_y }) rotate(270)|.
@@ -264,13 +261,13 @@ CLASS zabapdoc_cl_adoc_label_svg IMPLEMENTATION.
         lv_transform = |translate({ lv_x },{ lv_y })|.
     ENDCASE.
     " characters narrower or wider than the font of the browser draws them
-    IF lv_width <> lv_wide.
-      lv_scale = lv_width / lv_wide.
+    IF ls_size-width <> lv_wide.
+      lv_scale = ls_size-width / lv_wide.
       lv_transform = |{ lv_transform } scale({ num( lv_scale ) },1)|.
     ENDIF.
 
-    result = |<text transform="{ lv_transform }" y="{ num( lv_height * c_baseline ) }"{ lv_anchor } | &&
-             |font-family="{ lv_family }" font-weight="{ lv_weight }" font-size="{ lv_height }" xml:space="preserve">| &&
+    result = |<text transform="{ lv_transform }" y="{ num( ls_size-height * c_baseline ) }"{ lv_anchor } | &&
+             |font-family="{ lv_family }" font-weight="{ lv_weight }" font-size="{ ls_size-height }" xml:space="preserve">| &&
              |{ zabapdoc_cl_adoc_label_ctx=>c_escape_xml( element-text ) }</text>\n|.
 
   ENDMETHOD.
@@ -294,7 +291,7 @@ CLASS zabapdoc_cl_adoc_label_svg IMPLEMENTATION.
     DATA lv_spans   TYPE string.
 
     DATA(ls_size) = zabapdoc_cl_adoc_label=>font_dots( element    = element
-                                                        resolution = resolution ).
+                                                       resolution = resolution ).
     IF element-font IS INITIAL OR element-font = zabapdoc_cl_adoc_label=>cs_font-scalable.
       lv_family = c_font.
       lv_weight = `bold`.
@@ -312,9 +309,9 @@ CLASS zabapdoc_cl_adoc_label_svg IMPLEMENTATION.
     ENDIF.
 
     DATA(lv_block) = zabapdoc_cl_adoc_label=>dots( mm         = element-block_width
-                                                    resolution = resolution ).
+                                                   resolution = resolution ).
     DATA(lv_pitch) = ls_size-height + zabapdoc_cl_adoc_label=>dots( mm         = element-spacing
-                                                                     resolution = resolution ).
+                                                                    resolution = resolution ).
     DATA(lv_chars) = nmax( val1 = 1
                            val2 = CONV i( floor( lv_block / lv_advance ) ) ).
 
@@ -372,9 +369,9 @@ CLASS zabapdoc_cl_adoc_label_svg IMPLEMENTATION.
     ENDLOOP.
 
     DATA(lv_transform) = turn( x           = zabapdoc_cl_adoc_label=>dots( mm         = element-x
-                                                                            resolution = resolution )
+                                                                           resolution = resolution )
                                y           = zabapdoc_cl_adoc_label=>dots( mm         = element-y
-                                                                            resolution = resolution )
+                                                                           resolution = resolution )
                                width       = lv_block
                                height      = element-max_lines * lv_pitch
                                orientation = element-orientation ).
@@ -394,13 +391,13 @@ CLASS zabapdoc_cl_adoc_label_svg IMPLEMENTATION.
     DATA lv_path  TYPE string.
 
     DATA(lv_x) = zabapdoc_cl_adoc_label=>dots( mm         = element-x
-                                                resolution = resolution ).
+                                               resolution = resolution ).
     DATA(lv_y) = zabapdoc_cl_adoc_label=>dots( mm         = element-y
-                                                resolution = resolution ).
+                                               resolution = resolution ).
     DATA(lv_module) = zabapdoc_cl_adoc_label=>dots( mm         = element-module
-                                                     resolution = resolution ).
+                                                    resolution = resolution ).
     DATA(lv_height) = zabapdoc_cl_adoc_label=>dots( mm         = element-height
-                                                     resolution = resolution ).
+                                                    resolution = resolution ).
 
     " the modules of the copy - the symbol the printer prints has as many
     CASE element-barcode.
@@ -410,7 +407,7 @@ CLASS zabapdoc_cl_adoc_label_svg IMPLEMENTATION.
         INSERT zabapdoc_cl_adoc_label_bcode=>ean13( element-text ) INTO TABLE lt_row.
       WHEN zabapdoc_cl_adoc_label=>cs_barcode-qr.
         lt_row = zabapdoc_cl_adoc_label_bcode=>qr( val = element-text
-                                                    ecc = element-ecc ).
+                                                   ecc = element-ecc ).
       WHEN zabapdoc_cl_adoc_label=>cs_barcode-datamatrix.
         lt_row = zabapdoc_cl_adoc_label_bcode=>datamatrix( element-text ).
     ENDCASE.
@@ -449,7 +446,7 @@ CLASS zabapdoc_cl_adoc_label_svg IMPLEMENTATION.
     " two dots between; above, the bars move down by the text and the gap
     DATA(lv_text) = nmax( val1 = 10
                           val2 = zabapdoc_cl_adoc_label=>dots( mm         = zabapdoc_cl_adoc_label=>readable_height
-                                                                resolution = resolution ) ).
+                                                               resolution = resolution ) ).
     DATA(lv_line) = |<text x="{ num( lv_width / 2 ) }" y="{ num( COND #( WHEN element-readable = zabapdoc_cl_adoc_label=>cs_readable-above
                                                                    THEN lv_text * c_baseline
                                                                    ELSE lv_height + 2 + lv_text * c_baseline ) ) }" | &&
@@ -502,9 +499,9 @@ CLASS zabapdoc_cl_adoc_label_svg IMPLEMENTATION.
     ENDIF.
 
     result = |<path transform="translate({ zabapdoc_cl_adoc_label=>dots( mm         = element-x
-                                                                          resolution = resolution ) },| &&
+                                                                         resolution = resolution ) },| &&
              |{ zabapdoc_cl_adoc_label=>dots( mm         = element-y
-                                               resolution = resolution ) })" d="{ lv_path }" fill="#000"/>\n|.
+                                              resolution = resolution ) })" d="{ lv_path }" fill="#000"/>\n|.
 
   ENDMETHOD.
 
@@ -516,16 +513,16 @@ CLASS zabapdoc_cl_adoc_label_svg IMPLEMENTATION.
     DATA lv_ry TYPE ty_number.
 
     DATA(lv_x) = zabapdoc_cl_adoc_label=>dots( mm         = element-x
-                                                resolution = resolution ).
+                                               resolution = resolution ).
     DATA(lv_y) = zabapdoc_cl_adoc_label=>dots( mm         = element-y
-                                                resolution = resolution ).
+                                               resolution = resolution ).
     DATA(lv_width) = zabapdoc_cl_adoc_label=>dots( mm         = element-width
-                                                    resolution = resolution ).
+                                                   resolution = resolution ).
     DATA(lv_height) = zabapdoc_cl_adoc_label=>dots( mm         = element-height
-                                                     resolution = resolution ).
+                                                    resolution = resolution ).
     DATA(lv_thickness) = nmax( val1 = 2
                                val2 = zabapdoc_cl_adoc_label=>dots( mm         = element-thickness
-                                                                     resolution = resolution ) ).
+                                                                    resolution = resolution ) ).
     lv_cx = lv_x + lv_width / 2.
     lv_cy = lv_y + lv_height / 2.
 
@@ -595,18 +592,18 @@ CLASS zabapdoc_cl_adoc_label_svg IMPLEMENTATION.
     " the dots of the printer: width and height not less than the
     " thickness, the thickness one dot at least
     DATA(lv_x) = zabapdoc_cl_adoc_label=>dots( mm         = element-x
-                                                resolution = resolution ).
+                                               resolution = resolution ).
     DATA(lv_y) = zabapdoc_cl_adoc_label=>dots( mm         = element-y
-                                                resolution = resolution ).
+                                               resolution = resolution ).
     DATA(lv_thickness) = nmax( val1 = 1
                                val2 = zabapdoc_cl_adoc_label=>dots( mm         = element-thickness
-                                                                     resolution = resolution ) ).
+                                                                    resolution = resolution ) ).
     DATA(lv_width) = nmax( val1 = lv_thickness
                            val2 = zabapdoc_cl_adoc_label=>dots( mm         = element-width
-                                                                 resolution = resolution ) ).
+                                                                resolution = resolution ) ).
     DATA(lv_height) = nmax( val1 = lv_thickness
                             val2 = zabapdoc_cl_adoc_label=>dots( mm         = element-height
-                                                                  resolution = resolution ) ).
+                                                                 resolution = resolution ) ).
     DATA(lv_shorter) = nmin( val1 = lv_width
                              val2 = lv_height ).
 
@@ -637,15 +634,15 @@ CLASS zabapdoc_cl_adoc_label_svg IMPLEMENTATION.
 
     DATA(lv_thickness) = nmax( val1 = 1
                                val2 = zabapdoc_cl_adoc_label=>dots( mm         = element-thickness
-                                                                     resolution = resolution ) ).
+                                                                    resolution = resolution ) ).
     DATA(lv_x1) = zabapdoc_cl_adoc_label=>dots( mm         = element-x
-                                                 resolution = resolution ).
+                                                resolution = resolution ).
     DATA(lv_y1) = zabapdoc_cl_adoc_label=>dots( mm         = element-y
-                                                 resolution = resolution ).
+                                                resolution = resolution ).
     DATA(lv_x2) = zabapdoc_cl_adoc_label=>dots( mm         = element-x2
-                                                 resolution = resolution ).
+                                                resolution = resolution ).
     DATA(lv_y2) = zabapdoc_cl_adoc_label=>dots( mm         = element-y2
-                                                 resolution = resolution ).
+                                                resolution = resolution ).
     DATA(lv_left) = nmin( val1 = lv_x1
                           val2 = lv_x2 ).
     DATA(lv_top) = nmin( val1 = lv_y1
@@ -661,7 +658,8 @@ CLASS zabapdoc_cl_adoc_label_svg IMPLEMENTATION.
                                val2 = lv_thickness )
                      h = lv_thickness ).
       RETURN.
-    ELSEIF lv_width = 0.
+    ENDIF.
+    IF lv_width = 0.
       " vertical: right of the points, as wide as the line is thick
       result = rect( x = lv_left
                      y = lv_top

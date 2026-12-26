@@ -27,7 +27,7 @@ CLASS zabapdoc_cl_adoc_label_tmpl DEFINITION
     "! @parameter t_value  | the values by name
     CLASS-METHODS fill
       IMPORTING
-        !template     TYPE REF TO zabapdoc_cl_adoc_label
+        template      TYPE REF TO zabapdoc_cl_adoc_label
         t_value       TYPE ty_t_value
       RETURNING
         VALUE(result) TYPE REF TO zabapdoc_cl_adoc_label.
@@ -39,7 +39,7 @@ CLASS zabapdoc_cl_adoc_label_tmpl DEFINITION
     "! @parameter data     | a flat structure
     CLASS-METHODS fill_structure
       IMPORTING
-        !template     TYPE REF TO zabapdoc_cl_adoc_label
+        template      TYPE REF TO zabapdoc_cl_adoc_label
         !data         TYPE any
       RETURNING
         VALUE(result) TYPE REF TO zabapdoc_cl_adoc_label.
@@ -49,7 +49,7 @@ CLASS zabapdoc_cl_adoc_label_tmpl DEFINITION
     "! @parameter template | a template, or a label
     CLASS-METHODS names
       IMPORTING
-        !template     TYPE REF TO zabapdoc_cl_adoc_label
+        template      TYPE REF TO zabapdoc_cl_adoc_label
       RETURNING
         VALUE(result) TYPE string_table.
 
@@ -83,8 +83,8 @@ CLASS zabapdoc_cl_adoc_label_tmpl IMPLEMENTATION.
 
     DATA(ls_label) = template->get( ).
     result = zabapdoc_cl_adoc_label=>create( width      = ls_label-width
-                                              height     = ls_label-height
-                                              resolution = ls_label-resolution ).
+                                             height     = ls_label-height
+                                             resolution = ls_label-resolution ).
 
     " every element again through the facade, its text filled
     LOOP AT ls_label-t_element INTO DATA(ls_element).

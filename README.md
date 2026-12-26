@@ -18,7 +18,7 @@ itself, with the fonts and the barcode encoders it carries. Shipping labels, pal
 bin labels and product labels are printed this way.
 
 Writing such a program by hand means counting dots: the same label has twice as many dots on
-a printer of 12 dots per millimetre as on one of 6, and every position, height and module
+a printer of 24 dots per millimetre as on one of 12, and every position, height and module
 width has to be converted. This repository builds the label from millimetres in plain ABAP:
 no add-on, no cloud service, no middleware.
 
@@ -35,8 +35,8 @@ Standard ABAP from 7.50 on; for 7.02 to 7.40 install the branch `702`, which is 
 
 ```abap
 DATA(lo_label) = zabapdoc_cl_adoc_label=>create( width      = 100
-                                                  height     = 50
-                                                  resolution = 8 ).
+                                                 height     = 50
+                                                 resolution = 8 ).
 
 lo_label->box( x = 2 y = 2 width = 96 height = 46 thickness = '0.5' ).
 lo_label->text( x = 5 y = 5 height = 5 text = `ACME GmbH` ).
@@ -99,11 +99,15 @@ it.
 | `image( x y rows )` | A monochrome bitmap, one character per dot: `1` black, `0` white |
 | `copies( n )` | The number of labels the printer prints of this one |
 
+`mobile_text( )` writes a label of plain texts for mobile printers instead, see
+[Mobile text labels](#mobile-text-labels).
+
 The methods return the label, so that the next one can be called on the result. What a
 method cannot take raises `zabapdoc_cx_adoc_label_error` when the element is added - a
-position outside of the label, a font or a barcode type that does not exist, data a barcode
-cannot hold - so that `render( )` and `preview( )` of a label do not raise. `get( )` returns
-the model: the size, the resolution and the elements as ABAP data.
+position left of or above the label, a font or a barcode type that does not exist, data a barcode
+cannot hold - so that `render( )` and `preview( )` of a label do not raise. An element that
+runs out of the label at the right or at the bottom is not refused. `get( )` returns the model:
+the size, the resolution and the elements as ABAP data.
 
 - **Orientation** (`cs_orientation`): normal, rotated by 90 degrees, inverted, read from the
   bottom up.
@@ -133,7 +137,9 @@ from its modules, at the size the printer prints it.
 `height` is the height of the bars of a linear code (10 mm by default), `module` the width of
 a module. `readable` (`cs_readable`) has the printer print the text of a linear code below or
 above its bars; `gs1_text( )` gives the text of GS1 data with its check digits, to place it
-yourself.
+yourself. Control characters in the data of a QR code or a Data Matrix - the line feeds of a
+vCard or of a payment code, the separators of an ISO 15434 message - are written as hexadecimal
+values, as the printer skips a line feed in the data of a field.
 
 ### Images
 
@@ -148,8 +154,8 @@ A template is a label with named fields: `{name}` in a text or in the data of a 
 
 ```abap
 DATA(lo_template) = zabapdoc_cl_adoc_label=>template( width      = 100
-                                                       height     = 50
-                                                       resolution = 8 ).
+                                                      height     = 50
+                                                      resolution = 8 ).
 lo_template->text( x = 5 y = 5 height = 5 text = `{name}` ).
 lo_template->barcode( type   = zabapdoc_cl_adoc_label=>cs_barcode-gs1_128
                       x      = 5
@@ -290,8 +296,6 @@ Pass the ZPL string from the example to your application's raw print queue. A St
 
 [Version history, public API and upgrade policy](CHANGELOG.md)
 
-## 0.6.0
+## Mobile text labels
 
-Export simple mobile text labels for 8-dot/mm printers.
-
-Method `mobile_text` produces a limited CPCL session with the device's fixed font 0 at size 0. Coordinates and label height use the existing millimetre conversion. Font metrics differ from the main preview. Only plain upright text in a restricted Latin character set is allowed. Other elements fail explicitly. See the [printer programming guide](https://www.zebra.com/content/dam/support-dam/en/documentation/unrestricted/guide/software/cpcl-link-os-pg-en.pdf). Test on the intended device before use.
+Method `mobile_text` produces a limited CPCL session for printers of 8 dots per millimetre, with the device's fixed font 0 at size 0. Coordinates and label height use the existing millimetre conversion. Font metrics differ from the main preview. Only plain upright text in a restricted Latin character set is allowed. Other elements fail explicitly. See the [printer programming guide](https://www.zebra.com/content/dam/support-dam/en/documentation/unrestricted/guide/software/cpcl-link-os-pg-en.pdf). Test on the intended device before use.

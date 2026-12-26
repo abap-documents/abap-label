@@ -4,9 +4,6 @@ CLASS zabapdoc_cl_adoc_label DEFINITION
   CREATE PRIVATE.
 
   PUBLIC SECTION.
-    "! Emit an upright text-only mobile label at eight dots per millimetre.
-    METHODS mobile_text RETURNING VALUE(result) TYPE string.
-
 
     " A label for a label printer: its size in millimetres, the resolution
     " of the printer in dots per millimetre and its elements. Positions and
@@ -19,8 +16,8 @@ CLASS zabapdoc_cl_adoc_label DEFINITION
     "! A length in millimetres
     TYPES ty_mm TYPE p LENGTH 8 DECIMALS 2.
 
-    "! The kinds of element
     CONSTANTS:
+      "! The kinds of element
       BEGIN OF cs_kind,
         text    TYPE string VALUE `TEXT`,
         box     TYPE string VALUE `BOX`,
@@ -30,9 +27,9 @@ CLASS zabapdoc_cl_adoc_label DEFINITION
         ellipse TYPE string VALUE `ELLIPSE`,
       END OF cs_kind.
 
-    "! The orientations of a field: normal, rotated by 90 degrees
-    "! clockwise, inverted by 180 degrees, read from the bottom up
     CONSTANTS:
+      "! The orientations of a field: normal, rotated by 90 degrees
+      "! clockwise, inverted by 180 degrees, read from the bottom up
       BEGIN OF cs_orientation,
         normal    TYPE string VALUE `N`,
         rotated   TYPE string VALUE `R`,
@@ -40,8 +37,8 @@ CLASS zabapdoc_cl_adoc_label DEFINITION
         bottom_up TYPE string VALUE `B`,
       END OF cs_orientation.
 
-    "! The barcodes
     CONSTANTS:
+      "! The barcodes
       BEGIN OF cs_barcode,
         code128    TYPE string VALUE `CODE128`,
         gs1_128    TYPE string VALUE `GS1_128`,
@@ -50,9 +47,9 @@ CLASS zabapdoc_cl_adoc_label DEFINITION
         datamatrix TYPE string VALUE `DATAMATRIX`,
       END OF cs_barcode.
 
-    "! The fonts built into the printer: the scalable font 0 and the bitmap
-    "! fonts A to H (C and D are the same; E is OCR-B, H OCR-A)
     CONSTANTS:
+      "! The fonts built into the printer: the scalable font 0 and the bitmap
+      "! fonts A to H (C and D are the same; E is OCR-B, H OCR-A)
       BEGIN OF cs_font,
         scalable TYPE string VALUE `0`,
         a        TYPE string VALUE `A`,
@@ -65,8 +62,8 @@ CLASS zabapdoc_cl_adoc_label DEFINITION
         h        TYPE string VALUE `H`,
       END OF cs_font.
 
-    "! The alignments of the lines of a text block
     CONSTANTS:
+      "! The alignments of the lines of a text block
       BEGIN OF cs_align,
         left      TYPE string VALUE `L`,
         center    TYPE string VALUE `C`,
@@ -74,16 +71,16 @@ CLASS zabapdoc_cl_adoc_label DEFINITION
         justified TYPE string VALUE `J`,
       END OF cs_align.
 
-    "! The colours of a box, a line, an ellipse
     CONSTANTS:
+      "! The colours of a box, a line, an ellipse
       BEGIN OF cs_color,
         black TYPE string VALUE `B`,
         white TYPE string VALUE `W`,
       END OF cs_color.
 
-    "! Where the printer prints the text of a linear barcode: nowhere,
-    "! below the bars, above them
     CONSTANTS:
+      "! Where the printer prints the text of a linear barcode: nowhere,
+      "! below the bars, above them
       BEGIN OF cs_readable,
         none  TYPE string VALUE `N`,
         below TYPE string VALUE `B`,
@@ -94,8 +91,8 @@ CLASS zabapdoc_cl_adoc_label DEFINITION
     "! (10 dots at least)
     CONSTANTS readable_height TYPE ty_mm VALUE '2.5'.
 
-    "! The resolutions of the printers, in dots per millimetre
     CONSTANTS:
+      "! The resolutions of the printers, in dots per millimetre
       BEGIN OF cs_resolution,
         dpmm8  TYPE i VALUE 8,
         dpmm12 TYPE i VALUE 12,
@@ -245,7 +242,8 @@ CLASS zabapdoc_cl_adoc_label DEFINITION
     "! A text in a block: its words wrapped into lines of a width, at most
     "! a number of lines - the printer prints what does not fit over the
     "! last line -, aligned left, centred, right or justified. A line feed
-    "! in the text starts a new line. Otherwise as text( )
+    "! in the text (with or without a carriage return) starts a new line.
+    "! Otherwise as text( )
     "! @parameter x           | the left edge of the block, in millimetres
     "! @parameter y           | the top edge of the block, in millimetres
     "! @parameter block_width | the width of the lines, in millimetres
@@ -448,6 +446,16 @@ CLASS zabapdoc_cl_adoc_label DEFINITION
       RETURNING
         VALUE(result) TYPE string.
 
+    "! The label in the language of mobile printers: upright one-line texts
+    "! in the font of the device, at eight dots per millimetre. The size and
+    "! the font of a text are not used. Raises for another resolution, a
+    "! label without elements, another kind of element, a text turned, in
+    "! reverse or in a block, a text of more than 128 characters or of
+    "! others than A to Z, a to z, digits, blank and . , : ( ) / + - _
+    METHODS mobile_text
+      RETURNING
+        VALUE(result) TYPE string.
+
   PROTECTED SECTION.
   PRIVATE SECTION.
 
@@ -462,6 +470,12 @@ CLASS zabapdoc_cl_adoc_label DEFINITION
       IMPORTING
         x TYPE ty_mm
         y TYPE ty_mm.
+
+    "! Raises for data the symbol of a barcode cannot hold and for a QR code
+    "! that is turned; the data of an EAN-13 without the blanks around it
+    CLASS-METHODS check_barcode_data
+      CHANGING
+        element TYPE ty_s_element.
 
     "! The orientation in upper case; raises for one not in cs_orientation
     CLASS-METHODS check_orientation
@@ -714,61 +728,22 @@ CLASS zabapdoc_cl_adoc_label IMPLEMENTATION.
           val = `Label: the printer prints a text with a linear barcode only`.
     ENDIF.
 
-    " a template checks the type; its data holds placeholders until it is
-    " filled
-    IF mv_template = abap_true.
-      IF ls_element-barcode <> cs_barcode-code128 AND ls_element-barcode <> cs_barcode-gs1_128
-          AND ls_element-barcode <> cs_barcode-ean13 AND ls_element-barcode <> cs_barcode-qr
-          AND ls_element-barcode <> cs_barcode-datamatrix.
-        RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
-          EXPORTING
-            val = |Label: the barcode type "{ type }" is none of CODE128, GS1_128, EAN13, QR, DATAMATRIX|.
-      ENDIF.
-      IF ls_element-barcode = cs_barcode-qr.
-        ls_element-ecc = to_upper( condense( ecc ) ).
-      ENDIF.
+    IF ls_element-barcode <> cs_barcode-code128 AND ls_element-barcode <> cs_barcode-gs1_128
+        AND ls_element-barcode <> cs_barcode-ean13 AND ls_element-barcode <> cs_barcode-qr
+        AND ls_element-barcode <> cs_barcode-datamatrix.
+      RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
+        EXPORTING
+          val = |Label: the barcode type "{ type }" is none of CODE128, GS1_128, EAN13, QR, DATAMATRIX|.
+    ENDIF.
+    IF ls_element-barcode = cs_barcode-qr.
+      " without blanks, as the copy reads it
+      ls_element-ecc = to_upper( condense( ecc ) ).
     ENDIF.
 
-    CASE COND string( WHEN mv_template = abap_false THEN ls_element-barcode ).
-      WHEN cs_barcode-code128.
-        " the copy reads data in parentheses as GS1 data
-        IF strlen( ls_element-text ) > 0 AND ls_element-text(1) = `(`.
-          RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
-            EXPORTING
-              val = |Label: Code 128 data in parentheses is GS1 data - take the type { cs_barcode-gs1_128 }|.
-        ENDIF.
-        zabapdoc_cl_adoc_label_bcode=>code128( ls_element-text ).
-      WHEN cs_barcode-gs1_128.
-        IF strlen( ls_element-text ) = 0 OR ls_element-text(1) <> `(`.
-          RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
-            EXPORTING
-              val = |Label: GS1-128 takes GS1 data in parentheses, (00)34012345000000001|.
-        ENDIF.
-        zabapdoc_cl_adoc_label_bcode=>code128( ls_element-text ).
-      WHEN cs_barcode-ean13.
-        " 12 digits, or 13 with the right check digit
-        ls_element-text = condense( ls_element-text ).
-        zabapdoc_cl_adoc_label_bcode=>ean13( ls_element-text ).
-      WHEN cs_barcode-qr.
-        " the printer draws a QR code always upright; the error correction
-        " without blanks, as the copy reads it
-        ls_element-ecc = to_upper( condense( ecc ) ).
-        IF ls_element-orientation <> cs_orientation-normal.
-          RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
-            EXPORTING
-              val = `Label: a QR code is printed upright only - orientation N`.
-        ENDIF.
-        zabapdoc_cl_adoc_label_bcode=>qr( val = ls_element-text
-                                           ecc = ls_element-ecc ).
-      WHEN cs_barcode-datamatrix.
-        zabapdoc_cl_adoc_label_bcode=>datamatrix( ls_element-text ).
-      WHEN ``.
-        " a template: checked when it is filled
-      WHEN OTHERS.
-        RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
-          EXPORTING
-            val = |Label: the barcode type "{ type }" is none of CODE128, GS1_128, EAN13, QR, DATAMATRIX|.
-    ENDCASE.
+    " the data of a template holds placeholders: checked when it is filled
+    IF mv_template = abap_false.
+      check_barcode_data( CHANGING element = ls_element ).
+    ENDIF.
 
     " the module: 0.25 mm for the bars of a linear code, 0.5 mm for the
     " squares of a matrix code; 1 to 10 dots but for a Data Matrix, whose
@@ -800,6 +775,43 @@ CLASS zabapdoc_cl_adoc_label IMPLEMENTATION.
 
     INSERT ls_element INTO TABLE ms_label-t_element.
     result = me.
+
+  ENDMETHOD.
+
+  METHOD check_barcode_data.
+
+    CASE element-barcode.
+      WHEN cs_barcode-code128.
+        " the copy reads data in parentheses as GS1 data
+        IF strlen( element-text ) > 0 AND element-text(1) = `(`.
+          RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
+            EXPORTING
+              val = |Label: Code 128 data in parentheses is GS1 data - take the type { cs_barcode-gs1_128 }|.
+        ENDIF.
+        zabapdoc_cl_adoc_label_bcode=>code128( element-text ).
+      WHEN cs_barcode-gs1_128.
+        IF strlen( element-text ) = 0 OR element-text(1) <> `(`.
+          RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
+            EXPORTING
+              val = |Label: GS1-128 takes GS1 data in parentheses, (00)34012345000000001|.
+        ENDIF.
+        zabapdoc_cl_adoc_label_bcode=>code128( element-text ).
+      WHEN cs_barcode-ean13.
+        " 12 digits, or 13 with the right check digit
+        element-text = condense( element-text ).
+        zabapdoc_cl_adoc_label_bcode=>ean13( element-text ).
+      WHEN cs_barcode-qr.
+        " the printer draws a QR code always upright
+        IF element-orientation <> cs_orientation-normal.
+          RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
+            EXPORTING
+              val = `Label: a QR code is printed upright only - orientation N`.
+        ENDIF.
+        zabapdoc_cl_adoc_label_bcode=>qr( val = element-text
+                                          ecc = element-ecc ).
+      WHEN cs_barcode-datamatrix.
+        zabapdoc_cl_adoc_label_bcode=>datamatrix( element-text ).
+    ENDCASE.
 
   ENDMETHOD.
 
@@ -841,10 +853,14 @@ CLASS zabapdoc_cl_adoc_label IMPLEMENTATION.
                 min  = 1
                 what = `the width of a text block` ).
 
+    " a line break of two characters is one line feed
     text( x           = x
           y           = y
           height      = height
-          text        = text
+          text        = replace( val  = |{ text }|
+                                 sub  = |\r\n|
+                                 with = |\n|
+                                 occ  = 0 )
           width       = width
           orientation = orientation
           font        = font
@@ -1014,25 +1030,38 @@ CLASS zabapdoc_cl_adoc_label IMPLEMENTATION.
 
   ENDMETHOD.
 
-
   METHOD mobile_text.
+
+    CONSTANTS lc_characters TYPE string VALUE `ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,:()/+-_`.
+
     check_filled( ).
-    IF ms_label-resolution <> 8 OR ms_label-t_element IS INITIAL.
-      RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error EXPORTING val = `Mobile text needs an 8 dot/mm label with text`.
+    IF ms_label-resolution <> cs_resolution-dpmm8 OR ms_label-t_element IS INITIAL.
+      RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
+        EXPORTING
+          val = `Mobile text needs an 8 dot/mm label with text`.
     ENDIF.
-    DATA(eol) = |\r\n|.
-    DATA(count) = COND i( WHEN ms_label-copies > 0 THEN ms_label-copies ELSE 1 ).
-    result = |! 0 200 200 { dots( mm = ms_label-height resolution = 8 ) } { count }{ eol }|.
-    LOOP AT ms_label-t_element INTO DATA(item).
-      IF item-kind <> cs_kind-text OR item-orientation <> cs_orientation-normal OR item-reverse = abap_true
-         OR item-max_lines > 0 OR item-text IS INITIAL OR strlen( item-text ) > 128
-         OR item-text CN `ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,:()/+-_`.
-        RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error EXPORTING val = `Mobile output requires simple upright Latin text`.
+
+    " the session: offset, resolution, the height of the label, the quantity
+    DATA(lv_height) = dots( mm         = ms_label-height
+                            resolution = ms_label-resolution ).
+    result = |! 0 200 200 { lv_height } { nmax( val1 = 1
+                                                val2 = ms_label-copies ) }\r\n|.
+    LOOP AT ms_label-t_element INTO DATA(ls_element).
+      IF ls_element-kind <> cs_kind-text OR ls_element-orientation <> cs_orientation-normal
+          OR ls_element-reverse = abap_true OR ls_element-max_lines > 0
+          OR ls_element-text IS INITIAL OR strlen( ls_element-text ) > 128
+          OR ls_element-text CN lc_characters.
+        RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
+          EXPORTING
+            val = `Mobile output requires simple upright Latin text`.
       ENDIF.
-      DATA(x) = dots( mm = item-x resolution = 8 ).
-      DATA(y) = dots( mm = item-y resolution = 8 ).
-      result = result && |TEXT 0 0 { x } { y } { item-text }{ eol }|.
+      result = result && |TEXT 0 0 { dots( mm         = ls_element-x
+                                           resolution = ms_label-resolution ) } | &&
+               |{ dots( mm         = ls_element-y
+                        resolution = ms_label-resolution ) } { ls_element-text }\r\n|.
     ENDLOOP.
-    result = result && |FORM{ eol }PRINT{ eol }|.
+    result = |{ result }FORM\r\nPRINT\r\n|.
+
   ENDMETHOD.
+
 ENDCLASS.

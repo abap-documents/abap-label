@@ -67,10 +67,14 @@ CLASS zabapdoc_cl_adoc_label_render DEFINITION
     "! and the command that announces them when there is one
     "! In a text block the backslash is an escape of its own: a backslash
     "! of the text is written twice, a line feed as backslash and ampersand
+    "! The data of a matrix code may hold control characters: the printer
+    "! skips a line feed and reads some of the others as commands of its
+    "! own, so they are written as hexadecimal values too
     CLASS-METHODS field_data
       IMPORTING
         val           TYPE string
         block         TYPE abap_bool DEFAULT abap_false
+        controls      TYPE abap_bool DEFAULT abap_false
       RETURNING
         VALUE(result) TYPE string.
 
@@ -151,9 +155,9 @@ CLASS zabapdoc_cl_adoc_label_render IMPLEMENTATION.
   METHOD render.
 
     DATA(lv_width) = zabapdoc_cl_adoc_label=>dots( mm         = label-width
-                                                    resolution = label-resolution ).
+                                                   resolution = label-resolution ).
     DATA(lv_length) = zabapdoc_cl_adoc_label=>dots( mm         = label-height
-                                                     resolution = label-resolution ).
+                                                    resolution = label-resolution ).
 
     " start of the format, UTF-8, print width, label length, label home
     result = |^XA\n| &&
@@ -191,7 +195,7 @@ CLASS zabapdoc_cl_adoc_label_render IMPLEMENTATION.
                                 occ = 2 ).
         lv_field = substring( val = lv_field
                               len = lv_origin ) && `^FR` && substring( val = lv_field
-                                                                     off = lv_origin ).
+                                                                       off = lv_origin ).
       ENDIF.
       result = result && lv_field.
     ENDLOOP.
@@ -209,7 +213,7 @@ CLASS zabapdoc_cl_adoc_label_render IMPLEMENTATION.
 
     " the font: its name, orientation, height and width of the characters
     DATA(ls_size) = zabapdoc_cl_adoc_label=>font_dots( element    = element
-                                                        resolution = resolution ).
+                                                       resolution = resolution ).
     DATA(lv_font) = element-font.
     IF lv_font IS INITIAL.
       lv_font = zabapdoc_cl_adoc_label=>cs_font-scalable.
@@ -225,7 +229,7 @@ CLASS zabapdoc_cl_adoc_label_render IMPLEMENTATION.
       result = result && |^FB{ zabapdoc_cl_adoc_label=>dots( mm         = element-block_width
                                                              resolution = resolution ) },| &&
                |{ element-max_lines },{ zabapdoc_cl_adoc_label=>dots( mm         = element-spacing
-                                                                  resolution = resolution ) },| &&
+                                                                      resolution = resolution ) },| &&
                |{ element-align },0| &&
                field_data( val   = element-text
                            block = abap_true ) && |\n|.
@@ -241,13 +245,13 @@ CLASS zabapdoc_cl_adoc_label_render IMPLEMENTATION.
     " thickness one dot at least, its colour, the rounding as it is
     DATA(lv_thickness) = nmax( val1 = 1
                                val2 = zabapdoc_cl_adoc_label=>dots( mm         = element-thickness
-                                                                     resolution = resolution ) ).
+                                                                    resolution = resolution ) ).
     DATA(lv_width) = nmax( val1 = lv_thickness
                            val2 = zabapdoc_cl_adoc_label=>dots( mm         = element-width
-                                                                 resolution = resolution ) ).
+                                                                resolution = resolution ) ).
     DATA(lv_height) = nmax( val1 = lv_thickness
                             val2 = zabapdoc_cl_adoc_label=>dots( mm         = element-height
-                                                                  resolution = resolution ) ).
+                                                                 resolution = resolution ) ).
 
     result = origin( x          = element-x
                      y          = element-y
@@ -262,15 +266,15 @@ CLASS zabapdoc_cl_adoc_label_render IMPLEMENTATION.
 
     DATA(lv_thickness) = nmax( val1 = 1
                                val2 = zabapdoc_cl_adoc_label=>dots( mm         = element-thickness
-                                                                     resolution = resolution ) ).
+                                                                    resolution = resolution ) ).
     DATA(lv_x1) = zabapdoc_cl_adoc_label=>dots( mm         = element-x
-                                                 resolution = resolution ).
+                                                resolution = resolution ).
     DATA(lv_y1) = zabapdoc_cl_adoc_label=>dots( mm         = element-y
-                                                 resolution = resolution ).
+                                                resolution = resolution ).
     DATA(lv_x2) = zabapdoc_cl_adoc_label=>dots( mm         = element-x2
-                                                 resolution = resolution ).
+                                                resolution = resolution ).
     DATA(lv_y2) = zabapdoc_cl_adoc_label=>dots( mm         = element-y2
-                                                 resolution = resolution ).
+                                                resolution = resolution ).
     DATA(lv_left) = nmin( val1 = lv_x1
                           val2 = lv_x2 ).
     DATA(lv_top) = nmin( val1 = lv_y1
@@ -283,31 +287,36 @@ CLASS zabapdoc_cl_adoc_label_render IMPLEMENTATION.
       " horizontal: a box as high as the line is thick
       result = result && |^GB{ nmax( val1 = lv_width
                                      val2 = lv_thickness ) },{ lv_thickness },{ lv_thickness },{ color( element ) },0^FS\n|.
-    ELSEIF lv_width = 0.
+      RETURN.
+    ENDIF.
+    IF lv_width = 0.
       " vertical: a box as wide as the line is thick
       result = result && |^GB{ lv_thickness },{ nmax( val1 = lv_height
                                                       val2 = lv_thickness ) },{ lv_thickness },{ color( element ) },0^FS\n|.
-    ELSE.
-      " a diagonal: right-leaning (/) when one point is right of and above
-      " the other, else left-leaning; its box 3 dots at least
-      IF ( lv_x2 > lv_x1 AND lv_y2 < lv_y1 ) OR ( lv_x2 < lv_x1 AND lv_y2 > lv_y1 ).
-        lv_orientation = `R`.
-      ELSE.
-        lv_orientation = `L`.
-      ENDIF.
-      result = result && |^GD{ nmax( val1 = lv_width
-                                     val2 = 3 ) },{ nmax( val1 = lv_height
-                                                          val2 = 3 ) },{ lv_thickness },{ color( element ) },{ lv_orientation }^FS\n|.
+      RETURN.
     ENDIF.
+
+    " a diagonal: right-leaning (/) when one point is right of and above
+    " the other, else left-leaning; its box 3 dots at least
+    IF ( lv_x2 > lv_x1 AND lv_y2 < lv_y1 ) OR ( lv_x2 < lv_x1 AND lv_y2 > lv_y1 ).
+      lv_orientation = `R`.
+    ELSE.
+      lv_orientation = `L`.
+    ENDIF.
+    result = result && |^GD{ nmax( val1 = lv_width
+                                   val2 = 3 ) },{ nmax( val1 = lv_height
+                                                        val2 = 3 ) },{ lv_thickness },{ color( element ) },{ lv_orientation }^FS\n|.
 
   ENDMETHOD.
 
   METHOD barcode.
 
+    DATA lv_bytes TYPE n LENGTH 4.
+
     DATA(lv_module) = zabapdoc_cl_adoc_label=>dots( mm         = element-module
-                                                     resolution = resolution ).
+                                                    resolution = resolution ).
     DATA(lv_height) = zabapdoc_cl_adoc_label=>dots( mm         = element-height
-                                                     resolution = resolution ).
+                                                    resolution = resolution ).
 
     result = origin( x          = element-x
                      y          = element-y
@@ -335,20 +344,21 @@ CLASS zabapdoc_cl_adoc_label_render IMPLEMENTATION.
         " QR: upright, model 2, the module as magnification; the data
         " with its error correction, input by hand, in byte mode with its
         " length in bytes of UTF-8 - the mode and the version the copy takes
-        DATA lv_bytes TYPE n LENGTH 4.
         lv_bytes = xstrlen( zabapdoc_cl_adoc_label_ctx=>conv_get_xstring_by_string( element-text ) ).
         result = result && |^BQN,2,{ lv_module }| &&
-                 field_data( |{ element-ecc }M,B{ lv_bytes }{ element-text }| ) && |\n|.
+                 field_data( val      = |{ element-ecc }M,B{ lv_bytes }{ element-text }|
+                             controls = abap_true ) && |\n|.
       WHEN zabapdoc_cl_adoc_label=>cs_barcode-datamatrix.
         " Data Matrix: orientation, the module, ECC 200, as many rows and
         " columns as the copy's symbol has, no format, the underscore as
         " escape character - an underscore of the data is written twice
         DATA(lv_size) = lines( zabapdoc_cl_adoc_label_bcode=>datamatrix( element-text ) ).
         result = result && |^BX{ element-orientation },{ lv_module },200,{ lv_size },{ lv_size },,_| &&
-                 field_data( replace( val  = element-text
-                                      sub  = `_`
-                                      with = `__`
-                                      occ  = 0 ) ) && |\n|.
+                 field_data( val      = replace( val  = element-text
+                                                 sub  = `_`
+                                                 with = `__`
+                                                 occ  = 0 )
+                             controls = abap_true ) && |\n|.
     ENDCASE.
 
   ENDMETHOD.
@@ -478,8 +488,8 @@ CLASS zabapdoc_cl_adoc_label_render IMPLEMENTATION.
     " variable length that is followed by another: there the symbol has FNC1
     DATA(lv_separator) = zabapdoc_cl_adoc_label_ctx=>conv_get_string_by_xstring( CONV xstring( `1D` ) ).
     DATA(lv_data) = zabapdoc_cl_adoc_label_ctx=>barcode_gs1_build( t_gs1       = lt_gs1
-                                                                    separator   = lv_separator
-                                                                    check_digit = abap_true ).
+                                                                   separator   = lv_separator
+                                                                   check_digit = abap_true ).
     INSERT c_fnc1 INTO TABLE result.
     SPLIT lv_data AT lv_separator INTO TABLE DATA(lt_field).
     LOOP AT lt_field INTO DATA(lv_field).
@@ -528,12 +538,12 @@ CLASS zabapdoc_cl_adoc_label_render IMPLEMENTATION.
     " the graphic circle when width and height are the same, else the
     " graphic ellipse; the thickness two dots at least
     DATA(lv_width) = zabapdoc_cl_adoc_label=>dots( mm         = element-width
-                                                    resolution = resolution ).
+                                                   resolution = resolution ).
     DATA(lv_height) = zabapdoc_cl_adoc_label=>dots( mm         = element-height
-                                                     resolution = resolution ).
+                                                    resolution = resolution ).
     DATA(lv_thickness) = nmax( val1 = 2
                                val2 = zabapdoc_cl_adoc_label=>dots( mm         = element-thickness
-                                                                     resolution = resolution ) ).
+                                                                    resolution = resolution ) ).
 
     result = origin( x          = element-x
                      y          = element-y
@@ -566,7 +576,7 @@ CLASS zabapdoc_cl_adoc_label_render IMPLEMENTATION.
     ENDIF.
     DATA(lv_height) = nmax( val1 = 10
                             val2 = zabapdoc_cl_adoc_label=>dots( mm         = zabapdoc_cl_adoc_label=>readable_height
-                                                                  resolution = resolution ) ).
+                                                                 resolution = resolution ) ).
     result = |^A0{ element-orientation },{ lv_height },{ lv_height }|.
 
   ENDMETHOD.
@@ -583,13 +593,15 @@ CLASS zabapdoc_cl_adoc_label_render IMPLEMENTATION.
   METHOD origin.
 
     result = |^FO{ zabapdoc_cl_adoc_label=>dots( mm         = x
-                                                  resolution = resolution ) },| &&
+                                                 resolution = resolution ) },| &&
              |{ zabapdoc_cl_adoc_label=>dots( mm         = y
-                                               resolution = resolution ) }|.
+                                              resolution = resolution ) }|.
 
   ENDMETHOD.
 
   METHOD field_data.
+
+    DATA lv_byte TYPE x LENGTH 1.
 
     " the indicator first, so that the values written for the others are
     " not escaped again
@@ -607,6 +619,22 @@ CLASS zabapdoc_cl_adoc_label_render IMPLEMENTATION.
                         sub  = |\n|
                         with = `\5C&`
                         occ  = 0 ).
+    ENDIF.
+    IF controls = abap_true.
+      " U+0001 to U+001F
+      DATA(lv_controls) = zabapdoc_cl_adoc_label_ctx=>conv_get_string_by_xstring(
+          CONV xstring( `0102030405060708090A0B0C0D0E0F101112131415161718191A1B1C1D1E1F` ) ).
+      IF result CA lv_controls.
+        DO strlen( lv_controls ) TIMES.
+          lv_byte = sy-index.
+          result = replace( val  = result
+                            sub  = substring( val = lv_controls
+                                              off = sy-index - 1
+                                              len = 1 )
+                            with = |\\{ lv_byte }|
+                            occ  = 0 ).
+        ENDDO.
+      ENDIF.
     ENDIF.
     result = replace( val  = result
                       sub  = `^`

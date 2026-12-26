@@ -35,8 +35,8 @@ CLASS ltcl_render IMPLEMENTATION.
   METHOD frame.
 
     DATA(ls_label) = VALUE zabapdoc_cl_adoc_label=>ty_s_label( width      = 50
-                                                                height     = 25
-                                                                resolution = 8 ).
+                                                               height     = 25
+                                                               resolution = 8 ).
 
     cl_abap_unit_assert=>assert_equals(
         exp = |^XA\n^CI28\n^PW400\n^LL200\n^LH0,0\n^XZ\n|

@@ -9,6 +9,7 @@ CLASS ltcl_image DEFINITION FINAL
     METHODS bmp_bottom_up FOR TESTING.
     METHODS bmp_top_down FOR TESTING.
     METHODS bmp_refused FOR TESTING.
+    METHODS bmp_numbers_too_large FOR TESTING.
     METHODS compress_forms FOR TESTING.
     METHODS compress_counts FOR TESTING.
     METHODS compress_same_dots FOR TESTING.
@@ -124,6 +125,32 @@ CLASS ltcl_image IMPLEMENTATION.
         cl_abap_unit_assert=>fail( `cut short` ).
       CATCH zabapdoc_cx_adoc_label_error ##NO_HANDLER.
     ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD bmp_numbers_too_large.
+
+    " numbers of a broken file that no integer holds: the offset of the
+    " pixels, the size of the header, the width, the height
+    DATA(lt_bmp) = VALUE string_table(
+        ( `424D4A00000000000000FFFFFFFF280000000A0000000300000001000100` )
+        ( `424D4A000000000000003E000000FFFFFFFF0A0000000300000001000100` )
+        ( `424D4A000000000000003E00000028000000FFFFFFFF0300000001000100` )
+        ( `424D4A000000000000003E000000280000000A0000000000008001000100` )
+        ( `424D4A000000000000003E00000028000000FFFFFF7FFFFFFF7F01000100` ) ).
+
+    LOOP AT lt_bmp INTO DATA(lv_bmp).
+      DATA(lv_row) = sy-tabix.
+      TRY.
+          zabapdoc_cl_adoc_label_image=>from_bmp(
+              CONV xstring( lv_bmp && `000000000C000000130B0000130B00000200000000000000` &&
+                            `00000000FFFFFF009FC000007F80000000000000` ) ).
+          cl_abap_unit_assert=>fail( |file { lv_row }| ).
+        CATCH zabapdoc_cx_adoc_label_error INTO DATA(lx_error).
+          cl_abap_unit_assert=>assert_char_cp( exp = `Image: *`
+                                               act = lx_error->get_text( ) ).
+      ENDTRY.
+    ENDLOOP.
 
   ENDMETHOD.
 
