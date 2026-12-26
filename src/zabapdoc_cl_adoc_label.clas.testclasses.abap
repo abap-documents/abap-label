@@ -22,6 +22,7 @@ CLASS ltcl_label DEFINITION FINAL
     METHODS font_unknown FOR TESTING.
     METHODS text_block FOR TESTING.
     METHODS text_block_escapes FOR TESTING.
+    METHODS text_block_cr_lf FOR TESTING.
     METHODS text_block_refused FOR TESTING.
     METHODS white_on_black FOR TESTING.
     METHODS color_unknown FOR TESTING.
@@ -51,10 +52,12 @@ CLASS ltcl_label DEFINITION FINAL
     METHODS ean13_refused FOR TESTING.
     METHODS qr FOR TESTING.
     METHODS qr_umlauts_reserved FOR TESTING.
+    METHODS qr_line_feed FOR TESTING.
     METHODS qr_refused FOR TESTING.
     METHODS qr_module_24 FOR TESTING.
     METHODS datamatrix FOR TESTING.
     METHODS datamatrix_reserved FOR TESTING.
+    METHODS datamatrix_controls FOR TESTING.
     METHODS datamatrix_refused FOR TESTING.
     METHODS readme_example FOR TESTING.
     METHODS image FOR TESTING.
@@ -87,8 +90,8 @@ CLASS ltcl_label IMPLEMENTATION.
   METHOD frame_8.
 
     DATA(lo_label) = zabapdoc_cl_adoc_label=>create( width      = 100
-                                                      height     = 50
-                                                      resolution = 8 ).
+                                                     height     = 50
+                                                     resolution = 8 ).
 
     cl_abap_unit_assert=>assert_equals(
         exp = |^XA\n^CI28\n^PW800\n^LL400\n^LH0,0\n^XZ\n|
@@ -99,8 +102,8 @@ CLASS ltcl_label IMPLEMENTATION.
   METHOD frame_12.
 
     DATA(lo_label) = zabapdoc_cl_adoc_label=>create( width      = '101.6'
-                                                      height     = '152.4'
-                                                      resolution = 12 ).
+                                                     height     = '152.4'
+                                                     resolution = 12 ).
 
     cl_abap_unit_assert=>assert_equals(
         exp = |^XA\n^CI28\n^PW1219\n^LL1829\n^LH0,0\n^XZ\n|
@@ -111,8 +114,8 @@ CLASS ltcl_label IMPLEMENTATION.
   METHOD frame_24.
 
     DATA(lo_label) = zabapdoc_cl_adoc_label=>create( width      = 57
-                                                      height     = 32
-                                                      resolution = 24 ).
+                                                     height     = 32
+                                                     resolution = 24 ).
 
     cl_abap_unit_assert=>assert_equals(
         exp = |^XA\n^CI28\n^PW1368\n^LL768\n^LH0,0\n^XZ\n|
@@ -125,16 +128,16 @@ CLASS ltcl_label IMPLEMENTATION.
     " 12.48 dots down, 1.52 up, 0.48 to nothing
     cl_abap_unit_assert=>assert_equals( exp = 12
                                         act = zabapdoc_cl_adoc_label=>dots( mm         = '1.56'
-                                                                             resolution = 8 ) ).
+                                                                            resolution = 8 ) ).
     cl_abap_unit_assert=>assert_equals( exp = 2
                                         act = zabapdoc_cl_adoc_label=>dots( mm         = '0.19'
-                                                                             resolution = 8 ) ).
+                                                                            resolution = 8 ) ).
     cl_abap_unit_assert=>assert_equals( exp = 0
                                         act = zabapdoc_cl_adoc_label=>dots( mm         = '0.04'
-                                                                             resolution = 12 ) ).
+                                                                            resolution = 12 ) ).
     cl_abap_unit_assert=>assert_equals( exp = 2400
                                         act = zabapdoc_cl_adoc_label=>dots( mm         = 100
-                                                                             resolution = 24 ) ).
+                                                                            resolution = 24 ) ).
 
   ENDMETHOD.
 
@@ -142,8 +145,8 @@ CLASS ltcl_label IMPLEMENTATION.
 
     TRY.
         zabapdoc_cl_adoc_label=>create( width      = 100
-                                         height     = 50
-                                         resolution = 6 ).
+                                        height     = 50
+                                        resolution = 6 ).
         cl_abap_unit_assert=>fail( `a resolution of 6 dots per millimetre is not supported` ).
       CATCH zabapdoc_cx_adoc_label_error INTO DATA(lx_error).
         cl_abap_unit_assert=>assert_char_cp( exp = `*resolution 6*`
@@ -156,8 +159,8 @@ CLASS ltcl_label IMPLEMENTATION.
 
     TRY.
         zabapdoc_cl_adoc_label=>create( width      = 0
-                                         height     = 50
-                                         resolution = 8 ).
+                                        height     = 50
+                                        resolution = 8 ).
         cl_abap_unit_assert=>fail( `a label of no width` ).
       CATCH zabapdoc_cx_adoc_label_error.
         RETURN.
@@ -181,8 +184,8 @@ CLASS ltcl_label IMPLEMENTATION.
   METHOD label_8.
 
     result = zabapdoc_cl_adoc_label=>create( width      = 100
-                                              height     = 50
-                                              resolution = 8 ).
+                                             height     = 50
+                                             resolution = 8 ).
 
   ENDMETHOD.
 
@@ -333,8 +336,8 @@ CLASS ltcl_label IMPLEMENTATION.
     " E and H have other matrices from 12 dots per millimetre on: 42 x 20
     " and 34 x 22
     DATA(lo_label) = zabapdoc_cl_adoc_label=>create( width      = 100
-                                                      height     = 50
-                                                      resolution = 12 ).
+                                                     height     = 50
+                                                     resolution = 12 ).
     lo_label->text( x      = 1
                     y      = 1
                     height = '3.5'
@@ -409,6 +412,30 @@ CLASS ltcl_label IMPLEMENTATION.
 
     cl_abap_unit_assert=>assert_equals( exp = |^FO0,0^A0N,24,24^FB400,2,0,L,0^FH\\^FDC:\\5C\\5Ctemp\\5C&\\5Eok^FS\n|
                                         act = fields( lo_label ) ).
+
+  ENDMETHOD.
+
+  METHOD text_block_cr_lf.
+
+    " a line break of two characters is one, for the printer, the preview
+    " and the model
+    DATA(lo_feed) = label_8( )->text_block( x           = 0
+                                            y           = 0
+                                            block_width = 50
+                                            max_lines   = 2
+                                            height      = 3
+                                            text        = |ACME\nGmbH| ).
+    DATA(lo_return) = label_8( )->text_block( x           = 0
+                                              y           = 0
+                                              block_width = 50
+                                              max_lines   = 2
+                                              height      = 3
+                                              text        = |ACME\r\nGmbH| ).
+
+    cl_abap_unit_assert=>assert_equals( exp = |^FO0,0^A0N,24,24^FB400,2,0,L,0^FH\\^FDACME\\5C&GmbH^FS\n|
+                                        act = fields( lo_return ) ).
+    cl_abap_unit_assert=>assert_equals( exp = lo_feed->preview( )
+                                        act = lo_return->preview( ) ).
 
   ENDMETHOD.
 
@@ -610,8 +637,8 @@ CLASS ltcl_label IMPLEMENTATION.
   METHOD box_rounded.
 
     DATA(lo_label) = zabapdoc_cl_adoc_label=>create( width      = 100
-                                                      height     = 50
-                                                      resolution = 12 ).
+                                                     height     = 50
+                                                     resolution = 12 ).
     lo_label->box( x         = 1
                    y         = 1
                    width     = 98
@@ -736,8 +763,8 @@ CLASS ltcl_label IMPLEMENTATION.
   METHOD code128_rotated.
 
     DATA(lo_label) = zabapdoc_cl_adoc_label=>create( width      = 100
-                                                      height     = 50
-                                                      resolution = 12 ).
+                                                     height     = 50
+                                                     resolution = 12 ).
     lo_label->barcode( type        = zabapdoc_cl_adoc_label=>cs_barcode-code128
                        x           = 80
                        y           = 5
@@ -967,6 +994,21 @@ CLASS ltcl_label IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD qr_line_feed.
+
+    " the printer skips line feeds in the data of a field: as they are, the
+    " symbol would lose them and hold fewer bytes than its length says
+    DATA(lo_label) = label_8( ).
+    lo_label->barcode( type = zabapdoc_cl_adoc_label=>cs_barcode-qr
+                       x    = 0
+                       y    = 0
+                       data = |BCD\n002\r\nC:\\| ).
+
+    cl_abap_unit_assert=>assert_equals( exp = |^FO0,0^BQN,2,4^FH\\^FDMM,B0012BCD\\0A002\\0D\\0AC:\\5C^FS\n|
+                                        act = fields( lo_label ) ).
+
+  ENDMETHOD.
+
   METHOD qr_refused.
 
     " an error correction X; a QR code turned
@@ -995,8 +1037,8 @@ CLASS ltcl_label IMPLEMENTATION.
 
     " 0.5 mm would be 12 dots - the default is 10, the most the printer takes
     DATA(lo_label) = zabapdoc_cl_adoc_label=>create( width      = 40
-                                                      height     = 20
-                                                      resolution = 24 ).
+                                                     height     = 20
+                                                     resolution = 24 ).
     lo_label->barcode( type = zabapdoc_cl_adoc_label=>cs_barcode-qr
                        x    = 1
                        y    = 1
@@ -1012,8 +1054,8 @@ CLASS ltcl_label IMPLEMENTATION.
     " ABC123 are five codewords in ASCII encodation (12 a pair of digits):
     " the square of 12 x 12 modules holds them
     DATA(lo_label) = zabapdoc_cl_adoc_label=>create( width      = 50
-                                                      height     = 30
-                                                      resolution = 12 ).
+                                                     height     = 30
+                                                     resolution = 12 ).
     lo_label->barcode( type = zabapdoc_cl_adoc_label=>cs_barcode-datamatrix
                        x    = 5
                        y    = 5
@@ -1041,6 +1083,21 @@ CLASS ltcl_label IMPLEMENTATION.
                        data = `LOT_42^7` ).
 
     cl_abap_unit_assert=>assert_equals( exp = |^FO0,0^BXN,4,200,14,14,,_^FH\\^FDLOT__42\\5E7^FS\n|
+                                        act = fields( lo_label ) ).
+
+  ENDMETHOD.
+
+  METHOD datamatrix_controls.
+
+    " the separators of an ISO 15434 message, a group separator and a tab
+    DATA(lv_group) = zabapdoc_cl_adoc_label_ctx=>conv_get_string_by_xstring( CONV xstring( `1D` ) ).
+    DATA(lo_label) = label_8( ).
+    lo_label->barcode( type = zabapdoc_cl_adoc_label=>cs_barcode-datamatrix
+                       x    = 0
+                       y    = 0
+                       data = |1T{ lv_group }A\tB| ).
+
+    cl_abap_unit_assert=>assert_equals( exp = |^FO0,0^BXN,4,200,14,14,,_^FH\\^FD1T\\1DA\\09B^FS\n|
                                         act = fields( lo_label ) ).
 
   ENDMETHOD.
@@ -1091,8 +1148,8 @@ CLASS ltcl_label IMPLEMENTATION.
 
     " the example of README.md, as it stands there
     DATA(lo_label) = zabapdoc_cl_adoc_label=>create( width      = 100
-                                                      height     = 50
-                                                      resolution = 8 ).
+                                                     height     = 50
+                                                     resolution = 8 ).
 
     lo_label->box( x = 2 y = 2 width = 96 height = 46 thickness = '0.5' ).
     lo_label->text( x = 5 y = 5 height = 5 text = `ACME GmbH` ).
@@ -1132,8 +1189,8 @@ CLASS ltcl_label IMPLEMENTATION.
   METHOD get_model.
 
     DATA(ls_label) = zabapdoc_cl_adoc_label=>create( width      = '62.5'
-                                                      height     = 29
-                                                      resolution = 12 )->get( ).
+                                                     height     = 29
+                                                     resolution = 12 )->get( ).
 
     cl_abap_unit_assert=>assert_equals( exp = '62.5'
                                         act = ls_label-width ).
@@ -1297,8 +1354,8 @@ CLASS ltcl_samples IMPLEMENTATION.
 
     " the example of README.md
     result = zabapdoc_cl_adoc_label=>create( width      = 100
-                                              height     = 50
-                                              resolution = 8 ).
+                                             height     = 50
+                                             resolution = 8 ).
     result->box( x = 2 y = 2 width = 96 height = 46 thickness = '0.5' ).
     result->text( x = 5 y = 5 height = 5 text = `ACME GmbH` ).
     result->text( x = 5 y = 12 height = 3 text = `Bin 04-12-3 · Café Zoë` ).
@@ -1321,8 +1378,8 @@ CLASS ltcl_samples IMPLEMENTATION.
     " the four orientations, narrow and wide characters, what XML and the
     " printer language reserve, characters beyond ASCII
     result = zabapdoc_cl_adoc_label=>create( width      = 100
-                                              height     = 60
-                                              resolution = 8 ).
+                                             height     = 60
+                                             resolution = 8 ).
     result->box( x = 1 y = 1 width = 98 height = 58 thickness = '0.25' ).
     result->text( x = 20 y = 4 height = 6 text = `Example AG` ).
     result->text( x = 20 y = 12 height = 4 width = 3 text = `narrow characters` ).
@@ -1354,8 +1411,8 @@ CLASS ltcl_samples IMPLEMENTATION.
   METHOD graphics.
 
     result = zabapdoc_cl_adoc_label=>create( width      = 100
-                                              height     = 50
-                                              resolution = 12 ).
+                                             height     = 50
+                                             resolution = 12 ).
     result->box( x = 2 y = 2 width = 96 height = 46 thickness = '0.5' rounding = 2 ).
     result->box( x = 6 y = 6 width = 20 height = 12 thickness = 1 ).
     result->box( x = 30 y = 6 width = 20 height = 12 thickness = 6 ).
@@ -1380,8 +1437,8 @@ CLASS ltcl_samples IMPLEMENTATION.
 
     " the five barcodes, each with its data below
     result = zabapdoc_cl_adoc_label=>create( width      = 150
-                                              height     = 100
-                                              resolution = 8 ).
+                                             height     = 100
+                                             resolution = 8 ).
     result->barcode( type = zabapdoc_cl_adoc_label=>cs_barcode-code128 x = 5 y = 5 data = `ACME-4711-Bin 04` ).
     result->text( x = 5 y = 16 height = 3 text = `ACME-4711-Bin 04` ).
     result->barcode( type = zabapdoc_cl_adoc_label=>cs_barcode-gs1_128 x = 5 y = 25 height = 15
@@ -1408,8 +1465,8 @@ CLASS ltcl_samples IMPLEMENTATION.
   METHOD rotated.
 
     result = zabapdoc_cl_adoc_label=>create( width      = 100
-                                              height     = 100
-                                              resolution = 12 ).
+                                             height     = 100
+                                             resolution = 12 ).
     result->barcode( type        = zabapdoc_cl_adoc_label=>cs_barcode-code128
                      x           = 5
                      y           = 5
@@ -1437,8 +1494,8 @@ CLASS ltcl_samples IMPLEMENTATION.
 
     " a small label at 24 dots per millimetre
     result = zabapdoc_cl_adoc_label=>create( width      = 40
-                                              height     = 20
-                                              resolution = 24 ).
+                                             height     = 20
+                                             resolution = 24 ).
     result->box( x = 1 y = 1 width = 38 height = 18 thickness = '0.2' rounding = 3 ).
     result->text( x = 3 y = 3 height = 3 text = `Bin 04-12-3` ).
     result->barcode( type = zabapdoc_cl_adoc_label=>cs_barcode-code128 x = 3 y = 8 height = 8 module = '0.25'
@@ -1470,8 +1527,8 @@ CLASS ltcl_samples IMPLEMENTATION.
     ENDDO.
 
     result = zabapdoc_cl_adoc_label=>create( width      = 50
-                                              height     = 25
-                                              resolution = 8 ).
+                                             height     = 25
+                                             resolution = 8 ).
     result->image( x = 2 y = 2 rows = lt_row ).
     result->text( x = 10 y = 3 height = 4 text = `ACME GmbH` ).
 
@@ -1483,8 +1540,8 @@ CLASS ltcl_samples IMPLEMENTATION.
     DATA(lv_text) = `Keep dry and away from heat. Store at 5 to 25 °C. Example AG, 1 Main Street`.
 
     result = zabapdoc_cl_adoc_label=>create( width      = 100
-                                              height     = 60
-                                              resolution = 12 ).
+                                             height     = 60
+                                             resolution = 12 ).
     result->box( x = 4 y = 4 width = 44 height = 24 ).
     result->text_block( x = 5 y = 5 block_width = 42 max_lines = 5 height = 3 text = lv_text ).
     result->box( x = 52 y = 4 width = 44 height = 24 ).
@@ -1503,8 +1560,8 @@ CLASS ltcl_samples IMPLEMENTATION.
 
     " a template of a pallet label, filled
     DATA(lo_template) = zabapdoc_cl_adoc_label=>template( width      = 100
-                                                           height     = 60
-                                                           resolution = 8 ).
+                                                          height     = 60
+                                                          resolution = 8 ).
     lo_template->box( x = 1 y = 1 width = 98 height = 58 thickness = '0.5' ).
     lo_template->text( x = 4 y = 4 height = 3 text = `FROM` ).
     lo_template->text_block( x = 4 y = 8 block_width = 44 max_lines = 3 height = 3 text = `{from}` ).
@@ -1525,21 +1582,84 @@ CLASS ltcl_samples IMPLEMENTATION.
 
 ENDCLASS.
 
-CLASS ltcl_mobile DEFINITION FINAL FOR TESTING DURATION SHORT RISK LEVEL HARMLESS.
+CLASS ltcl_mobile DEFINITION FINAL
+  FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
+
   PRIVATE SECTION.
     METHODS mobile FOR TESTING.
+    METHODS mobile_copies FOR TESTING.
+    METHODS mobile_refused FOR TESTING.
+
+    CLASS-METHODS label
+      IMPORTING
+        resolution    TYPE i DEFAULT 8
+      RETURNING
+        VALUE(result) TYPE REF TO zabapdoc_cl_adoc_label.
+
+    CLASS-METHODS assert_refused
+      IMPORTING
+        label TYPE REF TO zabapdoc_cl_adoc_label
+        what  TYPE string.
+
 ENDCLASS.
+
+
 CLASS ltcl_mobile IMPLEMENTATION.
-  METHOD mobile.
-    DATA(label) = zabapdoc_cl_adoc_label=>create( width = 100 height = 50 resolution = 8 ).
-    label->text( x = 2 y = 3 height = 4 text = `Box 42` ).
-    cl_abap_unit_assert=>assert_equals( act = label->mobile_text( )
-      exp = |! 0 200 200 400 1\r\nTEXT 0 0 16 24 Box 42\r\nFORM\r\nPRINT\r\n| ).
-    label->barcode( type = `QR` x = 2 y = 10 module = `0.5` data = `42` ).
+
+  METHOD label.
+
+    result = zabapdoc_cl_adoc_label=>create( width      = 100
+                                             height     = 50
+                                             resolution = resolution ).
+
+  ENDMETHOD.
+
+  METHOD assert_refused.
+
     TRY.
         label->mobile_text( ).
-        cl_abap_unit_assert=>fail( ).
-      CATCH zabapdoc_cx_adoc_label_error.
+        cl_abap_unit_assert=>fail( what ).
+      CATCH zabapdoc_cx_adoc_label_error ##NO_HANDLER.
     ENDTRY.
+
   ENDMETHOD.
+
+  METHOD mobile.
+
+    DATA(lo_label) = label( ).
+    lo_label->text( x = 2 y = 3 height = 4 text = `Box 42` ).
+    cl_abap_unit_assert=>assert_equals( exp = |! 0 200 200 400 1\r\nTEXT 0 0 16 24 Box 42\r\nFORM\r\nPRINT\r\n|
+                                        act = lo_label->mobile_text( ) ).
+
+  ENDMETHOD.
+
+  METHOD mobile_copies.
+
+    DATA(lo_label) = label( )->text( x = 2 y = 3 height = 4 text = `A` ).
+    lo_label->text( x = 2 y = 8 height = 4 text = `B` ).
+    lo_label->copies( 3 ).
+    cl_abap_unit_assert=>assert_equals( exp = |! 0 200 200 400 3\r\nTEXT 0 0 16 24 A\r\nTEXT 0 0 16 64 B\r\nFORM\r\nPRINT\r\n|
+                                        act = lo_label->mobile_text( ) ).
+
+  ENDMETHOD.
+
+  METHOD mobile_refused.
+
+    assert_refused( label = label( )
+                    what  = `a label without elements` ).
+    assert_refused( label = label( 12 )->text( x = 2 y = 3 height = 4 text = `A` )
+                    what  = `12 dots per millimetre` ).
+    assert_refused( label = label( )->barcode( type = `QR` x = 2 y = 10 module = '0.5' data = `42` )
+                    what  = `a barcode` ).
+    assert_refused( label = label( )->text( x = 2 y = 3 height = 4 text = `A` orientation = `R` )
+                    what  = `a text turned` ).
+    assert_refused( label = label( )->text( x = 2 y = 3 height = 4 text = `A` reverse = abap_true )
+                    what  = `a text in reverse` ).
+    assert_refused( label = label( )->text_block( x = 2 y = 3 block_width = 20 max_lines = 2 height = 4 text = `A` )
+                    what  = `a text block` ).
+    assert_refused( label = label( )->text( x = 2 y = 3 height = 4 text = |A\r\nPRINT| )
+                    what  = `a line break, which would end the command` ).
+
+  ENDMETHOD.
+
 ENDCLASS.

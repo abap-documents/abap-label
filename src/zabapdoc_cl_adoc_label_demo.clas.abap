@@ -63,8 +63,8 @@ CLASS zabapdoc_cl_adoc_label_demo IMPLEMENTATION.
   METHOD label.
 
     result = zabapdoc_cl_adoc_label=>create( width      = 100
-                                              height     = 150
-                                              resolution = zabapdoc_cl_adoc_label=>cs_resolution-dpmm8 ).
+                                             height     = 150
+                                             resolution = zabapdoc_cl_adoc_label=>cs_resolution-dpmm8 ).
 
     " the frame, the sender with its logo
     result->box( x = 2 y = 2 width = 96 height = 146 thickness = '0.5' rounding = 1 ).

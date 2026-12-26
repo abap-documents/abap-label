@@ -158,8 +158,8 @@ CLASS ltcl_svg IMPLEMENTATION.
 
     " Data Matrix rotated, at 12 dots per millimetre: 12 rows of modules of 6 dots
     DATA(lo_label) = zabapdoc_cl_adoc_label=>create( width      = 100
-                                                      height     = 50
-                                                      resolution = 12 ).
+                                                     height     = 50
+                                                     resolution = 12 ).
     lo_label->barcode( type        = zabapdoc_cl_adoc_label=>cs_barcode-datamatrix
                        x           = 5
                        y           = 5
@@ -444,8 +444,8 @@ CLASS ltcl_svg IMPLEMENTATION.
   METHOD label_8.
 
     result = zabapdoc_cl_adoc_label=>create( width      = 100
-                                              height     = 50
-                                              resolution = 8 ).
+                                             height     = 50
+                                             resolution = 8 ).
 
   ENDMETHOD.
 
@@ -462,8 +462,8 @@ CLASS ltcl_svg IMPLEMENTATION.
               |<rect width="1219" height="1829" fill="#fff"/>\n| &&
               |</svg>\n|
         act = zabapdoc_cl_adoc_label_svg=>svg( zabapdoc_cl_adoc_label=>create( width      = '101.6'
-                                                                                 height     = '152.4'
-                                                                                 resolution = 12 )->get( ) ) ).
+                                                                               height     = '152.4'
+                                                                               resolution = 12 )->get( ) ) ).
 
   ENDMETHOD.
 
@@ -514,8 +514,8 @@ CLASS ltcl_svg IMPLEMENTATION.
     " rounding 4 of 8: a radius of a quarter of the shorter side, 576 / 4;
     " the stroke runs half a thickness inside it
     DATA(lo_label) = zabapdoc_cl_adoc_label=>create( width      = 100
-                                                      height     = 50
-                                                      resolution = 12 ).
+                                                     height     = 50
+                                                     resolution = 12 ).
     lo_label->box( x         = 1
                    y         = 1
                    width     = 98

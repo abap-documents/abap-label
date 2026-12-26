@@ -72,7 +72,7 @@ CLASS zabapdoc_cl_adoc_label_image DEFINITION
     CONSTANTS c_digits TYPE string VALUE `0123456789ABCDEF`.
 
     "! The count of a run as the letters of the compressed form
-    CLASS-METHODS count
+    CLASS-METHODS run_length
       IMPORTING
         val           TYPE i
       RETURNING
@@ -156,7 +156,7 @@ CLASS zabapdoc_cl_adoc_label_image IMPLEMENTATION.
             result = result && lv_digit.
           ENDDO.
         ELSE.
-          result = result && count( lv_run ) && lv_digit.
+          result = result && run_length( lv_run ) && lv_digit.
         ENDIF.
         lv_index = lv_index + lv_run.
       ENDWHILE.
@@ -165,7 +165,7 @@ CLASS zabapdoc_cl_adoc_label_image IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD count.
+  METHOD run_length.
 
     CONSTANTS lc_units TYPE string VALUE `GHIJKLMNOPQRSTUVWXY`.
     CONSTANTS lc_twenties TYPE string VALUE `ghijklmnopqrstuvwxyz`.
@@ -191,6 +191,7 @@ CLASS zabapdoc_cl_adoc_label_image IMPLEMENTATION.
   METHOD from_bmp.
 
     DATA lv_height TYPE ty_number.
+    DATA lv_stride TYPE ty_number.
     DATA lv_row    TYPE string.
     DATA lv_stored TYPE i.
     DATA lv_black  TYPE i.
@@ -201,21 +202,23 @@ CLASS zabapdoc_cl_adoc_label_image IMPLEMENTATION.
         EXPORTING
           val = `Image: this is no BMP file`.
     ENDIF.
-    DATA(lv_data) = CONV i( number( bmp = bmp
-                                    off = 10
-                                    len = 4 ) ).
-    DATA(lv_header) = CONV i( number( bmp = bmp
-                                      off = 14
-                                      len = 4 ) ).
+    " the numbers stay packed until the file is known to hold what they
+    " say: those of a broken one may be larger than an integer
+    DATA(lv_data) = number( bmp = bmp
+                            off = 10
+                            len = 4 ).
+    DATA(lv_header) = number( bmp = bmp
+                              off = 14
+                              len = 4 ).
     " a shorter header (the 12 bytes of OS/2) holds the fields elsewhere
     IF lv_header < 40.
       RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
         EXPORTING
           val = |Image: the BMP has an information header of { lv_header } bytes - 40 at least is read|.
     ENDIF.
-    DATA(lv_width) = CONV i( number( bmp = bmp
-                                     off = 18
-                                     len = 4 ) ).
+    DATA(lv_width) = number( bmp = bmp
+                             off = 18
+                             len = 4 ).
     lv_height = number( bmp = bmp
                         off = 22
                         len = 4 ).
@@ -237,8 +240,7 @@ CLASS zabapdoc_cl_adoc_label_image IMPLEMENTATION.
     IF lv_top_down = abap_true.
       lv_height = 4294967296 - lv_height.
     ENDIF.
-    DATA(lv_rows) = CONV i( lv_height ).
-    IF lv_width <= 0 OR lv_rows <= 0.
+    IF lv_width <= 0 OR lv_height <= 0.
       RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
         EXPORTING
           val = `Image: the BMP has no pixels`.
@@ -246,12 +248,12 @@ CLASS zabapdoc_cl_adoc_label_image IMPLEMENTATION.
 
     " the palette behind the headers, blue, green, red and a byte unused:
     " the darker colour is black
-    DATA(lv_palette) = 14 + lv_header.
-    IF xstrlen( bmp ) < lv_palette + 8.
+    IF xstrlen( bmp ) < 14 + lv_header + 8.
       RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
         EXPORTING
           val = `Image: the BMP has no palette`.
     ENDIF.
+    DATA(lv_palette) = CONV i( 14 + lv_header ).
     DATA(lv_light0) = byte( bmp = bmp off = lv_palette ) + byte( bmp = bmp off = lv_palette + 1 )
                       + byte( bmp = bmp off = lv_palette + 2 ).
     DATA(lv_light1) = byte( bmp = bmp off = lv_palette + 4 ) + byte( bmp = bmp off = lv_palette + 5 )
@@ -261,13 +263,15 @@ CLASS zabapdoc_cl_adoc_label_image IMPLEMENTATION.
     ENDIF.
 
     " a stored row has whole groups of four bytes
-    DATA(lv_stride) = ( lv_width + 31 ) DIV 32 * 4.
-    IF xstrlen( bmp ) < lv_data + lv_stride * lv_rows.
+    lv_stride = ( lv_width + 31 ) DIV 32 * 4.
+    IF xstrlen( bmp ) < lv_data + lv_stride * lv_height.
       RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
         EXPORTING
           val = `Image: the BMP is cut short`.
     ENDIF.
 
+    DATA(lv_rows) = CONV i( lv_height ).
+    DATA(lv_columns) = CONV i( lv_width ).
     DO lv_rows TIMES.
       DATA(lv_y) = sy-index - 1.
       IF lv_top_down = abap_true.
@@ -275,9 +279,9 @@ CLASS zabapdoc_cl_adoc_label_image IMPLEMENTATION.
       ELSE.
         lv_stored = lv_rows - 1 - lv_y.
       ENDIF.
-      DATA(lv_start) = lv_data + lv_stored * lv_stride.
+      DATA(lv_start) = CONV i( lv_data + lv_stored * lv_stride ).
       CLEAR lv_row.
-      DO lv_width TIMES.
+      DO lv_columns TIMES.
         DATA(lv_x) = sy-index - 1.
         DATA(lv_byte) = byte( bmp = bmp
                               off = lv_start + lv_x DIV 8 ).

@@ -17,7 +17,7 @@ CLASS ltcl_tmpl DEFINITION FINAL
     "! placeholders kept
     CLASS-METHODS every_kind
       IMPORTING
-        !label TYPE REF TO zabapdoc_cl_adoc_label
+        label  TYPE REF TO zabapdoc_cl_adoc_label
         filled TYPE abap_bool.
 
     "! A template of a pallet label: a name, an SSCC as GS1-128 and as text
@@ -33,8 +33,8 @@ CLASS ltcl_tmpl IMPLEMENTATION.
   METHOD pallet.
 
     result = zabapdoc_cl_adoc_label=>template( width      = 100
-                                                height     = 50
-                                                resolution = 8 ).
+                                               height     = 50
+                                               resolution = 8 ).
     result->text( x = 5 y = 5 height = 5 text = `{name}` ).
     result->barcode( type   = zabapdoc_cl_adoc_label=>cs_barcode-gs1_128
                      x      = 5
@@ -113,7 +113,7 @@ CLASS ltcl_tmpl IMPLEMENTATION.
 
     TRY.
         zabapdoc_cl_adoc_label_tmpl=>fill( template = pallet( )
-                                            t_value  = VALUE #( ( name = `NAME` value = `ACME GmbH` ) ) ).
+                                           t_value  = VALUE #( ( name = `NAME` value = `ACME GmbH` ) ) ).
         cl_abap_unit_assert=>fail( `no value for sscc` ).
       CATCH zabapdoc_cx_adoc_label_error INTO DATA(lx_error).
         cl_abap_unit_assert=>assert_char_cp( exp = `*{SSCC}*`
@@ -126,13 +126,13 @@ CLASS ltcl_tmpl IMPLEMENTATION.
 
     TRY.
         zabapdoc_cl_adoc_label_tmpl=>replace_placeholders( val     = `a } b`
-                                                            t_value = VALUE #( ) ).
+                                                           t_value = VALUE #( ) ).
         cl_abap_unit_assert=>fail( `a brace alone` ).
       CATCH zabapdoc_cx_adoc_label_error ##NO_HANDLER.
     ENDTRY.
     TRY.
         zabapdoc_cl_adoc_label_tmpl=>replace_placeholders( val     = `a { b`
-                                                            t_value = VALUE #( ) ).
+                                                           t_value = VALUE #( ) ).
         cl_abap_unit_assert=>fail( `a brace not closed` ).
       CATCH zabapdoc_cx_adoc_label_error ##NO_HANDLER.
     ENDTRY.
@@ -144,15 +144,15 @@ CLASS ltcl_tmpl IMPLEMENTATION.
     " the template takes {ean} as the data of an EAN-13; filled with
     " letters, the barcode refuses it
     DATA(lo_template) = zabapdoc_cl_adoc_label=>template( width      = 50
-                                                           height     = 30
-                                                           resolution = 8 ).
+                                                          height     = 30
+                                                          resolution = 8 ).
     lo_template->barcode( type = zabapdoc_cl_adoc_label=>cs_barcode-ean13
                           x    = 5
                           y    = 5
                           data = `{ean}` ).
     TRY.
         zabapdoc_cl_adoc_label_tmpl=>fill( template = lo_template
-                                            t_value  = VALUE #( ( name = `EAN` value = `ABC` ) ) ).
+                                           t_value  = VALUE #( ( name = `EAN` value = `ABC` ) ) ).
         cl_abap_unit_assert=>fail( `letters as an EAN-13` ).
       CATCH zabapdoc_cx_adoc_label_error ##NO_HANDLER.
     ENDTRY.
@@ -187,13 +187,13 @@ CLASS ltcl_tmpl IMPLEMENTATION.
     " a template of every kind of element, filled, gives what a label built
     " by hand with the same values gives - the program and the preview
     DATA(lo_template) = zabapdoc_cl_adoc_label=>template( width      = 100
-                                                           height     = 60
-                                                           resolution = 12 ).
+                                                          height     = 60
+                                                          resolution = 12 ).
     every_kind( label  = lo_template
                 filled = abap_false ).
     DATA(lo_by_hand) = zabapdoc_cl_adoc_label=>create( width      = 100
-                                                        height     = 60
-                                                        resolution = 12 ).
+                                                       height     = 60
+                                                       resolution = 12 ).
     every_kind( label  = lo_by_hand
                 filled = abap_true ).
 
@@ -218,8 +218,8 @@ CLASS ltcl_tmpl IMPLEMENTATION.
 
     " the template of README.md, as it stands there
     DATA(lo_template) = zabapdoc_cl_adoc_label=>template( width      = 100
-                                                           height     = 50
-                                                           resolution = 8 ).
+                                                          height     = 50
+                                                          resolution = 8 ).
     lo_template->text( x = 5 y = 5 height = 5 text = `{name}` ).
     lo_template->barcode( type   = zabapdoc_cl_adoc_label=>cs_barcode-gs1_128
                           x      = 5

@@ -353,6 +353,16 @@ Choices TODO.md left open, and what was taken.
   of 100 x 150 mm at 8 dots per millimetre with every kind of element; its logo, a bitmap built
   in the class, is `logo( )`. It is also the sample `demo` of `ltcl_samples`, so the workflow
   `label_preview` draws it.
+- **Control characters of a matrix code**: `U+0001` to `U+001F` in the data of a QR code or a
+  Data Matrix are written as hexadecimal values behind `^FH\` - the printer skips line feeds in
+  field data and knows some control characters as short forms of its commands. In the length of
+  a QR code each counts as one byte. A linear code refuses them; in a text a line feed stays as
+  it is (only a block has lines), and `text_block( )` takes CR LF as one line feed.
+- **Mobile text**: `mobile_text( )` writes upright one-line texts in the language of mobile
+  printers, in the font of the device at size 0, at 8 dots per millimetre only; everything else
+  raises. The size and the font of a text are not used.
+- **The lint**: `abaplint.jsonc` has every rule on but those listed there with their reason.
+  The copies are excluded from the rules they do not meet, as they are not edited here.
 - **Placeholder of task 0.1**: the facade itself, with a constant `product` (a constant called
   `name` does not transpile - it clashes with the `name` of a JavaScript class).
 
@@ -413,3 +423,7 @@ Each command the classes write, and where in the programming guide it was checke
 - **Interpretation line** (3.9): the parameters f (print interpretation line) and g (above the
   code) of `^BC` and `^BE`; the guide: the line can be printed in any font by placing the font
   command before the bar code command.
+- **Mobile text**: `! <offset> 200 200 <height> <quantity>` (start of the session: offset,
+  horizontal and vertical resolution, height of the label in dots, number of labels),
+  `TEXT <font> <size> <x> <y> <data>`, `FORM` (feed to the next label), `PRINT`; every line ends
+  with CR LF - from the programming guide of that language, linked in README.
