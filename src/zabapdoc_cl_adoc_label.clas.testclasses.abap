@@ -33,6 +33,7 @@ CLASS ltcl_label DEFINITION FINAL
     METHODS copies FOR TESTING.
     METHODS copies_refused FOR TESTING.
     METHODS readable FOR TESTING.
+    METHODS readable_gs1_128 FOR TESTING.
     METHODS readable_refused FOR TESTING.
     METHODS box_frame FOR TESTING.
     METHODS box_filled FOR TESTING.
@@ -48,8 +49,11 @@ CLASS ltcl_label DEFINITION FINAL
     METHODS code128_refused FOR TESTING.
     METHODS gs1_128 FOR TESTING.
     METHODS gs1_128_text FOR TESTING.
+    METHODS gs1_128_separator FOR TESTING.
     METHODS gs1_128_refused FOR TESTING.
     METHODS gs1_128_values FOR TESTING.
+    METHODS gs1_128_characters FOR TESTING.
+    METHODS beyond_the_printer FOR TESTING.
     METHODS barcode_module_refused FOR TESTING.
     METHODS ean13 FOR TESTING.
     METHODS ean13_refused FOR TESTING.
@@ -501,6 +505,73 @@ CLASS ltcl_label IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD gs1_128_characters.
+
+    " a blank, a hash or a letter with an accent in a lot number: GS1 has
+    " no such characters
+    LOOP AT VALUE string_table( ( `(10)LOT 42` )
+                                ( `(21)A#1` )
+                                ( `(91)M^2` )
+                                ( `(91)M~2` ) ) INTO DATA(lv_data).
+      TRY.
+          label_8( )->barcode( type = zabapdoc_cl_adoc_label=>cs_barcode-gs1_128
+                               x    = 0
+                               y    = 0
+                               data = lv_data ).
+        CATCH zabapdoc_cx_adoc_label_error.
+          CONTINUE.
+      ENDTRY.
+      cl_abap_unit_assert=>fail( lv_data ).
+    ENDLOOP.
+
+    " all of the others, and # in the identifier of a component
+    label_8( )->barcode( type = zabapdoc_cl_adoc_label=>cs_barcode-gs1_128
+                         x    = 0
+                         y    = 0
+                         data = `(10)A!"%&'*+,-.(21)/:;<=>?_z(8010)4012345#1` ).
+
+  ENDMETHOD.
+
+  METHOD beyond_the_printer.
+
+    " more than 32000 dots, and more than an integer holds
+    TRY.
+        zabapdoc_cl_adoc_label=>create( width      = 100
+                                        height     = '4000.1'
+                                        resolution = 8 ).
+        cl_abap_unit_assert=>fail( `a label of 4 metres` ).
+      CATCH zabapdoc_cx_adoc_label_error ##NO_HANDLER.
+    ENDTRY.
+    TRY.
+        label_8( )->text( x      = 5
+                          y      = '999999999999'
+                          height = 3
+                          text   = `x` ).
+        cl_abap_unit_assert=>fail( `a text a million kilometres below` ).
+      CATCH zabapdoc_cx_adoc_label_error ##NO_HANDLER.
+    ENDTRY.
+    TRY.
+        label_8( )->box( x      = 5
+                         y      = 5
+                         width  = '999999999999'
+                         height = 5 ).
+        cl_abap_unit_assert=>fail( `a box of that width` ).
+      CATCH zabapdoc_cx_adoc_label_error ##NO_HANDLER.
+    ENDTRY.
+    TRY.
+        label_8( )->text_block( x           = 0
+                                y           = 0
+                                block_width = 1300
+                                max_lines   = 2
+                                height      = 3
+                                text        = `x` ).
+        cl_abap_unit_assert=>fail( `a block of more than 9999 dots` ).
+      CATCH zabapdoc_cx_adoc_label_error.
+        RETURN.
+    ENDTRY.
+
+  ENDMETHOD.
+
   METHOD white_on_black.
 
     " a black box, a text printed in reverse on it, a white line through it;
@@ -609,6 +680,61 @@ CLASS ltcl_label IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = |^FO40,40^A0N,20,20^BY2^BCN,80,Y,N,N,N^FD>;4711^FS\n| &&
                                               |^FO400,40^A0N,20,20^BY2^BEN,80,Y,Y^FD400638133393^FS\n|
                                         act = fields( lo_label ) ).
+
+  ENDMETHOD.
+
+  METHOD readable_gs1_128.
+
+    " the text with the parentheses of the identifiers: a field of its own,
+    " centred along the 156 modules of the symbol; above the bars, left of
+    " the turned ones, in reverse both
+    DATA(lo_label) = label_8( ).
+    lo_label->barcode( type     = zabapdoc_cl_adoc_label=>cs_barcode-gs1_128
+                       x        = 5
+                       y        = 5
+                       data     = `(00)34012345000000001`
+                       readable = zabapdoc_cl_adoc_label=>cs_readable-below ).
+    lo_label->barcode( type     = zabapdoc_cl_adoc_label=>cs_barcode-gs1_128
+                       x        = 5
+                       y        = 20
+                       data     = `(00)34012345000000001`
+                       reverse  = abap_true
+                       readable = zabapdoc_cl_adoc_label=>cs_readable-above ).
+    lo_label->barcode( type        = zabapdoc_cl_adoc_label=>cs_barcode-gs1_128
+                       x           = 60
+                       y           = 5
+                       data        = `(00)34012345000000001`
+                       orientation = zabapdoc_cl_adoc_label=>cs_orientation-rotated
+                       readable    = zabapdoc_cl_adoc_label=>cs_readable-below ).
+    " no room above the bars: the line of the printer
+    lo_label->barcode( type     = zabapdoc_cl_adoc_label=>cs_barcode-gs1_128
+                       x        = 5
+                       y        = 1
+                       data     = `(00)34012345000000001`
+                       readable = zabapdoc_cl_adoc_label=>cs_readable-above ).
+
+    cl_abap_unit_assert=>assert_equals(
+        exp = |^FO40,40^BY2^BCN,80,N,N,N,N^FD>;>800340123450000000017^FS\n| &&
+              |^FO40,122^A0N,20,20^FB312,1,0,C,0^FD(00)340123450000000017^FS\n| &&
+              |^FO40,160^FR^BY2^BCN,80,N,N,N,N^FD>;>800340123450000000017^FS\n| &&
+              |^FO40,138^FR^A0N,20,20^FB312,1,0,C,0^FD(00)340123450000000017^FS\n| &&
+              |^FO502,40^BY2^BCR,80,N,N,N,N^FD>;>800340123450000000017^FS\n| &&
+              |^FO480,40^A0R,20,20^FB312,1,0,C,0^FD(00)340123450000000017^FS\n| &&
+              |^FO40,8^A0N,20,20^BY2^BCN,80,Y,Y,N,N^FD>;>800340123450000000017^FS\n|
+        act = fields( lo_label ) ).
+
+    " a text wider than its bars has a wider block about the same middle
+    lo_label = label_8( ).
+    lo_label->barcode( type     = zabapdoc_cl_adoc_label=>cs_barcode-gs1_128
+                       x        = 50
+                       y        = 5
+                       data     = `(00)34012345000000001`
+                       module   = '0.13'
+                       readable = zabapdoc_cl_adoc_label=>cs_readable-below ).
+    cl_abap_unit_assert=>assert_equals(
+        exp = |^FO400,40^BY1^BCN,80,N,N,N,N^FD>;>800340123450000000017^FS\n| &&
+              |^FO346,122^A0N,20,20^FB265,1,0,C,0^FD(00)340123450000000017^FS\n|
+        act = fields( lo_label ) ).
 
   ENDMETHOD.
 
@@ -864,6 +990,21 @@ CLASS ltcl_label IMPLEMENTATION.
 
     cl_abap_unit_assert=>assert_equals( exp = |^FO40,176^BY2^BCN,120,N,N,N,N^FD>;>800340123450000000017^FS\n| &&
                                               |^FO40,320^BY2^BCN,80,N,N,N,N^FD>;>802040123450000093724>810>6LOT42^FS\n|
+                                        act = fields( lo_label ) ).
+
+  ENDMETHOD.
+
+  METHOD gs1_128_separator.
+
+    " FNC1 (>8) behind the country, whose length a scanner does not know, and
+    " none behind the location number
+    DATA(lo_label) = label_8( ).
+    lo_label->barcode( type   = zabapdoc_cl_adoc_label=>cs_barcode-gs1_128
+                       data   = `(422)276(414)4012345000009(710)12345678`
+                       x      = 5
+                       y      = 5
+                       height = 10 ).
+    cl_abap_unit_assert=>assert_equals( exp = |^FO40,40^BY2^BCN,80,N,N,N,N^FD>;>8422276>841440123450000097101234567>68^FS\n|
                                         act = fields( lo_label ) ).
 
   ENDMETHOD.

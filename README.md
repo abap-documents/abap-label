@@ -137,7 +137,11 @@ from its modules, at the size the printer prints it.
 `height` is the height of the bars of a linear code (10 mm by default), `module` the width of
 a module. `readable` (`cs_readable`) has the printer print the text of a linear code below or
 above its bars; `gs1_text( )` gives the text of GS1 data with its check digits, to place it
-yourself. Control characters in the data of a QR code or a Data Matrix - the line feeds of a
+yourself. The text of a GS1-128 barcode is a field of its own next to the bars, with the
+identifiers in parentheses as GS1 asks for; the line the printer adds shows the data without them.
+It is printed by the printer all the same where there is no room above the bars. The value of an
+identifier holds the characters GS1 allows only - no blank, no `#`, no letter with an accent.
+Control characters in the data of a QR code or a Data Matrix - the line feeds of a
 vCard or of a payment code, the separators of an ISO 15434 message - are written as hexadecimal
 values, as the printer skips a line feed in the data of a field.
 
@@ -245,9 +249,6 @@ What the tests cannot answer; each is to be checked on a printer.
   Older firmware accepts sizes up to 49 by 49 modules only; is that limit still relevant? And
   does the printer encode a character above U+007F, received in UTF-8, as the preview does
   (Latin-1 with an upper shift)?
-- **Interpretation line of GS1-128**: the printer gets GS1-128 with the code sets and FNC1
-  given in the data; does its interpretation line show the parentheses of the application
-  identifiers, as the preview does?
 - **Text blocks**: a backslash and a line feed of the text are written as hexadecimal values
   of the escapes of the block - is the hexadecimal value turned into the character before the
   block reads its escapes?

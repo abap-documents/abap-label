@@ -138,6 +138,21 @@ CLASS zabapdoc_cl_adoc_label_render DEFINITION
       RETURNING
         VALUE(result) TYPE string.
 
+    "! The height of the characters of the text of a barcode, in dots
+    CLASS-METHODS readable_size
+      IMPORTING
+        resolution    TYPE i
+      RETURNING
+        VALUE(result) TYPE i.
+
+    "! A GS1-128 barcode, and its text as a field of its own
+    CLASS-METHODS gs1_128
+      IMPORTING
+        element       TYPE zabapdoc_cl_adoc_label=>ty_s_element
+        resolution    TYPE i
+      RETURNING
+        VALUE(result) TYPE string.
+
     "! The colour of an element: B or W
     CLASS-METHODS color
       IMPORTING
@@ -196,14 +211,19 @@ CLASS zabapdoc_cl_adoc_label_render IMPLEMENTATION.
           lv_field = ellipse( element    = ls_element
                               resolution = label-resolution ).
       ENDCASE.
-      " printed in reverse: the field reverse command behind the origin
-      IF ls_element-reverse = abap_true AND lv_field IS NOT INITIAL.
-        DATA(lv_origin) = find( val = lv_field
-                                sub = `^`
-                                occ = 2 ).
-        lv_field = substring( val = lv_field
-                              len = lv_origin ) && `^FR` && substring( val = lv_field
-                                                                       off = lv_origin ).
+      " printed in reverse: the field reverse command behind the origin of
+      " every field - the text of a GS1-128 barcode is a field of its own
+      IF ls_element-reverse = abap_true.
+        SPLIT lv_field AT |\n| INTO TABLE DATA(lt_field).
+        CLEAR lv_field.
+        LOOP AT lt_field INTO DATA(lv_line) WHERE table_line IS NOT INITIAL.
+          DATA(lv_origin) = find( val = lv_line
+                                  sub = `^`
+                                  occ = 2 ).
+          lv_field = lv_field && substring( val = lv_line
+                                            len = lv_origin ) && `^FR` && substring( val = lv_line
+                                                                                     off = lv_origin ) && |\n|.
+        ENDLOOP.
       ENDIF.
       result = result && lv_field.
     ENDLOOP.
@@ -347,7 +367,10 @@ CLASS zabapdoc_cl_adoc_label_render IMPLEMENTATION.
                      resolution = resolution ).
 
     CASE element-barcode.
-      WHEN zabapdoc_cl_adoc_label=>cs_barcode-code128 OR zabapdoc_cl_adoc_label=>cs_barcode-gs1_128.
+      WHEN zabapdoc_cl_adoc_label=>cs_barcode-gs1_128.
+        result = gs1_128( element    = element
+                          resolution = resolution ).
+      WHEN zabapdoc_cl_adoc_label=>cs_barcode-code128.
         " the font of the interpretation line when there is one, the module
         " width, then Code 128: orientation, height, the interpretation line
         " and whether above, no UCC check digit, no mode - the code sets are
@@ -384,6 +407,82 @@ CLASS zabapdoc_cl_adoc_label_render IMPLEMENTATION.
                                                  occ  = 0 )
                              controls = abap_true ) && |\n|.
     ENDCASE.
+
+  ENDMETHOD.
+
+  METHOD gs1_128.
+
+    DATA lv_line TYPE string.
+
+    DATA(lv_module) = zabapdoc_cl_adoc_label=>dots( mm         = element-module
+                                                    resolution = resolution ).
+    DATA(lv_height) = zabapdoc_cl_adoc_label=>dots( mm         = element-height
+                                                    resolution = resolution ).
+    DATA(lv_x) = zabapdoc_cl_adoc_label=>dots( mm         = element-x
+                                               resolution = resolution ).
+    DATA(lv_y) = zabapdoc_cl_adoc_label=>dots( mm         = element-y
+                                               resolution = resolution ).
+    DATA(lv_printed) = `N,N`.
+
+    IF element-readable IS NOT INITIAL.
+      " the interpretation line of the printer shows the data without the
+      " parentheses GS1 asks for around the identifiers: the text is a
+      " block of one line, centred along the bars, two dots away from them -
+      " wider than the bars when the text may be
+      DATA(lv_size) = readable_size( resolution ).
+      DATA(lv_text) = zabapdoc_cl_adoc_label=>gs1_text( element-text ).
+      DATA(lv_symbol) = strlen( zabapdoc_cl_adoc_label_bcode=>code128( element-text ) ) * lv_module.
+      DATA(lv_block) = nmax( val1 = lv_symbol
+                             val2 = strlen( lv_text ) * lv_size * 6 DIV 10 + 1 ).
+      DATA(lv_shift) = ( lv_block - lv_symbol ) DIV 2.
+      DATA(lv_below) = xsdbool( element-readable = zabapdoc_cl_adoc_label=>cs_readable-below ).
+      DATA(lv_text_x) = lv_x.
+      DATA(lv_text_y) = lv_y.
+      " below the bars of the turned symbol: left of them (rotated), above
+      " them (inverted), right of them (bottom up)
+      CASE element-orientation.
+        WHEN zabapdoc_cl_adoc_label=>cs_orientation-rotated.
+          IF lv_below = abap_true.
+            lv_x = lv_x + lv_size + 2.
+          ELSE.
+            lv_text_x = lv_x + lv_height + 2.
+          ENDIF.
+        WHEN zabapdoc_cl_adoc_label=>cs_orientation-inverted.
+          IF lv_below = abap_true.
+            lv_y = lv_y + lv_size + 2.
+          ELSE.
+            lv_text_y = lv_y + lv_height + 2.
+          ENDIF.
+        WHEN zabapdoc_cl_adoc_label=>cs_orientation-bottom_up.
+          lv_text_x = COND i( WHEN lv_below = abap_true THEN lv_x + lv_height + 2 ELSE lv_x - lv_size - 2 ).
+        WHEN OTHERS.
+          lv_text_y = COND i( WHEN lv_below = abap_true THEN lv_y + lv_height + 2 ELSE lv_y - lv_size - 2 ).
+      ENDCASE.
+      IF lv_text_x < 0 OR lv_text_y < 0.
+        " no room for a field above the bars: the line of the printer
+        lv_printed = readable( element ).
+      ELSE.
+        IF element-orientation = zabapdoc_cl_adoc_label=>cs_orientation-rotated
+            OR element-orientation = zabapdoc_cl_adoc_label=>cs_orientation-bottom_up.
+          lv_text_y = nmax( val1 = 0
+                            val2 = lv_text_y - lv_shift ).
+        ELSE.
+          lv_text_x = nmax( val1 = 0
+                            val2 = lv_text_x - lv_shift ).
+        ENDIF.
+        lv_line = |^FO{ lv_text_x },{ lv_text_y }^A0{ element-orientation },{ lv_size },{ lv_size }| &&
+                  |^FB{ lv_block },1,0,C,0{ field_data( val   = lv_text
+                                                        block = abap_true ) }\n|.
+      ENDIF.
+    ENDIF.
+
+    result = |^FO{ lv_x },{ lv_y }|.
+    IF lv_printed <> `N,N`.
+      result = result && readable_font( element    = element
+                                        resolution = resolution ).
+    ENDIF.
+    result = result && |^BY{ lv_module }^BC{ element-orientation },{ lv_height },{ lv_printed },N,N| &&
+             field_data( code128_data( element-text ) ) && |\n{ lv_line }|.
 
   ENDMETHOD.
 
@@ -598,10 +697,16 @@ CLASS zabapdoc_cl_adoc_label_render IMPLEMENTATION.
     IF element-readable IS INITIAL.
       RETURN.
     ENDIF.
-    DATA(lv_height) = nmax( val1 = 10
-                            val2 = zabapdoc_cl_adoc_label=>dots( mm         = zabapdoc_cl_adoc_label=>readable_height
-                                                                 resolution = resolution ) ).
+    DATA(lv_height) = readable_size( resolution ).
     result = |^A0{ element-orientation },{ lv_height },{ lv_height }|.
+
+  ENDMETHOD.
+
+  METHOD readable_size.
+
+    result = nmax( val1 = 10
+                   val2 = zabapdoc_cl_adoc_label=>dots( mm         = zabapdoc_cl_adoc_label=>readable_height
+                                                        resolution = resolution ) ).
 
   ENDMETHOD.
 

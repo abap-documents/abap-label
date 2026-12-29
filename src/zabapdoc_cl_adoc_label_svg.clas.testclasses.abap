@@ -199,8 +199,9 @@ CLASS ltcl_svg IMPLEMENTATION.
 
   METHOD text_bitmap_font.
 
-    " font A twice: 18 x 10 dots, in a monospaced font of the browser, its
-    " characters scaled from 0.6 of the height (10.8) to 10
+    " font A twice: 18 x 10 dots, 12 from one character to the next with the
+    " gap between them, in a monospaced font of the browser, its characters
+    " scaled from 0.6 of the height (10.8) to 12
     DATA(lo_label) = label_8( ).
     lo_label->text( x      = 5
                     y      = 5
@@ -209,7 +210,7 @@ CLASS ltcl_svg IMPLEMENTATION.
                     font   = zabapdoc_cl_adoc_label=>cs_font-a ).
 
     cl_abap_unit_assert=>assert_equals(
-        exp = |<text transform="translate(40,40) scale(0.9259,1)" y="14.4" | &&
+        exp = |<text transform="translate(40,40) scale(1.1111,1)" y="14.4" | &&
               |font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-weight="normal" font-size="18" | &&
               |xml:space="preserve">Bin 04</text>\n|
         act = elements( lo_label ) ).
