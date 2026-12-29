@@ -291,7 +291,9 @@ Choices TODO.md left open, and what was taken.
   not given is the same multiple as the height (not the height, which would widen the
   characters). The 10-dot minimum holds for the scalable font only. The preview draws a
   bitmap font in a monospaced font of the browser, normal weight, its characters taken as 0.6
-  of their height wide and scaled to the width of the matrix.
+  of their height wide and scaled to the way from one character to the next: the width of the
+  matrix and the gap behind it (`advance` of `font_dots( )`; the guide lists the gap of each
+  font apart from its matrix).
 - **Text blocks (3.5)**: `text_block( )` is a text with four more fields in the model
   (`block_width`, `max_lines`, `align`, `spacing`; `max_lines` 0 means no block - the name
   `lines` would hide the built-in function in the method). In the field data of a block the
@@ -300,7 +302,7 @@ Choices TODO.md left open, and what was taken.
   applied before the block reads its escapes (as the guide says of `^BX`; for `^FB` an open
   question). No hanging indent. The preview wraps the words greedily into lines of as many
   characters as the block width holds - a character of the scalable font taken as 0.55 of
-  its width, of a bitmap font as wide as its matrix -, cuts a word longer than a line, draws
+  its width, of a bitmap font as wide as its matrix and the gap -, cuts a word longer than a line, draws
   lines beyond the last over the last one, centres or right-aligns with `text-anchor`, and
   stretches the lines of a justified block (all but the last of a paragraph) with
   `textLength`. One `text` element with a `tspan` per line.
@@ -323,12 +325,19 @@ Choices TODO.md left open, and what was taken.
   above - for the linear codes only (a matrix code raises). The font of the line is written
   before the barcode: the scalable font at `readable_height` (2.5 mm, 10 dots at least), so
   that printer and preview agree on its size instead of relying on the printer's default font.
-  The preview centres the text below the bars with a gap of two dots, or above them with the
-  bars moved down by the text and the gap - an approximation of where the printer puts it -,
+  The preview centres the text below or above the bars with a gap of two dots, the bars at the
+  field origin - an approximation of where the printer puts it -,
   in one `g` with the bars. The text drawn is the data, GS1 data in parentheses with its check
-  digits (`gs1_text( )`), the 13 digits of an EAN-13. What the printer prints for GS1-128 in
-  mode N (the invocation codes are not printed, but are the parentheses?) is an open question
-  of README.
+  digits (`gs1_text( )`), the 13 digits of an EAN-13. For GS1-128 the printer has no line with
+  the parentheses in mode N, so `gs1_128( )` of the render class writes the text as a field of
+  its own: a block of one line (`^FB`), centred along the bars, where the preview has it, wider
+  than the bars where the text may be. With no room above the bars (a position below 0) the line
+  of the printer stays.
+- **Limits**: a position, a length or a height of characters of more than 32000 dots and a text
+  block wider than 9999 raise when the element is added - `render( )` and `preview( )` do not
+  raise, and far beyond the dots are more than an integer holds.
+- **Characters of GS1 data**: the parser of the context takes any character; `check_barcode_data( )`
+  refuses those outside the character set of the element strings (set 82), `#` allowed in (8010).
 - **Templates (4.1)**: a template is a label of the facade made by `template( )` instead of
   `create( )` - the same methods build it, and the model is the same. In a template the data
   of a barcode is not checked when it is added (it holds placeholders; the type is), and

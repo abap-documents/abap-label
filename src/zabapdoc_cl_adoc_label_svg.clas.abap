@@ -224,6 +224,7 @@ CLASS zabapdoc_cl_adoc_label_svg IMPLEMENTATION.
     DATA lv_family    TYPE string.
     DATA lv_weight    TYPE string.
     DATA lv_wide      TYPE ty_number.
+    DATA lv_advance   TYPE i.
 
     IF element-max_lines > 0.
       result = block( element    = element
@@ -243,10 +244,12 @@ CLASS zabapdoc_cl_adoc_label_svg IMPLEMENTATION.
       lv_family = c_font.
       lv_weight = `bold`.
       lv_wide = ls_size-height.
+      lv_advance = ls_size-width.
     ELSE.
       lv_family = c_font_bitmap.
       lv_weight = `normal`.
       lv_wide = ls_size-height * '0.6'.
+      lv_advance = ls_size-advance.
     ENDIF.
 
     " the field turned about its top left corner: the text reads from that
@@ -265,8 +268,8 @@ CLASS zabapdoc_cl_adoc_label_svg IMPLEMENTATION.
         lv_transform = |translate({ lv_x },{ lv_y })|.
     ENDCASE.
     " characters narrower or wider than the font of the browser draws them
-    IF ls_size-width <> lv_wide.
-      lv_scale = ls_size-width / lv_wide.
+    IF lv_advance <> lv_wide.
+      lv_scale = lv_advance / lv_wide.
       lv_transform = |{ lv_transform } scale({ num( lv_scale ) },1)|.
     ENDIF.
 
@@ -301,15 +304,13 @@ CLASS zabapdoc_cl_adoc_label_svg IMPLEMENTATION.
       lv_weight = `bold`.
       lv_wide = ls_size-height.
       lv_advance = ls_size-width * c_advance.
+      lv_scale = ls_size-width / lv_wide.
     ELSE.
       lv_family = c_font_bitmap.
       lv_weight = `normal`.
       lv_wide = ls_size-height * '0.6'.
-      lv_advance = ls_size-width.
-    ENDIF.
-    lv_scale = 1.
-    IF ls_size-width <> lv_wide.
-      lv_scale = ls_size-width / lv_wide.
+      lv_advance = ls_size-advance.
+      lv_scale = ls_size-advance / lv_wide.
     ENDIF.
 
     DATA(lv_block) = zabapdoc_cl_adoc_label=>dots( mm         = element-block_width
@@ -393,6 +394,7 @@ CLASS zabapdoc_cl_adoc_label_svg IMPLEMENTATION.
     DATA lt_row   TYPE string_table.
     DATA lv_width TYPE i.
     DATA lv_path  TYPE string.
+    DATA lv_half  TYPE ty_number.
 
     " a matrix code without data is no symbol
     IF element-text IS INITIAL.
@@ -458,7 +460,8 @@ CLASS zabapdoc_cl_adoc_label_svg IMPLEMENTATION.
     DATA(lv_text) = nmax( val1 = 10
                           val2 = zabapdoc_cl_adoc_label=>dots( mm         = zabapdoc_cl_adoc_label=>readable_height
                                                                resolution = resolution ) ).
-    DATA(lv_line) = |<text x="{ num( lv_width / 2 ) }" y="{ num( COND #( WHEN element-readable = zabapdoc_cl_adoc_label=>cs_readable-above
+    lv_half = lv_width / 2.
+    DATA(lv_line) = |<text x="{ num( lv_half ) }" y="{ num( COND #( WHEN element-readable = zabapdoc_cl_adoc_label=>cs_readable-above
                                                                    THEN lv_text * c_baseline - lv_text - 2
                                                                    ELSE lv_height + 2 + lv_text * c_baseline ) ) }" | &&
                     |text-anchor="middle" font-family="{ c_font }" font-weight="bold" font-size="{ lv_text }" fill="#000">| &&

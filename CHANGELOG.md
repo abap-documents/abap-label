@@ -9,6 +9,10 @@
 - A QR code or a Data Matrix without data is left out of the program and the preview. The preview showed a symbol no scanner gets a value from.
 - The preview shows a QR code 10 dots below its field origin and keeps the bars at the field origin when their text is printed above, as two independent renderers of the printer language do. The program for the printer is the same.
 - `zabapdoc_cl_adoc_label_image=>from_bmp( )` raises `zabapdoc_cx_adoc_label_error` for a broken file whose offset, header size, width or height is larger than an integer or than the file. It ended in a runtime error.
+- The text of a GS1-128 barcode (`readable`) shows the identifiers in parentheses on the printed label too. The line of the printer has no parentheses for data given with its code sets; the text is a field of its own now, placed where the preview shows it. The program has one more line for each such barcode.
+- GS1-128 data with a character GS1 does not have - a blank, `#`, an accented letter - raises `zabapdoc_cx_adoc_label_error`. A scanner reads such a barcode, the system behind it refuses the value.
+- A position, a size or a thickness of more than 32000 dots, and a text block of more than 9999 dots, raise when the element is added. The printer ignores or cuts them, and values far beyond ended in an overflow in `render( )`.
+- The preview draws the bitmap fonts `A` to `H` as wide as they are printed: the gap between two characters was missing, so a text looked up to a third shorter and a block had too many characters in a line. The program for the printer is the same.
 
 Fix the character `>` in a Code 128 or GS1-128 barcode. The program for the printer wrote the invocation code `><` for it, which the printer reads as `^`: the printed symbol held `^` where the data and the preview had `>`. It is `>0` now. Labels without `>` in the data of a barcode are unchanged.
 

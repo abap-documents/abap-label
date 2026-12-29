@@ -155,8 +155,12 @@ CLASS zabapdoc_cl_adoc_label DEFINITION
     TYPES:
       "! The size of the characters of a text in dots, as the printer gets it
       BEGIN OF ty_s_font_dots,
-        height TYPE i,
-        width  TYPE i,
+        height  TYPE i,
+        width   TYPE i,
+        "! from one character of a bitmap font to the next: its width and the
+        "! gap behind it; initial for the scalable font, whose characters
+        "! differ in width
+        advance TYPE i,
       END OF ty_s_font_dots.
 
     TYPES:
@@ -366,8 +370,9 @@ CLASS zabapdoc_cl_adoc_label DEFINITION
     "! there; a text above the bars lies above y.
     "! The printer prints the text of a linear barcode below or above its
     "! bars when readable asks for it, in the scalable font at
-    "! readable_height; else gs1_text( ) is the text to put below them as an
-    "! element of its own. Raises for data the symbol
+    "! readable_height; the text of GS1 data is a field of its own next to
+    "! the bars, with the identifiers in parentheses. Else gs1_text( ) is the
+    "! text to put below them as an element of its own. Raises for data the symbol
     "! cannot hold, a module of less than 1 or more than 10 dots and an
     "! unknown type or orientation
     "! @parameter type        | one of cs_barcode
@@ -481,6 +486,12 @@ CLASS zabapdoc_cl_adoc_label DEFINITION
       CHANGING
         element TYPE ty_s_element.
 
+    "! Raises for a character GS1 does not allow in the value of an identifier
+    CLASS-METHODS check_gs1_characters
+      IMPORTING
+        ai  TYPE string
+        val TYPE string.
+
     "! The orientation in upper case; raises for one not in cs_orientation
     CLASS-METHODS check_orientation
       IMPORTING
@@ -495,7 +506,8 @@ CLASS zabapdoc_cl_adoc_label DEFINITION
         resolution TYPE i
       EXPORTING
         height     TYPE i
-        width      TYPE i.
+        width      TYPE i
+        gap        TYPE i.
 
     "! The multiple of a matrix nearest to a size, 1 to 10
     CLASS-METHODS multiple
@@ -538,6 +550,11 @@ CLASS zabapdoc_cl_adoc_label IMPLEMENTATION.
           val = |Label: the resolution { resolution } is none of 8, 12, 24 dots per millimetre|.
     ENDIF.
 
+    dots( mm         = width
+          resolution = resolution ).
+    dots( mm         = height
+          resolution = resolution ).
+
     result = NEW #( ).
     result->ms_label-width      = width.
     result->ms_label-height     = height.
@@ -571,6 +588,13 @@ CLASS zabapdoc_cl_adoc_label IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD dots.
+
+    " more than the printer language takes - far beyond, more than an integer
+    IF abs( mm * resolution ) > 32000.
+      RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
+        EXPORTING
+          val = |Label: { mm } mm are more than the 32000 dots the printer takes|.
+    ENDIF.
 
     " the assignment of a packed number to an integer rounds half away
     " from zero
@@ -609,6 +633,8 @@ CLASS zabapdoc_cl_adoc_label IMPLEMENTATION.
         EXPORTING
           val = |Label: the font "{ font }" is none of 0, A to H|.
     ENDIF.
+    font_dots( element    = ls_element
+               resolution = ms_label-resolution ).
 
     INSERT ls_element INTO TABLE ms_label-t_element.
     result = me.
@@ -629,6 +655,12 @@ CLASS zabapdoc_cl_adoc_label IMPLEMENTATION.
         EXPORTING
           val = |Label: the rounding { rounding } of a box is not one of 0 to 8|.
     ENDIF.
+    dots( mm         = width
+          resolution = ms_label-resolution ).
+    dots( mm         = height
+          resolution = ms_label-resolution ).
+    dots( mm         = thickness
+          resolution = ms_label-resolution ).
     IF thickness < 0.
       RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
         EXPORTING
@@ -659,6 +691,8 @@ CLASS zabapdoc_cl_adoc_label IMPLEMENTATION.
           val = |Label: the thickness { thickness } mm is negative|.
     ENDIF.
 
+    dots( mm         = thickness
+          resolution = ms_label-resolution ).
     INSERT VALUE #( kind      = cs_kind-line
                     x         = x1
                     y         = y1
@@ -693,6 +727,8 @@ CLASS zabapdoc_cl_adoc_label IMPLEMENTATION.
           val = |Label: the thickness { thickness } mm is negative|.
     ENDIF.
 
+    dots( mm         = thickness
+          resolution = ms_label-resolution ).
     INSERT VALUE #( kind      = cs_kind-ellipse
                     x         = x
                     y         = y
@@ -802,7 +838,10 @@ CLASS zabapdoc_cl_adoc_label IMPLEMENTATION.
         zabapdoc_cl_adoc_label_bcode=>code128( element-text ).
         " the values as well: their lengths, digits, dates and, with those the
         " barcode adds, their check digits
-        zabapdoc_cl_adoc_label_ctx=>barcode_gs1_parse( gs1_text( element-text ) ).
+        LOOP AT zabapdoc_cl_adoc_label_ctx=>barcode_gs1_parse( gs1_text( element-text ) ) INTO DATA(ls_gs1).
+          check_gs1_characters( ai  = ls_gs1-ai
+                                val = ls_gs1-value ).
+        ENDLOOP.
       WHEN cs_barcode-ean13.
         " 12 digits, or 13 with the right check digit
         element-text = condense( element-text ).
@@ -819,6 +858,31 @@ CLASS zabapdoc_cl_adoc_label IMPLEMENTATION.
       WHEN cs_barcode-datamatrix.
         zabapdoc_cl_adoc_label_bcode=>datamatrix( element-text ).
     ENDCASE.
+
+  ENDMETHOD.
+
+  METHOD check_gs1_characters.
+
+    " the character set of the element strings (set 82): no blank, no # $ @ [ ] ^
+    " { | } ~, no letter with an accent
+    CONSTANTS lc_set82 TYPE string VALUE `ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!"%&'()*+,-./:;<=>?_`.
+
+    " the identifier of a component or a part takes # as well
+    DATA(lv_allowed) = lc_set82.
+    IF ai = `8010`.
+      lv_allowed = lv_allowed && `#`.
+    ENDIF.
+    DO strlen( val ) TIMES.
+      DATA(lv_char) = substring( val = val
+                                 off = sy-index - 1
+                                 len = 1 ).
+      IF find( val = lv_allowed
+               sub = lv_char ) < 0.
+        RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
+          EXPORTING
+            val = |Label: GS1 has no character "{ lv_char }" in the value of ({ ai }): { val }|.
+      ENDIF.
+    ENDDO.
 
   ENDMETHOD.
 
@@ -859,6 +923,13 @@ CLASS zabapdoc_cl_adoc_label IMPLEMENTATION.
     check_dots( mm   = block_width
                 min  = 1
                 what = `the width of a text block` ).
+    IF dots( mm         = block_width
+             resolution = ms_label-resolution ) > 9999 OR abs( dots( mm         = spacing
+                                                                     resolution = ms_label-resolution ) ) > 9999.
+      RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
+        EXPORTING
+          val = `Label: a text block is wider or spaced more than 9999 dots`.
+    ENDIF.
 
     " a line break of two characters is one line feed, as is a carriage
     " return alone; a tab is a blank
@@ -891,6 +962,7 @@ CLASS zabapdoc_cl_adoc_label IMPLEMENTATION.
 
     DATA lv_height TYPE i.
     DATA lv_width  TYPE i.
+    DATA lv_gap    TYPE i.
 
     result-height = dots( mm         = element-height
                           resolution = resolution ).
@@ -903,7 +975,8 @@ CLASS zabapdoc_cl_adoc_label IMPLEMENTATION.
     matrix( EXPORTING font       = element-font
                       resolution = resolution
             IMPORTING height     = lv_height
-                      width      = lv_width ).
+                      width      = lv_width
+                      gap        = lv_gap ).
     DATA(lv_times) = multiple( size = result-height
                                base = lv_height ).
     result-height = lv_times * lv_height.
@@ -912,43 +985,54 @@ CLASS zabapdoc_cl_adoc_label IMPLEMENTATION.
                            base = lv_width ).
     ENDIF.
     result-width = lv_times * lv_width.
+    result-advance = lv_times * ( lv_width + lv_gap ).
 
   ENDMETHOD.
 
   METHOD matrix.
 
-    " height x width in dots: the same at every resolution but for E and H
+    " height x width in dots and the gap between two characters: the same at
+    " every resolution but for E and H
     CASE font.
       WHEN cs_font-a.
         height = 9.
         width = 5.
+        gap = 1.
       WHEN cs_font-b.
         height = 11.
         width = 7.
+        gap = 2.
       WHEN cs_font-c OR cs_font-d.
         height = 18.
         width = 10.
+        gap = 2.
       WHEN cs_font-e.
         IF resolution = cs_resolution-dpmm8.
           height = 28.
           width = 15.
+          gap = 5.
         ELSE.
           height = 42.
           width = 20.
+          gap = 8.
         ENDIF.
       WHEN cs_font-f.
         height = 26.
         width = 13.
+        gap = 3.
       WHEN cs_font-g.
         height = 60.
         width = 40.
+        gap = 8.
       WHEN cs_font-h.
         IF resolution = cs_resolution-dpmm8.
           height = 21.
           width = 13.
+          gap = 6.
         ELSE.
           height = 34.
           width = 22.
+          gap = 8.
         ENDIF.
     ENDCASE.
 
@@ -971,6 +1055,10 @@ CLASS zabapdoc_cl_adoc_label IMPLEMENTATION.
         EXPORTING
           val = |Label: the position { x }, { y } mm is outside of the label|.
     ENDIF.
+    dots( mm         = x
+          resolution = ms_label-resolution ).
+    dots( mm         = y
+          resolution = ms_label-resolution ).
 
   ENDMETHOD.
 

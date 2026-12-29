@@ -48,14 +48,15 @@ CLASS ltcl_demo IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = |^XA\n^CI28\n^PW800\n^LL1200\n^LH0,0\n|
                                         act = substring( val = lv_program
                                                          len = 32 ) ).
-    cl_abap_unit_assert=>assert_equals( exp = 5 + 21 + 1
+    cl_abap_unit_assert=>assert_equals( exp = 5 + 22 + 1
                                         act = count( val = lv_program
                                                      sub = |\n| ) ).
     cl_abap_unit_assert=>assert_equals( exp = 21 + 3
                                         act = count( val = lv_svg
                                                      sub = |\n| ) ).
-    " the SSCC with its check digit, at a module of 3 dots
-    cl_abap_unit_assert=>assert_char_cp( exp = |*^FO64,784^A0N,20,20^BY3^BCN,200,Y,N,N,N^FD>;>800340123450000000017^FS*|
+    " the SSCC with its check digit, at a module of 3 dots, and its text
+    cl_abap_unit_assert=>assert_char_cp( exp = |*^FO64,784^BY3^BCN,200,N,N,N,N^FD>;>800340123450000000017^FS\n| &&
+                                               |^FO64,986^A0N,20,20^FB468,1,0,C,0^FD(00)340123450000000017^FS*|
                                          act = lv_program ).
 
   ENDMETHOD.
