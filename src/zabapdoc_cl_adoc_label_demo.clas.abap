@@ -41,11 +41,13 @@ ENDCLASS.
 CLASS zabapdoc_cl_adoc_label_demo IMPLEMENTATION.
 
   METHOD shipping.
+    DATA lv_code TYPE string.
+    DATA temp5 TYPE zabapdoc_cl_adoc_label=>ty_mm.
 
     IF strlen( sscc ) <> 17 OR sscc CN `0123456789`.
       RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error EXPORTING val = `SSCC needs 17 digits before the check digit`.
     ENDIF.
-    DATA(lv_code) = |(00){ sscc }|.
+    lv_code = |(00){ sscc }|.
     result = zabapdoc_cl_adoc_label=>create( width = 100 height = 150 resolution = resolution ).
     result->box( x = 2 y = 2 width = 96 height = 146 thickness = '0.5' ).
     result->text( x = 6 y = 8 height = 3 text = `SHIP TO` ).
@@ -53,9 +55,14 @@ CLASS zabapdoc_cl_adoc_label_demo IMPLEMENTATION.
     result->text_block( x = 6 y = 40 block_width = 88 max_lines = 4 height = 4 text = address ).
     result->line( x1 = 2 y1 = 76 x2 = 98 y2 = 76 thickness = '0.5' ).
     result->text( x = 6 y = 84 height = 4 text = `SSCC` ).
+    IF resolution = 24.
+      temp5 = '0.417'.
+    ELSE.
+      temp5 = '0.5'.
+    ENDIF.
     result->barcode( type = zabapdoc_cl_adoc_label=>cs_barcode-gs1_128 x = 11 y = 94
                      height = 32 data = lv_code
-                     module = COND #( WHEN resolution = 24 THEN '0.417' ELSE '0.5' ) ).
+                     module = temp5 ).
     result->text( x = 12 y = 132 height = 4 text = zabapdoc_cl_adoc_label=>gs1_text( lv_code ) ).
 
   ENDMETHOD.
@@ -125,14 +132,17 @@ CLASS zabapdoc_cl_adoc_label_demo IMPLEMENTATION.
   METHOD logo.
 
     DATA lv_row TYPE string.
+      DATA lv_y TYPE i.
+        DATA lv_x TYPE i.
+        DATA lv_distance TYPE i.
 
     " a ring with a filled square in it
     DO 64 TIMES.
-      DATA(lv_y) = sy-index - 1.
+      lv_y = sy-index - 1.
       CLEAR lv_row.
       DO 64 TIMES.
-        DATA(lv_x) = sy-index - 1.
-        DATA(lv_distance) = ( lv_x - 32 ) * ( lv_x - 32 ) + ( lv_y - 32 ) * ( lv_y - 32 ).
+        lv_x = sy-index - 1.
+        lv_distance = ( lv_x - 32 ) * ( lv_x - 32 ) + ( lv_y - 32 ) * ( lv_y - 32 ).
         IF ( lv_distance <= 900 AND lv_distance >= 625 ) OR ( lv_x BETWEEN 24 AND 40 AND lv_y BETWEEN 24 AND 40 ).
           lv_row = lv_row && `1`.
         ELSE.

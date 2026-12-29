@@ -151,7 +151,7 @@ CLASS zabapdoc_cl_adoc_label DEFINITION
         "! the text of a linear barcode: one of cs_readable; initial none
         readable    TYPE string,
       END OF ty_s_element.
-    TYPES ty_t_element TYPE STANDARD TABLE OF ty_s_element WITH EMPTY KEY.
+    TYPES ty_t_element TYPE STANDARD TABLE OF ty_s_element WITH DEFAULT KEY.
     TYPES:
       "! The size of the characters of a text in dots, as the printer gets it
       BEGIN OF ty_s_font_dots,
@@ -555,7 +555,7 @@ CLASS zabapdoc_cl_adoc_label IMPLEMENTATION.
     dots( mm         = height
           resolution = resolution ).
 
-    result = NEW #( ).
+    CREATE OBJECT result.
     result->ms_label-width      = width.
     result->ms_label-height     = height.
     result->ms_label-resolution = resolution.
@@ -642,6 +642,7 @@ CLASS zabapdoc_cl_adoc_label IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD box.
+    DATA temp17 TYPE zabapdoc_cl_adoc_label=>ty_s_element.
 
     check_position( x = x
                     y = y ).
@@ -667,19 +668,22 @@ CLASS zabapdoc_cl_adoc_label IMPLEMENTATION.
           val = |Label: the thickness { thickness } mm is negative|.
     ENDIF.
 
-    INSERT VALUE #( kind      = cs_kind-box
-                    x         = x
-                    y         = y
-                    width     = width
-                    height    = height
-                    thickness = thickness
-                    rounding  = rounding
-                    color     = check_color( color ) ) INTO TABLE ms_label-t_element.
+    CLEAR temp17.
+    temp17-kind = cs_kind-box.
+    temp17-x = x.
+    temp17-y = y.
+    temp17-width = width.
+    temp17-height = height.
+    temp17-thickness = thickness.
+    temp17-rounding = rounding.
+    temp17-color = check_color( color ).
+    INSERT temp17 INTO TABLE ms_label-t_element.
     result = me.
 
   ENDMETHOD.
 
   METHOD line.
+    DATA temp18 TYPE zabapdoc_cl_adoc_label=>ty_s_element.
 
     check_position( x = x1
                     y = y1 ).
@@ -693,18 +697,21 @@ CLASS zabapdoc_cl_adoc_label IMPLEMENTATION.
 
     dots( mm         = thickness
           resolution = ms_label-resolution ).
-    INSERT VALUE #( kind      = cs_kind-line
-                    x         = x1
-                    y         = y1
-                    x2        = x2
-                    y2        = y2
-                    thickness = thickness
-                    color     = check_color( color ) ) INTO TABLE ms_label-t_element.
+    CLEAR temp18.
+    temp18-kind = cs_kind-line.
+    temp18-x = x1.
+    temp18-y = y1.
+    temp18-x2 = x2.
+    temp18-y2 = y2.
+    temp18-thickness = thickness.
+    temp18-color = check_color( color ).
+    INSERT temp18 INTO TABLE ms_label-t_element.
     result = me.
 
   ENDMETHOD.
 
   METHOD ellipse.
+    DATA temp19 TYPE zabapdoc_cl_adoc_label=>ty_s_element.
 
     check_position( x = x
                     y = y ).
@@ -729,13 +736,15 @@ CLASS zabapdoc_cl_adoc_label IMPLEMENTATION.
 
     dots( mm         = thickness
           resolution = ms_label-resolution ).
-    INSERT VALUE #( kind      = cs_kind-ellipse
-                    x         = x
-                    y         = y
-                    width     = width
-                    height    = height
-                    thickness = thickness
-                    color     = check_color( color ) ) INTO TABLE ms_label-t_element.
+    CLEAR temp19.
+    temp19-kind = cs_kind-ellipse.
+    temp19-x = x.
+    temp19-y = y.
+    temp19-width = width.
+    temp19-height = height.
+    temp19-thickness = thickness.
+    temp19-color = check_color( color ).
+    INSERT temp19 INTO TABLE ms_label-t_element.
     result = me.
 
   ENDMETHOD.
@@ -819,6 +828,8 @@ CLASS zabapdoc_cl_adoc_label IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD check_barcode_data.
+        DATA temp20 TYPE zabapdoc_cl_adoc_label_ctx=>ty_t_gs1.
+        DATA ls_gs1 LIKE LINE OF temp20.
 
     CASE element-barcode.
       WHEN cs_barcode-code128.
@@ -838,7 +849,8 @@ CLASS zabapdoc_cl_adoc_label IMPLEMENTATION.
         zabapdoc_cl_adoc_label_bcode=>code128( element-text ).
         " the values as well: their lengths, digits, dates and, with those the
         " barcode adds, their check digits
-        LOOP AT zabapdoc_cl_adoc_label_ctx=>barcode_gs1_parse( gs1_text( element-text ) ) INTO DATA(ls_gs1).
+        temp20 = zabapdoc_cl_adoc_label_ctx=>barcode_gs1_parse( gs1_text( element-text ) ).
+        LOOP AT temp20 INTO ls_gs1.
           check_gs1_characters( ai  = ls_gs1-ai
                                 val = ls_gs1-value ).
         ENDLOOP.
@@ -868,12 +880,14 @@ CLASS zabapdoc_cl_adoc_label IMPLEMENTATION.
     CONSTANTS lc_set82 TYPE string VALUE `ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!"%&'()*+,-./:;<=>?_`.
 
     " the identifier of a component or a part takes # as well
-    DATA(lv_allowed) = lc_set82.
+    DATA lv_allowed LIKE lc_set82.
+      DATA lv_char TYPE string.
+    lv_allowed = lc_set82.
     IF ai = `8010`.
       lv_allowed = lv_allowed && `#`.
     ENDIF.
     DO strlen( val ) TIMES.
-      DATA(lv_char) = substring( val = val
+      lv_char = substring( val = val
                                  off = sy-index - 1
                                  len = 1 ).
       IF find( val = lv_allowed
@@ -887,15 +901,18 @@ CLASS zabapdoc_cl_adoc_label IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD image.
+    DATA temp21 TYPE zabapdoc_cl_adoc_label=>ty_s_element.
 
     check_position( x = x
                     y = y ).
     zabapdoc_cl_adoc_label_image=>check( rows ).
 
-    INSERT VALUE #( kind  = cs_kind-image
-                    x     = x
-                    y     = y
-                    t_row = rows ) INTO TABLE ms_label-t_element.
+    CLEAR temp21.
+    temp21-kind = cs_kind-image.
+    temp21-x = x.
+    temp21-y = y.
+    temp21-t_row = rows.
+    INSERT temp21 INTO TABLE ms_label-t_element.
     result = me.
 
   ENDMETHOD.
@@ -907,13 +924,17 @@ CLASS zabapdoc_cl_adoc_label IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD text_block.
+    DATA lv_align TYPE string.
+    DATA lv_text TYPE string.
+    DATA lv_index TYPE i.
+    FIELD-SYMBOLS <ls_element> TYPE zabapdoc_cl_adoc_label=>ty_s_element.
 
     IF max_lines < 1 OR max_lines > 9999.
       RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
         EXPORTING
           val = |Label: { max_lines } lines - a text block has 1 to 9999|.
     ENDIF.
-    DATA(lv_align) = to_upper( align ).
+    lv_align = to_upper( align ).
     IF lv_align <> cs_align-left AND lv_align <> cs_align-center
         AND lv_align <> cs_align-right AND lv_align <> cs_align-justified.
       RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
@@ -933,7 +954,7 @@ CLASS zabapdoc_cl_adoc_label IMPLEMENTATION.
 
     " a line break of two characters is one line feed, as is a carriage
     " return alone; a tab is a blank
-    DATA(lv_text) = replace( val  = |{ text }|
+    lv_text = replace( val  = |{ text }|
                              sub  = |\r\n|
                              with = |\n|
                              occ  = 0 ).
@@ -948,8 +969,8 @@ CLASS zabapdoc_cl_adoc_label IMPLEMENTATION.
           font        = font
           reverse     = reverse ).
     " the text just added becomes a block
-    DATA(lv_index) = lines( ms_label-t_element ).
-    ASSIGN ms_label-t_element[ lv_index ] TO FIELD-SYMBOL(<ls_element>).
+    lv_index = lines( ms_label-t_element ).
+    READ TABLE ms_label-t_element INDEX lv_index ASSIGNING <ls_element>.
     <ls_element>-block_width = block_width.
     <ls_element>-max_lines   = max_lines.
     <ls_element>-align       = lv_align.
@@ -963,6 +984,7 @@ CLASS zabapdoc_cl_adoc_label IMPLEMENTATION.
     DATA lv_height TYPE i.
     DATA lv_width  TYPE i.
     DATA lv_gap    TYPE i.
+    DATA lv_times TYPE i.
 
     result-height = dots( mm         = element-height
                           resolution = resolution ).
@@ -977,7 +999,7 @@ CLASS zabapdoc_cl_adoc_label IMPLEMENTATION.
             IMPORTING height     = lv_height
                       width      = lv_width
                       gap        = lv_gap ).
-    DATA(lv_times) = multiple( size = result-height
+    lv_times = multiple( size = result-height
                                base = lv_height ).
     result-height = lv_times * lv_height.
     IF element-width IS NOT INITIAL.
@@ -1087,7 +1109,8 @@ CLASS zabapdoc_cl_adoc_label IMPLEMENTATION.
 
   METHOD check_dots.
 
-    DATA(lv_dots) = dots( mm         = mm
+    DATA lv_dots TYPE i.
+    lv_dots = dots( mm         = mm
                           resolution = ms_label-resolution ).
     IF lv_dots < min.
       RAISE EXCEPTION TYPE zabapdoc_cx_adoc_label_error
@@ -1132,6 +1155,8 @@ CLASS zabapdoc_cl_adoc_label IMPLEMENTATION.
   METHOD mobile_text.
 
     CONSTANTS lc_characters TYPE string VALUE `ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,:()/+-_`.
+    DATA lv_height TYPE i.
+    DATA ls_element LIKE LINE OF ms_label-t_element.
 
     check_filled( ).
     IF ms_label-resolution <> cs_resolution-dpmm8 OR ms_label-t_element IS INITIAL.
@@ -1141,11 +1166,11 @@ CLASS zabapdoc_cl_adoc_label IMPLEMENTATION.
     ENDIF.
 
     " the session: offset, resolution, the height of the label, the quantity
-    DATA(lv_height) = dots( mm         = ms_label-height
+    lv_height = dots( mm         = ms_label-height
                             resolution = ms_label-resolution ).
     result = |! 0 200 200 { lv_height } { nmax( val1 = 1
                                                 val2 = ms_label-copies ) }\r\n|.
-    LOOP AT ms_label-t_element INTO DATA(ls_element).
+    LOOP AT ms_label-t_element INTO ls_element.
       IF ls_element-kind <> cs_kind-text OR ls_element-orientation <> cs_orientation-normal
           OR ls_element-reverse = abap_true OR ls_element-max_lines > 0
           OR ls_element-text IS INITIAL OR strlen( ls_element-text ) > 128

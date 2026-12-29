@@ -76,10 +76,11 @@ CLASS ltcl_barcode IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD no_such_character.
+        DATA lx_error TYPE REF TO zabapdoc_cx_adoc_label_error.
     TRY.
         zabapdoc_cl_adoc_label_bcode=>code128( |A{ cl_abap_char_utilities=>horizontal_tab }B| ).
         cl_abap_unit_assert=>fail( `a tab is no character of Code 128 B` ).
-      CATCH zabapdoc_cx_adoc_label_error INTO DATA(lx_error).
+      CATCH zabapdoc_cx_adoc_label_error INTO lx_error.
         cl_abap_unit_assert=>assert_char_cp( exp = `*position 2*`
                                              act = lx_error->get_text( ) ).
     ENDTRY.
@@ -102,12 +103,13 @@ CLASS ltcl_barcode IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD unknown_identifier.
+        DATA lx_error TYPE REF TO zabapdoc_cx_adoc_label_error.
     " which identifiers there are is what the GS1 utilities of the context
     " know - 23 is none
     TRY.
         zabapdoc_cl_adoc_label_bcode=>code128( `(23)12345` ).
         cl_abap_unit_assert=>fail( `23 is no application identifier` ).
-      CATCH zabapdoc_cx_adoc_label_error INTO DATA(lx_error).
+      CATCH zabapdoc_cx_adoc_label_error INTO lx_error.
         cl_abap_unit_assert=>assert_char_cp( exp = `*(23)*`
                                              act = lx_error->get_text( ) ).
     ENDTRY.
@@ -151,11 +153,14 @@ CLASS ltcl_symbols IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD ean13_check_digit.
+        DATA lx TYPE REF TO zabapdoc_cx_adoc_label_error.
+        DATA temp1 TYPE xsdboolean.
     TRY.
         zabapdoc_cl_adoc_label_bcode=>ean13( `4006381333932` ).
         cl_abap_unit_assert=>fail( ).
-      CATCH zabapdoc_cx_adoc_label_error INTO DATA(lx).
-        cl_abap_unit_assert=>assert_true( xsdbool( lx->get_text( ) CS `is 1` ) ).
+      CATCH zabapdoc_cx_adoc_label_error INTO lx.
+        temp1 = boolc( lx->get_text( ) CS `is 1` ).
+        cl_abap_unit_assert=>assert_true( temp1 ).
     ENDTRY.
     TRY.
         zabapdoc_cl_adoc_label_bcode=>ean13( `12345` ).
@@ -166,29 +171,31 @@ CLASS ltcl_symbols IMPLEMENTATION.
 
   METHOD qr_version_1.
     " HELLO WORLD in byte mode, error correction M, mask 0
+    DATA temp1 TYPE string_table.
+    CLEAR temp1.
+    INSERT `111111100110101111111` INTO TABLE temp1.
+    INSERT `100000101100101000001` INTO TABLE temp1.
+    INSERT `101110100000101011101` INTO TABLE temp1.
+    INSERT `101110100011001011101` INTO TABLE temp1.
+    INSERT `101110101100101011101` INTO TABLE temp1.
+    INSERT `100000100100101000001` INTO TABLE temp1.
+    INSERT `111111101010101111111` INTO TABLE temp1.
+    INSERT `000000000011100000000` INTO TABLE temp1.
+    INSERT `101010100101000010010` INTO TABLE temp1.
+    INSERT `101001000110001100010` INTO TABLE temp1.
+    INSERT `100010111110110111111` INTO TABLE temp1.
+    INSERT `101100011110000010010` INTO TABLE temp1.
+    INSERT `101100111000111110100` INTO TABLE temp1.
+    INSERT `000000001111010000110` INTO TABLE temp1.
+    INSERT `111111100011000110111` INTO TABLE temp1.
+    INSERT `100000100111100100001` INTO TABLE temp1.
+    INSERT `101110101111001010100` INTO TABLE temp1.
+    INSERT `101110100001001110110` INTO TABLE temp1.
+    INSERT `101110101010101010101` INTO TABLE temp1.
+    INSERT `100000100011000010010` INTO TABLE temp1.
+    INSERT `111111101101101100111` INTO TABLE temp1.
     cl_abap_unit_assert=>assert_equals(
-        exp = VALUE string_table(
-        ( `111111100110101111111` )
-        ( `100000101100101000001` )
-        ( `101110100000101011101` )
-        ( `101110100011001011101` )
-        ( `101110101100101011101` )
-        ( `100000100100101000001` )
-        ( `111111101010101111111` )
-        ( `000000000011100000000` )
-        ( `101010100101000010010` )
-        ( `101001000110001100010` )
-        ( `100010111110110111111` )
-        ( `101100011110000010010` )
-        ( `101100111000111110100` )
-        ( `000000001111010000110` )
-        ( `111111100011000110111` )
-        ( `100000100111100100001` )
-        ( `101110101111001010100` )
-        ( `101110100001001110110` )
-        ( `101110101010101010101` )
-        ( `100000100011000010010` )
-        ( `111111101101101100111` ) )
+        exp = temp1
         act = zabapdoc_cl_adoc_label_bcode=>qr( val  = `HELLO WORLD`
                                             ecc  = `M`
                                             mask = 0 ) ).
@@ -226,35 +233,39 @@ CLASS ltcl_symbols IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD datamatrix_ascii.
+    DATA temp3 TYPE string_table.
+    CLEAR temp3.
+    INSERT `1010101010` INTO TABLE temp3.
+    INSERT `1101100011` INTO TABLE temp3.
+    INSERT `1000110100` INTO TABLE temp3.
+    INSERT `1001101011` INTO TABLE temp3.
+    INSERT `1001010000` INTO TABLE temp3.
+    INSERT `1001001011` INTO TABLE temp3.
+    INSERT `1101001100` INTO TABLE temp3.
+    INSERT `1100111101` INTO TABLE temp3.
+    INSERT `1100001000` INTO TABLE temp3.
+    INSERT `1111111111` INTO TABLE temp3.
     cl_abap_unit_assert=>assert_equals(
-        exp = VALUE string_table(
-        ( `1010101010` )
-        ( `1101100011` )
-        ( `1000110100` )
-        ( `1001101011` )
-        ( `1001010000` )
-        ( `1001001011` )
-        ( `1101001100` )
-        ( `1100111101` )
-        ( `1100001000` )
-        ( `1111111111` ) )
+        exp = temp3
         act = zabapdoc_cl_adoc_label_bcode=>datamatrix( `A` ) ).
   ENDMETHOD.
 
   METHOD datamatrix_digits.
     " two digits a codeword: three codewords, the smallest size
+    DATA temp5 TYPE string_table.
+    CLEAR temp5.
+    INSERT `1010101010` INTO TABLE temp5.
+    INSERT `1100101101` INTO TABLE temp5.
+    INSERT `1100000100` INTO TABLE temp5.
+    INSERT `1100011101` INTO TABLE temp5.
+    INSERT `1100001000` INTO TABLE temp5.
+    INSERT `1000001111` INTO TABLE temp5.
+    INSERT `1110110000` INTO TABLE temp5.
+    INSERT `1111011001` INTO TABLE temp5.
+    INSERT `1001110100` INTO TABLE temp5.
+    INSERT `1111111111` INTO TABLE temp5.
     cl_abap_unit_assert=>assert_equals(
-        exp = VALUE string_table(
-        ( `1010101010` )
-        ( `1100101101` )
-        ( `1100000100` )
-        ( `1100011101` )
-        ( `1100001000` )
-        ( `1000001111` )
-        ( `1110110000` )
-        ( `1111011001` )
-        ( `1001110100` )
-        ( `1111111111` ) )
+        exp = temp5
         act = zabapdoc_cl_adoc_label_bcode=>datamatrix( `123456` ) ).
   ENDMETHOD.
 
