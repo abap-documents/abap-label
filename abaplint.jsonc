@@ -169,7 +169,7 @@
     "definitions_in_module": true,
     "delete_index_in_loop": true,
     "description_empty": true,
-    "double_space": true,
+    "double_space": { "exclude": ["_label_ctx\\.clas"] },
     "downport_unavailable": true,
     "dynamic_name_exists": true,
     "dynamic_where_empty": true,

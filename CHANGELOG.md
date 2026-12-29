@@ -13,6 +13,8 @@
 - GS1-128 data with a character GS1 does not have - a blank, `#`, an accented letter - raises `zabapdoc_cx_adoc_label_error`. A scanner reads such a barcode, the system behind it refuses the value.
 - A position, a size or a thickness of more than 32000 dots, and a text block of more than 9999 dots, raise when the element is added. The printer ignores or cuts them, and values far beyond ended in an overflow in `render( )`.
 - The preview draws the bitmap fonts `A` to `H` as wide as they are printed: the gap between two characters was missing, so a text looked up to a third shorter and a block had too many characters in a line. The program for the printer is the same.
+- GS1-128 data has the separator behind every identifier whose length a reader does not know, as GS1 asks: `(422)276(10)LOT1` was printed without it, and a scanner took the country and the batch for one value. The identifiers of a fixed length outside of `00`-`04`, `11`-`20`, `31`-`36` and `41` are concerned, among them `402`, `422`, `7003` and `8006`.
+- GS1-128 knows all identifiers GS1 lists: `427`, `4300`-`4333` (the address of a parcel), `710`-`717` (numbers of a medicine), `7040`, `8026` and about 50 more were refused. The check digits of `253`, `255`, `402`, `8003` and `8006` are checked too.
 
 Fix the character `>` in a Code 128 or GS1-128 barcode. The program for the printer wrote the invocation code `><` for it, which the printer reads as `^`: the printed symbol held `^` where the data and the preview had `>`. It is `>0` now. Labels without `>` in the data of a barcode are unchanged.
 

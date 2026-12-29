@@ -49,6 +49,7 @@ CLASS ltcl_label DEFINITION FINAL
     METHODS code128_refused FOR TESTING.
     METHODS gs1_128 FOR TESTING.
     METHODS gs1_128_text FOR TESTING.
+    METHODS gs1_128_separator FOR TESTING.
     METHODS gs1_128_refused FOR TESTING.
     METHODS gs1_128_values FOR TESTING.
     METHODS gs1_128_characters FOR TESTING.
@@ -989,6 +990,21 @@ CLASS ltcl_label IMPLEMENTATION.
 
     cl_abap_unit_assert=>assert_equals( exp = |^FO40,176^BY2^BCN,120,N,N,N,N^FD>;>800340123450000000017^FS\n| &&
                                               |^FO40,320^BY2^BCN,80,N,N,N,N^FD>;>802040123450000093724>810>6LOT42^FS\n|
+                                        act = fields( lo_label ) ).
+
+  ENDMETHOD.
+
+  METHOD gs1_128_separator.
+
+    " FNC1 (>8) behind the country, whose length a scanner does not know, and
+    " none behind the location number
+    DATA(lo_label) = label_8( ).
+    lo_label->barcode( type   = zabapdoc_cl_adoc_label=>cs_barcode-gs1_128
+                       data   = `(422)276(414)4012345000009(710)12345678`
+                       x      = 5
+                       y      = 5
+                       height = 10 ).
+    cl_abap_unit_assert=>assert_equals( exp = |^FO40,40^BY2^BCN,80,N,N,N,N^FD>;>8422276>841440123450000097101234567>68^FS\n|
                                         act = fields( lo_label ) ).
 
   ENDMETHOD.
